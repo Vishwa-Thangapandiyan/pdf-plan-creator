@@ -22,7 +22,7 @@ flowchart LR
 
 ## Now
 
-**Step 1: Foundation**, on branch `step-1-foundation`. Template v1 is frozen (Gate 0 passed 29 Nov 2026).
+**Step 1: Foundation**, on branch `step-1-foundation`. All five tasks are done; next is **Gate 1**: an independent code review, Vishwa's teach-back from `docs/learn/00`, `01` and `11`, then his OK and the merge.
 
 ## Gates: what closes a step
 
@@ -52,11 +52,11 @@ Every gate needs all of these. The specific checks for each step are listed unde
 
 ## Step 1: Foundation (build) · branch `step-1-foundation`
 
-- [ ] `frontend/` (Vue 3 + Vite) and `backend/` (Express), each with its own `package.json`
-- [ ] Root README: nvm, `podman compose up -d`, copying `.env`, running both apps
-- [ ] Backend connects to Postgres from `DATABASE_URL`; `GET /api/health` reports the API and database status
-- [ ] Test runners wired up: Vitest in both apps, Supertest in the backend, Playwright at the root with one smoke test
-- [ ] `docs/learn/00-big-picture.md`, `01-how-the-web-works.md`; extend `11-dev-environment.md` with the npm scripts
+- [x] `frontend/` (Vue 3 + Vite) and `backend/` (Express), each with its own `package.json`
+- [x] Root README: nvm, `podman compose up -d`, copying `.env`, running both apps (checked on a fresh clone)
+- [x] Backend connects to Postgres from `DATABASE_URL`; `GET /api/health` reports the API and database status
+- [x] Test runners wired up: Vitest in both apps, Supertest in the backend, Playwright at the root with one smoke test
+- [x] `docs/learn/00-big-picture.md`, `01-how-the-web-works.md`; extend `11-dev-environment.md` with the npm scripts
 
 **Gate 1 also needs:** a fresh clone sets up from the README alone, and the health check is green.
 
