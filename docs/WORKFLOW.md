@@ -22,7 +22,7 @@ flowchart LR
 
 ## Now
 
-**Step 0, closing out.** The designer pass is done. Next is the independent critique (Gate 0).
+**Step 0, waiting for Vishwa's OK.** Gate 0 ran: the independent critique scored the template 30/40 and 6.9/10 (up from 25/40 and 6.6), and both P1s are fixed (step0-review.md §7). Once Vishwa approves, the template is frozen as v1 and Step 1 starts.
 
 ## Gates: what closes a step
 
@@ -47,7 +47,8 @@ Every gate needs all of these. The specific checks for each step are listed unde
 - [x] Independent critique of D (25/40 heuristics, 6.6/10 taste) and its fixes
 - [x] One page template for every screen (`docs/design/prototypes/shared/`), PRODUCT.md, final tokens (DESIGN.md §7)
 - [x] Designer pass with taste and impeccable: AI-made patterns removed, missing states added (step0-review.md §6)
-- [ ] **Gate 0:** independent critique of the template (impeccable critique plus the taste rubric, by a fresh agent), fix its P1s, Vishwa's OK → template v1 frozen
+- [x] Gate 0 critique: independent dual-agent review, 30/40 and 6.9/10; P1s and most P2s fixed (step0-review.md §7)
+- [ ] **Vishwa's OK** → template v1 frozen
 
 ## Step 1: Foundation (build) · branch `step-1-foundation`
 

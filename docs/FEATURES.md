@@ -44,7 +44,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | Positions stored as % of the page, so zoom and window size never move an icon | Spec | 3 |
 | **Click-to-place:** click an icon type, then click the plan; it stays armed until Esc, with guide lines and the room under the cursor | Expected (from the critique) | 3 |
 | Keyboard: Enter places at the centre of the view, arrows nudge (Shift for further), Delete removes, Esc deselects | Expected | 3 |
-| Keyboard shortcuts sheet (`?`, or the link under the icon types) | Expected | 3 |
+| Keyboard shortcuts sheet (`?`, or the link under the icon types); keys 1–6 choose an icon type | Expected | 3 |
 | Undo / redo (Ctrl+Z, Ctrl+Shift+Z), kept in the data | Expected | 3 |
 | Zoom (−, %, +, fit page, Ctrl+scroll) and pan (Space+drag) | Expected | 3 |
 | Selection readout: icon type, room, "34.52% across · 72.39% down", delete | Ours | 3 |
@@ -52,7 +52,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | Alignment guides near other icons (Ctrl turns snapping off) | Expected | 3 |
 | Safety icons in IS 16451 colours; everyday icons as plain ink | Ours | 3 |
 | **Icon schedule** (Legend tab): whole plan, per page and total, like the legend on a drawing | Ours | 3 |
-| Gentle coverage note: "Page 2 has a kitchen stove but no fire extinguisher", dismissible | Ours | 3 |
+| Gentle coverage note computed from the counts: "Pages 1 and 2 have a kitchen stove but no fire extinguisher"; hiding it lasts until the counts change | Ours | 3 |
 | Collapsible side panel; on tablets it docks under the plan instead of covering it | Expected | 3 |
 | Under 768px: view-only with a note | Ours | 3 |
 
@@ -64,15 +64,16 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | Saving again updates the same plan, never a duplicate (one transaction replaces the icons) | Spec | 2, 4 |
 | "● Unsaved changes" beside the name, and a warning before leaving with unsaved changes | Expected | 4 |
 | Save failed: work stays on screen, Try again | Expected | 4 |
-| Rename from the top bar (click the plan name) | Expected | 4 |
+| Rename from the top bar: the name is a button (pencil on hover and focus, F2) | Expected | 4 |
 
 ## Viewer
 | Feature | Source | Step |
 |---|---|---|
 | Show the saved PDF with all icons in their exact places | Spec | 4 |
 | **Edit plan** and **Back to plans** buttons | Spec | 4 |
-| Pages list and icon schedule, no editing tools | Ours | 4 |
-| Phone layout: page buttons, plan, schedule underneath | Ours | 4 |
+| No left panel: the pages list sits above the icon schedule in the side panel, and the plan gets the width | Ours | 4 |
+| "Back to plans" is the spec's "Back to Dashboard" button (the dashboard's title is Plans) | Spec | 4 |
+| Phone layout: page buttons, plan, schedule underneath; tap the plan for a full-screen pinch-zoom view | Ours | 4 |
 
 ## Agent (Step 5; Vishwa writes the agent, Claude builds the panel)
 | Feature | Source | Step |
@@ -83,6 +84,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | When it fails: "didn't answer within 30 seconds… your plan hasn't changed", Try again. On a scanned page: a note that it reads the drawing only | Expected | 5 |
 | The agent reads the current page (image plus the PDF's room labels) and suggests icons | Spec | 5 |
 | Suggested icons are dashed until accepted: accept or reject each one, or all at once; hovering a suggestion points at it on the plan | Spec (review before saving) / Ours | 5 |
+| Review on the plan: select a suggested icon and the readout offers Accept and Reject (keys A and R); on tablet the panel opens when suggestions are waiting | Ours (Gate 0) | 5 |
 | The agent asks instead of guessing: "I can't find a garage on page 1. The nearest match is CAR PARKING…" | Ours | 5 |
 | Save dialog when suggestions are waiting: "Accept all and save" or "Save without them" | Ours | 5 |
 | A whole agent reply undoes in one step; the chat isn't saved | Ours | 5 |

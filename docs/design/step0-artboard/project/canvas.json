@@ -108,21 +108,21 @@
       "y": 5720,
       "w": 1440,
       "h": 900,
-      "title": "Editor — Legend tab: whole-plan icon schedule"
+      "title": "Editor — Legend tab: icon schedule and the computed coverage note"
     },
     "T-Placing.dc.html": {
       "x": 4560,
       "y": 5720,
       "w": 1440,
       "h": 900,
-      "title": "Editor — click-to-place, with the position on both rulers"
+      "title": "Editor — click-to-place: the hint says what, the chip at the cursor says where"
     },
     "T-Saved.dc.html": {
       "x": 0,
       "y": 6740,
       "w": 1440,
       "h": 900,
-      "title": "Editor — the save moment: status beside the name, confirmation under Save"
+      "title": "Editor — the save moment (Save disabled until the next change)"
     },
     "T-SaveDialog.dc.html": {
       "x": 1520,
@@ -143,7 +143,7 @@
       "y": 6740,
       "w": 1440,
       "h": 900,
-      "title": "Viewer — read-only, Edit plan and Back to plans"
+      "title": "Viewer — no left panel: pages above the schedule, the plan gets the width"
     },
     "T-Tablet.dc.html": {
       "x": 0,
@@ -157,13 +157,13 @@
       "y": 7760,
       "w": 768,
       "h": 1024,
-      "title": "Tablet (768) — panel docks under the plan"
+      "title": "Tablet (768) — panel docks under the plan, opens when suggestions wait"
     },
     "T-ViewerPhone.dc.html": {
       "x": 1696,
       "y": 7760,
       "w": 390,
-      "h": 956,
+      "h": 946,
       "title": "Phone — viewer"
     },
     "T-DashPhone.dc.html": {
@@ -220,14 +220,28 @@
       "y": 10020,
       "w": 1440,
       "h": 900,
-      "title": "New · keyboard shortcuts (?)"
+      "title": "New · keyboard shortcuts (?), incl. 1–6, A/R, F2"
     },
     "T-Rename.dc.html": {
       "x": 4560,
       "y": 10020,
       "w": 1440,
       "h": 900,
-      "title": "New · rename in place on the title"
+      "title": "New · rename in place: the title is a button (F2)"
+    },
+    "T-ReviewOnPlan.dc.html": {
+      "x": 0,
+      "y": 11040,
+      "w": 1440,
+      "h": 900,
+      "title": "Gate 0 · review a suggestion on the plan: Accept / Reject in the readout (A / R)"
+    },
+    "T-Sample.dc.html": {
+      "x": 1520,
+      "y": 11040,
+      "w": 1440,
+      "h": 900,
+      "title": "Gate 0 · the sample opens as a new, empty plan"
     }
   },
   "createdOnFiles": {
@@ -248,7 +262,9 @@
     "noteD",
     "headingT",
     "noteT",
-    "headingNew"
+    "headingNew",
+    "headingGate",
+    "noteGate"
   ],
   "notes": {
     "heading": {
@@ -328,6 +344,21 @@
       "text": "Added in the designer pass: states the screens were missing",
       "x": 0,
       "y": 8880
+    },
+    "headingGate": {
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "Gate 0: independent critique 30/40 · 6.9/10 (was 25/40 · 6.6), P1s fixed",
+      "x": 0,
+      "y": 10900
+    },
+    "noteGate": {
+      "fill": "teal",
+      "size": 24,
+      "w": 640,
+      "x": 3100,
+      "y": 11040,
+      "text": "Gate 0 (two isolated reviewers, neither built it)\nHeuristics 30/40 · taste 6.9/10 · detector 0 findings on 8 views.\n\"Authored at the centre, generic at the edges.\"\nFixed: the coverage note is computed (it missed page 1), the sample opens empty, suggestions can be reviewed on the plan (A/R), the tablet panel opens when suggestions wait, the title is a rename button (F2), the viewer has no empty left panel, and the readout moves to the top on a narrow canvas.\nOpen: phone pinch-zoom (Step 4); generic chrome stays by choice."
     }
   },
   "order": [
@@ -362,7 +393,9 @@
     "T-AgentThinking.dc.html",
     "T-AgentError.dc.html",
     "T-Keys.dc.html",
-    "T-Rename.dc.html"
+    "T-Rename.dc.html",
+    "T-ReviewOnPlan.dc.html",
+    "T-Sample.dc.html"
   ],
   "pages": [],
   "title": "Plan Creator — layout & direction options"

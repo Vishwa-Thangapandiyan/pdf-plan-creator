@@ -165,13 +165,13 @@ The reference implementation is `docs/design/prototypes/shared/` (`tokens.css`, 
    Inside a panel, groups are ruled rows (the register, the schedule, suggestion lists), never boxes.
 5. **Dialogs** are native `<dialog>`: title, one sentence saying what happens, then buttons on the right: quiet Cancel on the left, the primary (or danger) on the far right with focus.
 6. **Words** come from GLOSSARY.md: Page (never Sheet), Icon type, Suggested icon. Buttons say what they do ("Delete plan", "Accept all and save").
-7. **Screen sizes:** ≥1181 full layout; 768–1180 the side panel docks under the canvas; <768 view-only, panels stack, top-bar actions move into the page.
+7. **Screen sizes:** ≥1181 full layout; 768–1180 the side panel docks under the canvas (open when suggestions are waiting); <768 view-only, panels stack, top-bar actions move into the page. Canvas overlays respond to the canvas's own width (a container query), not the window's.
 
 ### Screens and their states
 | Screen | Prototype | States (add `?state=` / `?dialog=`) |
 |---|---|---|
 | Dashboard: the drawing register of saved plans (thumbnail, name, pages, safety tally, created, last saved, View / Edit / ⋯), ending in the drop line | `prototypes/dashboard/` | `empty` (first run with the sample plan), `loading`, `error`, `menu`, `rename`, `dropping`; dialogs `create`, `create-uploading`, `create-error` (too big), `create-notpdf`, `delete` |
-| Editor (page rulers 0–100 mark the selected icon) | `prototypes/editor/` | `placing`, `saving`, `saved`, `save-failed`, `rename`, `loading`; agent `agent-empty` (room labels it can read), `agent-thinking` (its steps, Stop), `ask`, `agent-error`, `agent-scanned`; dialogs `save`, `leave`, `keys` (also the `?` key); `?panel=closed`, `?tab=legend` |
-| Viewer (the editor, read-only) | `prototypes/editor/?mode=view` | phone layout below 768px |
+| Editor (page rulers 0–100 mark the selected icon) | `prototypes/editor/` | `placing`, `saving`, `saved`, `save-failed`, `rename`, `loading`; `?select=10` (a suggested icon selected: Accept/Reject in the readout); `?plan=sample` (a new plan from the sample, no icons); agent `agent-empty` (room labels it can read), `agent-thinking` (its steps, Stop), `ask`, `agent-error`, `agent-scanned`; dialogs `save`, `leave`, `keys` (also the `?` key); `?panel=closed`, `?tab=legend` |
+| Viewer (the editor, read-only; no left panel, pages above the schedule) | `prototypes/editor/?mode=view` | phone layout below 768px |
 
 Serve the prototypes with `python3 -m http.server 8731` in `docs/design/prototypes/` (the shared icon sprite does not load from `file://`).

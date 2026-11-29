@@ -57,6 +57,7 @@ table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-
 .drop-over strong{font-size:var(--fs-display);font-weight:var(--fw-semibold);color:var(--text)}
 .upload{display:flex;flex-direction:column;gap:6px}
 .upload .row{display:flex;justify-content:space-between;font-size:var(--fs-meta);color:var(--muted)}
+@media (min-width:768px) and (max-width:1180px){ .register .col-icons{width:auto} .tally .total{display:none} .register .name{min-width:180px} }
 @media (max-width:1023px){ .register .col-created{display:none} }
 @media (max-width:767px){
   .body--single{padding:0}
@@ -118,7 +119,7 @@ table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-
           <div class="sample">
             <img class="thumb" src="../shared/plans/plan-2bhk.svg" alt="">
             <span><strong>Or try it on a sample plan first</strong><small class="num">2BHK Ground Floor · 2 pages drawn to IS 962 · no icons yet</small></span>
-            <a class="btn btn-secondary" href="../editor/?state=agent-empty">Open the sample</a>
+            <a class="btn btn-secondary" href="../editor/?plan=sample&amp;state=agent-empty">Open the sample</a>
           </div>
         </div>
       </section>
@@ -228,7 +229,7 @@ const plans = [
   { name: '2BHK Ground Floor', img: 'plan-2bhk', pages: 2, ext: 0, aid: 2, icons: 9, created: '21 Nov 2026', saved: 'Today, 11:05' },
   { name: '1BHK Flat 304', img: 'plan-1bhk', pages: 1, ext: 1, aid: 0, icons: 4, created: '27 Nov 2026', saved: '27 Nov 2026' },
   { name: '2BHK First Floor', img: 'plan-2bhk-p2', pages: 1, ext: 2, aid: 1, icons: 8, created: '12 Nov 2026', saved: '20 Nov 2026' },
-  { name: 'Sai Residency, floors 1 to 4', img: 'plan-2bhk', pages: 1, ext: 0, aid: 0, icons: 0, created: '18 Nov 2026', saved: '18 Nov 2026' },
+  { name: 'Sai Residency, floors 1 to 4', img: 'plan-2bhk', pages: 4, ext: 0, aid: 0, icons: 0, created: '18 Nov 2026', saved: '18 Nov 2026' },
   { name: 'Flat 304, fire review', img: 'plan-1bhk', pages: 1, ext: 3, aid: 1, icons: 6, created: '9 Nov 2026', saved: '9 Nov 2026' },
 ];
 const icon = (k, n) => `<span class="${n ? '' : 'none'}"><span class="tile tile-${k}"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="${k === 'green' ? 3 : 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#${k === 'red' ? 'i-ext' : 'i-aid'}"/></svg></span>${n}</span>`;

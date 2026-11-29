@@ -86,4 +86,27 @@ This time the skills were used to design, not only to check: impeccable `polish`
 
 **Gate after the pass:** taste lint 0 FAIL (the same 7 shadow WARNs, all on floating things); taste inspect 0 FAIL, 0 WARN on the dashboard, and one WARN on the editor and viewer (the grey well around the fitted page, defended as before). On the first-run dashboard, one WARN for the grey frame below a short panel: an empty register is short, and that space is the screen's one rest. impeccable detect: nested cards 0, and no other findings. No console errors and no horizontal overflow at 1440, 768 or 390.
 
-The template has **not** been re-scored independently since this pass. That is Gate 0 in `docs/WORKFLOW.md`.
+## 7. Gate 0: independent critique of the template (29 Nov 2026)
+Run with impeccable's method: two isolated reviewers. **A** did the design review (heuristics, the taste rubric, personas) and was told not to read this file, so its scores weren't anchored. **B** collected the detector and browser evidence. Neither built the template. The snapshot is in `.impeccable/critique/`.
+
+| | First prototype of D | Template after the designer pass |
+|---|---|---|
+| Nielsen heuristics | 25 / 40 | **30 / 40** (Good) |
+| Taste rubric | 6.6 / 10 | **6.9 / 10** (design 7, usability 6.5, creativity 7, content 7) |
+| impeccable detect, rendered pages | 2 real findings | **0 findings** on 8 views; the in-page overlay found nothing |
+| taste lint / inspect | 0 FAIL | 0 FAIL |
+
+**Verdict (A):** "Authored at the centre, generic at the edges." The rulers and readout, the IS 16451 tiles, the icon schedule, the room-label chips and the IS 962 plans belong to this product. The chrome (grey frame, white panels, breadcrumb bar) could belong to any tool. Error recovery scored 4/4; help scored 2/4.
+
+**Findings and what was done:**
+| Finding | Severity | Done |
+|---|---|---|
+| Numbers that lie: the coverage note missed page 1; the sample promised "no icons yet" but opened with 9; "floors 1 to 4" was listed as 1 page | P1 | The note is now computed from the counts ("Pages 1 and 2 have a kitchen stove but no fire extinguisher"). The sample opens as a new, empty plan ("Created just now"). The register data is fixed |
+| Suggestions could only be reviewed in the panel; on tablet the panel started closed | P1 | Selecting a suggested icon puts Accept and Reject in the readout (keys A and R), with the full room name and one solid ring. On tablet the panel opens when suggestions are waiting |
+| Tablet widths cramped | P2 | Register: the icon column shrinks and names keep 180px. Editor: when the canvas is under 780px, the readout moves to the top (a container query), so it never hits the page/zoom bar |
+| Rename hidden behind a tooltip | P2 | The title is a real button with a pencil on hover and focus, plus F2, and it's listed in the shortcuts |
+| Phone viewer hard to read | P2 | Partly: clearer note ("View only on a phone. To edit, open this plan on a tablet or computer."), and the suggestion line is hidden. **Open:** tap the plan for a full-screen pinch-zoom view (Step 4) |
+| Viewer's left panel was mostly empty | minor | The viewer has no left panel. Pages sit above the schedule in the side panel, and the plan gets the width |
+| Save still enabled after saving; placing hint said twice; zero shown as "–" in one place and "0" in another | minor | Save is disabled until the next change; the readout hides while placing; zeros print as a grey "0" everywhere |
+
+Still open, deliberately: the chrome is generic (A's main specificity point; product UI earns familiarity, so it stays unless Vishwa wants a bolder frame), help scores 2/4, there is no autosave, and there are no keys 1–6 yet (they're listed in the shortcuts sheet and get built in Step 3). The fixes above have **not** been re-scored. The next independent score comes at Gate 3, against the real editor.

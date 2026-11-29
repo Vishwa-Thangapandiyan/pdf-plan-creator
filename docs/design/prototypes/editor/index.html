@@ -20,6 +20,12 @@
 #panel-toggle{position:relative}
 #panel-toggle .badge{position:absolute;top:-2px;right:-4px;min-width:18px;height:18px;line-height:18px;padding:0 5px}
 .app[data-panel="open"] #panel-toggle .badge{display:none}   /* the tab already shows the count */
+.title-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:2px 6px;margin:0 -6px;border-radius:var(--r-control);font:inherit;color:inherit;text-align:left;cursor:text}
+.title-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(360px,32vw)}
+#plan-name{flex:none;overflow:visible}
+.title-btn svg{flex:none;color:var(--muted);opacity:0;transition:opacity var(--dur-ui) var(--ease-out)}
+.title-btn:hover{background:var(--active)}
+.title-btn:hover svg,.title-btn:focus-visible svg{opacity:1}
 .rename{height:34px;width:min(300px,30vw);font-size:var(--fs-display);font-weight:var(--fw-semibold)}
 
 /* ---------- palette ---------- */
@@ -43,7 +49,7 @@
 .page-row small{display:block;font-size:var(--fs-small);color:var(--muted)}
 
 /* ---------- canvas ---------- */
-.canvas{position:relative;background:var(--well);border-radius:var(--r-panel);overflow:auto;min-height:0}
+.canvas{position:relative;background:var(--well);border-radius:var(--r-panel);overflow:auto;min-height:0;container-type:inline-size}
 .stage{min-height:100%;display:flex;align-items:center;justify-content:center;padding:40px var(--s-6) 76px 48px}
 /* rulers: the page measured 0–100 across and down, the way positions are stored.
    The selected icon (or the one being placed) is marked on both. Edit mode only. */
@@ -68,6 +74,8 @@ html[data-mode="view"] .ruler{display:none}
 .mk-ink{width:30px;height:30px;color:var(--text);display:flex}
 .mk-ink .halo{stroke:#fff;stroke-width:6}
 .mk[aria-pressed="true"]::after,.mk.linked::after{content:"";position:absolute;inset:-5px;border:2px solid var(--ink-blue);border-radius:var(--r-control)}
+.mk-suggested[aria-pressed="true"]::after,.mk-suggested.linked::after{display:none}   /* one ring: the dashed one turns solid */
+.mk-suggested[aria-pressed="true"]::before,.mk-suggested.linked::before{border-style:solid}
 .mk-suggested::before{content:"";position:absolute;inset:-6px;border:2px dashed var(--ink-blue);border-radius:var(--r-control);background:rgba(232,238,247,.55)}
 .mk-suggested .tile{position:relative}
 .flag{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);height:22px;padding:0 7px;border-radius:var(--r-tile);background:var(--ink-blue);color:#fff;font-size:var(--fs-small);font-weight:var(--fw-medium);line-height:22px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity var(--dur-ui) var(--ease-out)}
@@ -85,6 +93,10 @@ html[data-mode="view"] .ruler{display:none}
 .overlay{position:absolute;z-index:var(--z-overlay);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-inner);box-shadow:var(--shadow-float);display:flex;align-items:center;gap:var(--s-1);padding:var(--s-1)}
 .readout{left:var(--s-4);bottom:var(--s-4);padding-left:var(--s-3);gap:var(--s-3);max-width:calc(100% - 380px)}
 .readout .what{font-weight:var(--fw-medium);white-space:nowrap}
+.readout .id,.readout .xy2{display:flex;flex-direction:column;line-height:1.3;flex:none}
+.readout .xy2{color:var(--muted);font-size:var(--fs-meta)}
+.readout .id small{font-size:var(--fs-small);color:var(--muted);white-space:nowrap}
+.readout .tag{font-size:var(--fs-small);font-weight:var(--fw-medium);color:var(--ink-blue)}
 .readout .where{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .readout .xy{white-space:nowrap}
 .readout .idle{color:var(--muted);padding-right:var(--s-2)}
@@ -145,6 +157,16 @@ html[data-mode="view"] .view-only{display:revert}
 html[data-mode="view"] .view-only.btn{display:inline-flex}
 html[data-mode="view"] .edit-only{display:none !important}
 html[data-mode="view"] .mk{cursor:default}
+/* viewer: no tools, so no left panel; the pages list joins the schedule in the side panel */
+html[data-mode="view"] .palette{display:none}
+html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
+.schedule-wrap > .group{margin:0 calc(var(--s-2) * -1) var(--s-5)}
+
+/* when the canvas is too narrow for the readout and the page/zoom bar side by side, the readout moves to the top */
+@container (max-width:780px){
+  .readout{bottom:auto;top:var(--s-4);max-width:calc(100% - 32px)}
+  .stage{padding-top:100px}
+}
 
 /* ---------- tablet: panel docks under the canvas and pushes it, never covers it ---------- */
 @media (max-width:1180px){
@@ -162,6 +184,8 @@ html[data-mode="view"] .mk{cursor:default}
   .save-label{display:none}
   .save-short{display:inline}
 }
+
+@media (max-width:1180px){ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr)} html[data-mode="view"] .side{grid-column:1} }
 
 /* ---------- phone: a read-only viewer, schedule under the plan ---------- */
 .phone-note,.phone-pages,.phone-back{display:none}
@@ -181,6 +205,8 @@ html[data-mode="view"] .mk{cursor:default}
   #p-legend{display:flex !important}
   html[data-mode="view"] .view-only.topbtn{display:none}
   html[data-mode="view"] .phone-back{display:inline-flex}
+  #schedule-foot,.schedule-wrap > .group{display:none}
+  .title-btn span{max-width:62vw}
 }
 </style>
 </head>
@@ -195,7 +221,7 @@ html[data-mode="view"] .mk{cursor:default}
       <span class="sep" aria-hidden="true">/</span>
       <a href="../dashboard/">Plans</a>
       <span class="sep" aria-hidden="true">/</span>
-      <h1 id="plan-name" title="Click to rename">2BHK Ground Floor</h1>
+      <h1 id="plan-name"><button class="title-btn" id="title-btn" aria-label="Rename plan: 2BHK Ground Floor" aria-keyshortcuts="F2" title="Rename · F2"><span id="title-text">2BHK Ground Floor</span><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-edit"/></svg></button></h1>
       <span class="status status-unsaved edit-only" id="save-state" role="status">Unsaved changes</span>
     </nav>
     <div class="tb-right">
@@ -231,7 +257,7 @@ html[data-mode="view"] .mk{cursor:default}
     <main class="canvas" id="canvas" aria-label="Page 1 of 2">
       <div class="stage">
         <a class="btn btn-secondary btn-sm phone-back" href="../dashboard/" style="align-self:flex-start"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-left"/></svg>Back to plans</a>
-        <p class="phone-note">Viewing only. Editing needs a screen at least 768px wide.</p>
+        <p class="phone-note">View only on a phone. To edit, open this plan on a tablet or computer.</p>
         <div class="phone-pages" role="group" aria-label="Pages"><button class="btn btn-secondary btn-sm" aria-current="page">Page 1</button><button class="btn btn-secondary btn-sm">Page 2</button></div>
         <div class="page" id="page" data-when="ready placing saving saved save-failed ask agent-empty agent-thinking agent-error agent-scanned rename">
           <div class="ruler ruler-x edit-only" id="ruler-x" aria-hidden="true"></div><div class="ruler ruler-y edit-only" id="ruler-y" aria-hidden="true"></div>
@@ -283,7 +309,7 @@ html[data-mode="view"] .mk{cursor:default}
           <div class="schedule-head"><h2>Icon schedule</h2><span>Whole plan</span></div>
           <table class="schedule" id="schedule"></table>
           <p class="schedule-foot" id="schedule-foot"></p>
-          <p class="note" id="coverage"><span>Page 2 has a kitchen stove but no fire extinguisher.</span><button class="iconbtn iconbtn-sm" aria-label="Dismiss this note" onclick="this.parentElement.remove()"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-close"/></svg></button></p>
+          <p class="note" id="coverage" hidden><span id="coverage-text"></span><button class="iconbtn iconbtn-sm" aria-label="Hide this note until the counts change" onclick="this.parentElement.hidden = true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-close"/></svg></button></p>
         </div>
       </section>
     </aside>
@@ -317,7 +343,10 @@ html[data-mode="view"] .mk{cursor:default}
       <tr><td>Place the chosen icon type at the centre of the view</td><td><kbd>Enter</kbd></td></tr>
       <tr><td>Stop placing, or deselect</td><td><kbd>Esc</kbd></td></tr>
       <tr><td>Move the selected icon 0.1% (with Shift, 1%)</td><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
+      <tr><td>Choose an icon type (in the order listed)</td><td><kbd>1</kbd> … <kbd>6</kbd></td></tr>
       <tr><td>Delete the selected icon</td><td><kbd>Delete</kbd></td></tr>
+      <tr><td>Accept · reject the selected suggestion</td><td><kbd>A</kbd> · <kbd>R</kbd></td></tr>
+      <tr><td>Rename the plan</td><td><kbd>F2</kbd></td></tr>
       <tr><td>Undo · redo</td><td><kbd>Ctrl</kbd><span class="plus">+</span><kbd>Z</kbd> · <kbd>Ctrl</kbd><span class="plus">+</span><kbd>Shift</kbd><span class="plus">+</span><kbd>Z</kbd></td></tr>
       <tr><td>Zoom in · out · fit the page</td><td><kbd>Ctrl</kbd><span class="plus">+</span><kbd>=</kbd> · <kbd>Ctrl</kbd><span class="plus">+</span><kbd>-</kbd> · <kbd>Shift</kbd><span class="plus">+</span><kbd>1</kbd></td></tr>
       <tr><td>Move around the page</td><td><kbd>Space</kbd><span class="plus">+</span>drag</td></tr>
@@ -355,11 +384,13 @@ let icons = [
 ];
 const PAGE = 1, PAGES = 2;
 if (state === 'saved') icons.forEach(i => { i.suggested = false; }); // saved via “Accept all and save”
+const SAMPLE = new URLSearchParams(location.search).get('plan') === 'sample';
+if (SAMPLE) icons = []; // a new plan made from the sample PDF starts with no icons
 const AGENT_QUIET = ['agent-empty', 'agent-thinking', 'agent-error', 'agent-scanned'].includes(state);
 if (AGENT_QUIET) icons = icons.filter(i => !i.suggested); // no suggestions yet
 const ROOMS = ['BEDROOM 1', 'TOILET', 'POOJA', 'BEDROOM 2', 'BALCONY', 'CAR PARKING', 'LIVING / DINING', 'KITCHEN', 'UTILITY', 'MAIN ENTRANCE']; // from page 1's text layer
 if (mode === 'view') icons = icons.filter(i => !i.suggested); // a saved plan has no suggestions
-let selected = mode === 'view' || state === 'placing' ? null : 5;
+let selected = mode === 'view' || state === 'placing' || SAMPLE ? null : +(new URLSearchParams(location.search).get('select') || 5); // ?select=10 selects a suggestion
 
 const glyph = (t, size, plan) => {
   const T = TYPES[t];
@@ -399,20 +430,33 @@ function renderPlan() {
 }
 function renderReadout() {
   const i = icons.find(i => i.id === selected);
+  const actBtn = (act, icon, label, key) => `<button class="iconbtn iconbtn-sm" data-act="${act}" data-id="${i.id}" aria-label="${label} ${TYPES[i.type].label}" aria-keyshortcuts="${key}" title="${label} · ${key}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#${icon}"/></svg></button>`;
+  if (i && i.suggested) {
+    $('#readout').innerHTML = `<span class="id"><span class="what">${TYPES[i.type].label} <span class="tag">Suggested</span></span><small>${i.room}</small></span><span class="xy2 num" title="Position as a percentage of the page, from the top-left"><span>${fmt(i.x)}% across</span><span>${fmt(i.y)}% down</span></span>${actBtn('accept', 'i-check', 'Accept', 'A')}${actBtn('reject', 'i-close', 'Reject', 'R')}`;
+    return;
+  }
   $('#readout').innerHTML = i
-    ? `<span class="what">${TYPES[i.type].label}${i.suggested ? ' · suggested' : ''}</span><span class="where">${i.room}</span><span class="xy num" title="Position as a percentage of the page, from the top-left">${fmt(i.x)}% across · ${fmt(i.y)}% down</span><button class="iconbtn iconbtn-sm edit-only" aria-label="Delete ${TYPES[i.type].label}" aria-keyshortcuts="Delete" title="Delete · Del"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-trash"/></svg></button>`
-    : `<span class="idle num">${count(null, PAGE)} icons on this page${mode === 'view' ? '' : ' · click one to select it'}</span>`;
+    ? `<span class="what">${TYPES[i.type].label}</span><span class="where">${i.room}</span><span class="xy num" title="Position as a percentage of the page, from the top-left">${fmt(i.x)}% across · ${fmt(i.y)}% down</span><button class="iconbtn iconbtn-sm edit-only" aria-label="Delete ${TYPES[i.type].label}" aria-keyshortcuts="Delete" title="Delete · Del"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-trash"/></svg></button>`
+    : `<span class="idle num">${count(null, PAGE) ? `${count(null, PAGE)} icons on this page${mode === 'view' ? '' : ' · click one to select it'}` : 'No icons on this page yet · choose an icon type on the left'}</span>`;
 }
 function renderSchedule() {
   const head = `<thead><tr><th scope="col"><span class="sr">Icon</span></th><th scope="col">Icon type</th><th scope="col" class="cur">Pg 1</th><th scope="col">Pg 2</th><th scope="col">Total</th></tr></thead>`;
   const rows = Object.keys(TYPES).map(t => {
-    const a = count(t, 1), b = count(t, 2), tot = a + b, z = n => n ? n : '<span class="zero">–</span>';
+    const a = count(t, 1), b = count(t, 2), tot = a + b, z = n => n ? n : '<span class="zero">0</span>';
     return `<tr><td>${glyph(t, TYPES[t].kind === 'ink' ? 18 : 16)}</td><td>${TYPES[t].label}</td><td class="cur">${z(a)}</td><td>${z(b)}</td><td>${z(tot)}</td></tr>`;
   }).join('');
   const foot = `<tfoot><tr><td></td><td>All icons</td><td class="cur">${count(null, 1)}</td><td>${count(null, 2)}</td><td>${placed().length}</td></tr></tfoot>`;
   $('#schedule').innerHTML = head + `<tbody>${rows}</tbody>` + foot;
   const n = pending().length;
   $('#schedule-foot').textContent = n ? `Doesn’t count ${n} suggestion${n > 1 ? 's' : ''} waiting on page 1.` : 'Counts only icons on the plan.';
+  // coverage note, computed from the same counts: pages with a stove but no extinguisher
+  const gaps = [...Array(PAGES)].map((_, k) => k + 1).filter(p => count('kitchen_stove', p) && !count('fire_extinguisher', p));
+  const cov = $('#coverage');
+  if (gaps.length && !SAMPLE) {
+    const list = gaps.length > 1 ? `Pages ${gaps.slice(0, -1).join(', ')} and ${gaps.at(-1)} have` : `Page ${gaps[0]} has`;
+    $('#coverage-text').textContent = `${list} a kitchen stove but no fire extinguisher.`;
+    cov.hidden = false;
+  } else cov.hidden = true;
 }
 const svgI = (id, sw = 2) => `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><use href="../shared/icons.svg#${id}"/></svg>`;
 function renderAgent(justDid) {
@@ -481,15 +525,27 @@ $('#thread').addEventListener('mouseleave', () => $$('.mk').forEach(m => m.class
 const setPanel = open => { $('#app').dataset.panel = open ? 'open' : 'closed'; $('#panel-toggle').setAttribute('aria-expanded', open); };
 $('#panel-toggle').addEventListener('click', () => setPanel($('#app').dataset.panel !== 'open'));
 $('#panel-close').addEventListener('click', () => setPanel(false));
-if (new URLSearchParams(location.search).get('panel') === 'closed' || (matchMedia('(max-width:1180px)').matches && !new URLSearchParams(location.search).get('panel'))) setPanel(false);
+// tablet: the panel starts closed, unless the agent has suggestions waiting for review
+if (new URLSearchParams(location.search).get('panel') === 'closed' || (matchMedia('(max-width:1180px)').matches && !new URLSearchParams(location.search).get('panel') && !pending().length && mode !== 'view')) setPanel(false);
 if (new URLSearchParams(location.search).get('tab') === 'legend' || mode === 'view') $('#tab-legend').click();
-if (mode === 'view') { document.title = '2BHK Ground Floor (viewing) · Plan Creator'; }
+if (mode === 'view') { document.title = '2BHK Ground Floor (viewing) · Plan Creator'; $('#p-legend .schedule-wrap').prepend($('[aria-labelledby="g-pages"]')); $('#plan-name').textContent = '2BHK Ground Floor'; } // viewing: the name is not editable
 
 // ---- states (prototype switches) ----
 const status = $('#save-state'), confirm = $('#confirm'), save = $('#save');
+if (SAMPLE) { document.title = '2BHK Ground Floor (sample) · Plan Creator'; $('#title-text').textContent = '2BHK Ground Floor (sample)'; status.className = 'status edit-only'; status.textContent = 'Created just now'; }
+// rename: the title is a button (click or F2) that turns into an input
+const startRename = () => { $('#plan-name').outerHTML = `<label class="sr" for="rename">Plan name</label><input class="input rename" id="rename" value="${$('#title-text').textContent}" title="Enter to save · Esc to cancel">`; const r = $('#rename'); r.focus(); r.select(); };
+$('#title-btn')?.addEventListener('click', startRename);
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea')) return;
+  if (e.key === 'F2' && $('#title-btn')) { e.preventDefault(); startRename(); }
+  const sel = icons.find(i => i.id === selected);
+  if (sel?.suggested && (e.key === 'a' || e.key === 'r')) decide(e.key === 'a' ? 'accept' : 'reject', sel.id);
+});
 if (state === 'saving') { status.className = 'status edit-only'; status.textContent = 'Saving…'; save.disabled = true; save.innerHTML = 'Saving…'; }
 if (state === 'saved') {
   status.className = 'status status-saved edit-only'; status.innerHTML = `${svgI('i-check')}Saved at 14:32`;
+  save.disabled = true; // nothing new to save until the next change
   confirm.hidden = false;
   confirm.innerHTML = `<svg width="18" height="18" fill="none" stroke="#13502f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-check"/></svg><span><strong>Plan saved</strong> · <span class="num">${placed().length} icons on ${PAGES} pages</span></span><a class="btn btn-quiet btn-sm" href="../dashboard/">Back to plans</a>`;
 }
@@ -499,8 +555,7 @@ if (state === 'save-failed') {
   confirm.innerHTML = `<svg width="18" height="18" fill="none" stroke="#b3261e" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-alert"/></svg><span>Couldn’t save: the server didn’t answer. Your changes are still here.</span><button class="btn btn-secondary btn-sm">Try again</button>`;
 }
 if (state === 'rename') {
-  $('#plan-name').outerHTML = `<label class="sr" for="rename">Plan name</label><input class="input rename" id="rename" value="2BHK Ground Floor" title="Enter to save · Esc to cancel">`;
-  const r = $('#rename'); r.focus(); r.select();
+  startRename();
 }
 if (AGENT_QUIET) { $('#tab-agent').click(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-room]'); if (b) { const t = $('#instruction'); t.value = (t.value ? t.value.trim() + ' ' : 'Put a fire extinguisher in the ') + b.dataset.room.toLowerCase(); t.focus(); } });
@@ -509,10 +564,10 @@ if (state === 'placing') {
   $('#placing-hint').hidden = false; $('#canvas').classList.add('placing');
   const gx = 41.20, gy = 61.30;
   $('#page').insertAdjacentHTML('beforeend', `<span class="guide guide-x" style="left:${gx}%"></span><span class="guide guide-y" style="top:${gy}%"></span><span class="ghost" style="left:${gx}%;top:${gy}%">${glyph('fire_extinguisher', 20, true)}</span><span class="ghost-chip num" style="left:${gx}%;top:${gy}%">Living / dining · ${fmt(gx)}% · ${fmt(gy)}%</span>`);
-  $('#readout').innerHTML = `<span class="idle">Placing fire extinguishers · Esc to stop</span>`;
+  $('#readout').hidden = true; // the hint above says what to do; the chip at the cursor says where
   renderRulers({ x: gx, y: gy });
 }
-$('#stop-placing').addEventListener('click', () => { $('#placing-hint').hidden = true; $$('.guide,.ghost,.ghost-chip').forEach(n => n.remove()); $('#canvas').classList.remove('placing'); renderPalette(); renderReadout(); renderRulers(null); });
+$('#stop-placing').addEventListener('click', () => { $('#placing-hint').hidden = true; $$('.guide,.ghost,.ghost-chip').forEach(n => n.remove()); $('#canvas').classList.remove('placing'); $('#readout').hidden = false; renderPalette(); renderReadout(); renderRulers(null); });
 </script>
 </body>
 </html>
