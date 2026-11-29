@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2BHK Ground Floor · Plan Creator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan Creator · editor prototype (Step 0).
+   Style: "framed sheet" (taste-skill app library, seed 1805868732), builder pattern.
+   Face: drawing-ink blue (#24589e) as the one data hue: selection, suggestions, current sheet.
+   Signature element: the Legend is a symbol schedule, as printed on Indian (IS 962) drawings.
+   Grid: frame 8px outer margin · 12px gap · palette 248 · schedule/agent 336 · canvas = the rest. */
+:root{
+  --ground:#f5f6f7; --surface:#ffffff; --well:#eceef0; --raised:#f4f6f8; --active:#e8eaec;
+  --border:#e3e5e8; --rule:#eef0f2; --control:#cdced1;
+  --text:#131416; --muted:#5d5f62; --faint:#6b6e72;
+  --ink-blue:#24589e; --ink-blue-tint:#e8eef7;
+  --safety-red:#b3261e; --safety-green:#1d7348;
+  --pill-warn-bg:#fff4e0; --pill-warn-ink:#7a3d00;
+  --radius-panel:14px; --radius-control:6px;
+  --gap:12px; --pad:16px;
+  --fs-title:16px; --fs-body:14px; --fs-small:12px;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:var(--fs-body);line-height:1.45;color:var(--text);background:var(--ground);-webkit-font-smoothing:antialiased}
+::selection{background:var(--ink-blue-tint);color:var(--text)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink-blue);outline-offset:2px;border-radius:4px}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- shell ---------- */
+.app{display:grid;grid-template-rows:52px 1fr;height:100vh;min-height:640px}
+.topbar{display:flex;align-items:center;gap:12px;padding:0 16px 0 12px}
+.mark{display:flex;align-items:center;gap:8px;color:var(--text);text-decoration:none;font-weight:600}
+.mark svg{display:block}
+.crumbs{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.crumbs a{color:var(--muted);text-decoration:none}
+.crumbs a:hover{color:var(--text)}
+.crumbs .sep{color:var(--control)}
+.topbar h1{margin:0;font-size:var(--fs-title);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:11px;font-size:var(--fs-small);font-weight:500;white-space:nowrap}
+.pill-warn{background:var(--pill-warn-bg);color:var(--pill-warn-ink)}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:4px}
+.iconbtn{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--radius-control);background:transparent;color:var(--text);transition:background-color .15s var(--ease-out)}
+.iconbtn:hover{background:var(--active)}
+.iconbtn:active{transform:scale(.96)}
+.iconbtn[disabled]{color:var(--control);cursor:default;background:transparent}
+.divider{width:1px;height:20px;background:var(--border);margin:0 8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:var(--radius-control);border:1px solid transparent;font-weight:500;white-space:nowrap;transition:background-color .15s var(--ease-out),transform .1s var(--ease-out)}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--text);color:#fff}
+.btn-primary:hover{background:#2c2e31}
+.btn-secondary{background:var(--surface);border-color:var(--control);color:var(--text)}
+.btn-secondary:hover{background:var(--raised)}
+.btn-sm{height:32px;padding:0 12px}
+.only-narrow{display:none}
+
+.body{display:grid;grid-template-columns:248px minmax(0,1fr) 336px;gap:var(--gap);padding:0 8px 8px;min-height:0}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);min-height:0;display:flex;flex-direction:column}
+
+/* ---------- palette ---------- */
+.palette{padding:16px 8px 8px;overflow:auto}
+.group+.group{margin-top:20px}
+.group h2{margin:0 8px 6px;font-size:var(--fs-small);font-weight:500;color:var(--muted)}
+.item{display:grid;grid-template-columns:28px 1fr auto 14px;align-items:center;gap:10px;width:100%;height:40px;padding:0 8px;border:0;border-radius:8px;background:transparent;text-align:left;cursor:grab}
+.item:hover{background:var(--raised)}
+.item:hover .grip{opacity:1}
+.item .count{font-size:var(--fs-small);color:var(--muted)}
+.item .count.zero{color:var(--faint)}
+.grip{opacity:0;color:var(--faint);transition:opacity .15s}
+.tile{width:28px;height:28px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center}
+.tile-red{background:var(--safety-red);color:#fff}
+.tile-green{background:var(--safety-green);color:#fff}
+.tile-ink{color:var(--text)}
+.hint{margin:10px 8px 0;font-size:var(--fs-small);color:var(--muted)}
+.sheet-row{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;width:100%;padding:6px 8px;border:0;border-radius:8px;background:transparent;text-align:left}
+.sheet-row:hover{background:var(--raised)}
+.sheet-row[aria-current="page"]{background:var(--ink-blue-tint)}
+.thumb{width:56px;height:40px;border:1px solid var(--border);border-radius:3px;background:#fff;display:block;object-fit:cover}
+.thumb-blank{display:flex;align-items:center;justify-content:center}
+.thumb-blank span{width:34px;height:22px;border:1.5px solid var(--control)}
+.sheet-row strong{display:block;font-weight:500}
+.sheet-row small{display:block;font-size:var(--fs-small);color:var(--muted)}
+
+/* ---------- canvas ---------- */
+.canvas{position:relative;background:var(--well);border-radius:var(--radius-panel);overflow:auto;min-height:0}
+.stage{min-height:100%;display:flex;align-items:center;justify-content:center;padding:32px 32px 88px}
+.sheet{position:relative;width:100%;max-width:960px;background:#fff;border:1px solid #dcdfe3}
+.sheet img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.mk{position:absolute;transform:translate(-50%,-50%);border:0;padding:0;background:none;display:flex;align-items:center;justify-content:center;cursor:grab}
+.mk .tile{width:26px;height:26px;border-radius:3px}
+.mk-ink{width:30px;height:30px;color:var(--text)}
+.mk-ink .halo{stroke:#fff;stroke-width:6}
+.mk[aria-pressed="true"]::after{content:"";position:absolute;inset:-5px;border:2px solid var(--ink-blue);border-radius:6px}
+.mk-suggested{opacity:.92}
+.mk-suggested::before{content:"";position:absolute;inset:-6px;border:2px dashed var(--ink-blue);border-radius:6px}
+.mk-suggested .tile{opacity:.7}
+.flag{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);height:20px;padding:0 6px;border-radius:4px;background:var(--ink-blue);color:#fff;font-size:11px;font-weight:500;line-height:20px;white-space:nowrap;pointer-events:none}
+.mk:hover .tile,.mk-ink:hover{filter:brightness(1.08)}
+
+.overlay{position:absolute;bottom:16px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 2px 6px rgba(19,20,22,.06);display:flex;align-items:center;gap:4px;padding:4px}
+.zoom{right:16px}
+.zoom output{min-width:52px;text-align:center;font-size:13px}
+.inspect{left:16px;padding:4px 4px 4px 12px;gap:12px;max-width:calc(100% - 240px)}
+.inspect .what{font-weight:500;white-space:nowrap}
+.inspect .where{font-size:13px;color:var(--muted);white-space:nowrap}
+.inspect .xy{font-size:13px;white-space:nowrap}
+
+/* ---------- right panel ---------- */
+.side{overflow:hidden}
+.tabs{display:flex;gap:20px;padding:0 16px;border-bottom:1px solid var(--rule);flex:none}
+.tab{height:44px;border:0;background:none;padding:0;color:var(--muted);font-weight:500;position:relative;display:inline-flex;align-items:center;gap:6px}
+.tab:hover{color:var(--text)}
+.tab[aria-selected="true"]{color:var(--text)}
+.tab[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--text)}
+.tab .badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--ink-blue);color:#fff;font-size:11px;line-height:18px;text-align:center}
+.tabpanel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.tabpanel[hidden]{display:none}
+
+.thread{flex:1 1 auto;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:18px}
+.scope{font-size:var(--fs-small);color:var(--muted);margin:0}
+.turn .who{font-size:var(--fs-small);color:var(--muted);margin:0 0 2px}
+.turn p{margin:0}
+.turn-you p{font-weight:500}
+.found{margin:10px 0 0;padding:0;list-style:none;border:1px solid var(--border);border-radius:10px}
+.found li{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:10px 8px 10px 10px}
+.found li+li{border-top:1px solid var(--rule)}
+.found .tile{width:26px;height:26px;border-radius:3px}
+.found strong{display:block;font-weight:500}
+.found small{display:block;font-size:var(--fs-small);color:var(--muted)}
+.row-actions{display:flex;gap:2px}
+.row-actions .iconbtn{width:32px;height:32px}
+.decide{display:flex;gap:8px;margin-top:10px}
+.done{font-size:13px;color:var(--muted);margin-top:8px}
+.composer{border-top:1px solid var(--rule);padding:12px;display:flex;gap:8px;align-items:flex-end;flex:none}
+.composer textarea{flex:1 1 auto;min-height:44px;max-height:120px;resize:none;padding:11px 12px;border:1px solid var(--control);border-radius:8px;background:var(--surface);line-height:1.4}
+.composer textarea::placeholder{color:var(--faint)}
+.composer textarea:focus{outline:none;border-color:var(--ink-blue);box-shadow:0 0 0 3px var(--ink-blue-tint)}
+.composer .btn{height:44px}
+
+.schedule-wrap{overflow:auto;padding:16px}
+.schedule-head{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px}
+.schedule-head h2{margin:0;font-size:15px;font-weight:600}
+.schedule-head span{font-size:var(--fs-small);color:var(--muted)}
+table.schedule{width:100%;border-collapse:collapse}
+.schedule th{font-size:var(--fs-small);font-weight:500;color:var(--muted);text-align:left;padding:0 0 6px}
+.schedule th:last-child,.schedule td:last-child{text-align:right}
+.schedule td{padding:8px 0;border-top:1px solid var(--rule);vertical-align:middle}
+.schedule td:first-child{width:38px}
+.schedule .tile{width:24px;height:24px;border-radius:3px}
+.schedule tfoot td{font-weight:600;border-top:1px solid var(--border)}
+.schedule .zero{color:var(--faint)}
+.note{margin:16px 0 0;padding:12px;border-radius:10px;background:var(--raised);font-size:13px;color:var(--text);display:flex;gap:10px;align-items:flex-start}
+.note button{margin-left:auto;flex:none}
+
+/* ---------- narrower screens ---------- */
+@media (max-width:1180px){
+  .body{grid-template-columns:220px minmax(0,1fr)}
+  .mark .word{display:none}
+  .stage{padding:72px 24px 80px}
+  .inspect{top:16px;bottom:auto;max-width:calc(100% - 32px)}
+  .side{display:none}
+  .side.open{display:flex;position:fixed;right:8px;top:52px;bottom:8px;width:min(360px,calc(100vw - 16px));z-index:5;box-shadow:0 12px 32px rgba(19,20,22,.16)}
+  .only-narrow{display:inline-flex}
+}
+@media (max-width:900px){
+  .tb-edit .iconbtn,.tb-edit .divider{display:none}
+  #side-toggle .long{display:none}
+}
+@media (max-width:767px){
+  .body{grid-template-columns:minmax(0,1fr);padding:0}
+  .pill,#side-toggle{display:none !important}
+  .app{height:auto;display:block}
+  .topbar{height:52px}
+  .canvas{overflow:visible}
+  .mk .tile{width:18px;height:18px}.mk .tile svg{width:13px;height:13px}
+  .mk-ink{width:20px;height:20px}.mk-ink svg{width:18px;height:18px}
+  .mk-suggested,.flag{display:none}
+  .mk[aria-pressed="true"]::after{display:none}
+  .side{display:flex !important;position:static;border-radius:0;border-width:1px 0 0;margin-top:0}
+  .tabs,#p-agent{display:none !important}
+  #p-legend{display:flex !important}
+  .palette,.overlay.zoom,.inspect,.tb-edit{display:none}
+  .canvas{border-radius:0}
+  .stage{padding:16px 16px 24px;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:12px}
+  .readonly{display:block !important}
+  .mark .word{display:none}
+}
+.readonly{display:none;width:100%;padding:12px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--border);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M9.5 10a2.5 2.5 0 0 1 5 0v9a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1z"/><path d="M12 7.5V5"/><path d="M10 5h5l2.5 2"/><path d="M9.5 13h5"/></symbol>
+    <symbol id="i-aid" viewBox="0 0 24 24"><path d="M12 6.5v11M6.5 12h11"/></symbol>
+    <symbol id="i-stove" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><circle cx="9" cy="9" r="2"/><circle cx="15" cy="9" r="2"/><circle cx="9" cy="15" r="2"/><circle cx="15" cy="15" r="2"/></symbol>
+    <symbol id="i-sofa" viewBox="0 0 24 24"><path d="M5.5 11V8.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2V11"/><path d="M3.5 12.5a1.75 1.75 0 0 1 3.5 0V14h10v-1.5a1.75 1.75 0 0 1 3.5 0V17a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M6 18v1.5M18 18v1.5"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 17v3"/></symbol>
+    <symbol id="i-park" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M10 17V7h3.5a3 3 0 0 1 0 6H10"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 14 14"><circle cx="5" cy="3" r="1.1"/><circle cx="9" cy="3" r="1.1"/><circle cx="5" cy="7" r="1.1"/><circle cx="9" cy="7" r="1.1"/><circle cx="5" cy="11" r="1.1"/><circle cx="9" cy="11" r="1.1"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <a class="mark" href="#" aria-label="Plan Creator, all plans">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="3" fill="none" stroke="#24589e" stroke-width="2"/><path d="M2.5 13.5h8v8" fill="none" stroke="#24589e" stroke-width="2"/><path d="M10.5 13.5a6 6 0 0 1 6-6" fill="none" stroke="#24589e" stroke-width="1.5"/></svg>
+      <span class="word">Plan Creator</span>
+    </a>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <span class="sep" aria-hidden="true">/</span>
+      <a href="#">Plans</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <h1 id="plan-name">2BHK Ground Floor</h1>
+      <span class="pill pill-warn" id="save-state">Unsaved changes</span>
+    </nav>
+    <div class="tb-right">
+      <div class="tb-edit" style="display:flex;align-items:center;gap:4px">
+        <button class="iconbtn" aria-label="Undo" title="Undo (Ctrl+Z)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="iconbtn" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+        <span class="divider" aria-hidden="true"></span>
+      </div>
+      <button class="btn btn-secondary only-narrow" id="side-toggle" aria-expanded="false" aria-controls="side">Agent<span class="long"> &amp; legend</span></button>
+      <button class="btn btn-primary tb-edit" id="save">Save plan</button>
+    </div>
+  </header>
+
+  <div class="body">
+    <aside class="panel palette" aria-label="Icon types and sheets">
+      <section class="group" aria-labelledby="g-safety">
+        <h2 id="g-safety">Safety signs</h2>
+        <button class="item" data-type="fire_extinguisher"><span class="tile tile-red"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-ext"/></svg></span><span>Fire extinguisher</span><span class="count num">1</span><svg class="grip" width="14" height="14" fill="currentColor" aria-hidden="true"><use href="#i-grip"/></svg></button>
+        <button class="item" data-type="first_aid"><span class="tile tile-green"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><use href="#i-aid"/></svg></span><span>First aid</span><span class="count num">1</span><svg class="grip" width="14" height="14" fill="currentColor" aria-hidden="true"><use href="#i-grip"/></svg></button>
+      </section>
+      <section class="group" aria-labelledby="g-home">
+        <h2 id="g-home">Home and site</h2>
+        <button class="item" data-type="kitchen_stove"><span class="tile tile-ink"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-stove"/></svg></span><span>Kitchen stove</span><span class="count num">1</span><svg class="grip" width="14" height="14" fill="currentColor" aria-hidden="true"><use href="#i-grip"/></svg></button>
+        <button class="item" data-type="sofa"><span class="tile tile-ink"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sofa"/></svg></span><span>Sofa</span><span class="count num">1</span><svg class="grip" width="14" height="14" fill="currentColor" aria-hidden="true"><use href="#i-grip"/></svg></button>
+        <button class="item" data-type="tv"><span class="tile tile-ink"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-tv"/></svg></span><span>TV</span><span class="count num">1</span><svg class="grip" width="14" height="14" fill="currentColor" aria-hidden="true"><use href="#i-grip"/></svg></button>
+        <button class="item" data-type="parking"><span class="tile tile-ink"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-park"/></svg></span><span>Parking</span><span class="count num">1</span><svg class="grip" width="14" height="14" fill="currentColor" aria-hidden="true"><use href="#i-grip"/></svg></button>
+        <p class="hint">Drag onto the plan. Counts are for this sheet.</p>
+      </section>
+      <section class="group" aria-labelledby="g-sheets">
+        <h2 id="g-sheets">Sheets</h2>
+        <button class="sheet-row" aria-current="page"><img class="thumb" src="plan.svg" alt=""><span><strong>Sheet 1</strong><small class="num">6 icons</small></span></button>
+        <button class="sheet-row"><span class="thumb thumb-blank"><span></span></span><span><strong>Sheet 2</strong><small>No icons yet</small></span></button>
+      </section>
+    </aside>
+
+    <main class="canvas" aria-label="Sheet 1 of 2">
+      <div class="stage">
+        <p class="readonly">You’re viewing this plan. Editing needs a screen at least 768px wide.</p>
+        <div class="sheet" id="sheet">
+          <img src="plan.svg" alt="Ground floor plan of a 2BHK house: two bedrooms, toilet and pooja room at the top; car parking, living and dining, kitchen and utility at the bottom; main entrance on the south wall.">
+          <!-- positions are % of the page, centre of the icon (CLAUDE.md coordinate rule) -->
+          <button class="mk" style="left:68.45%;top:50.51%" data-name="Kitchen stove" data-room="Kitchen" aria-pressed="false"><span class="mk-ink" style="display:flex"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-stove" class="halo"/><use href="#i-stove" stroke="currentColor" stroke-width="1.75"/></svg></span><span class="sr">Kitchen stove</span></button>
+          <button class="mk" style="left:61.90%;top:50.51%" data-name="Fire extinguisher" data-room="Kitchen" aria-pressed="false"><span class="tile tile-red"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-ext"/></svg></span><span class="sr">Fire extinguisher</span></button>
+          <button class="mk" style="left:70.24%;top:75.76%" data-name="First aid" data-room="Utility" aria-pressed="false"><span class="tile tile-green"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><use href="#i-aid"/></svg></span><span class="sr">First aid</span></button>
+          <button class="mk" style="left:14.88%;top:74.07%" data-name="Parking" data-room="Car parking" aria-pressed="false"><span class="mk-ink" style="display:flex"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-park" class="halo"/><use href="#i-park" stroke="currentColor" stroke-width="1.75"/></svg></span><span class="sr">Parking</span></button>
+          <button class="mk" style="left:50.60%;top:72.39%" data-name="TV" data-room="Living / dining" aria-pressed="false"><span class="mk-ink" style="display:flex"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-tv" class="halo"/><use href="#i-tv" stroke="currentColor" stroke-width="1.75"/></svg></span><span class="sr">TV</span></button>
+          <button class="mk" style="left:34.52%;top:72.39%" data-name="Sofa" data-room="Living / dining" aria-pressed="true"><span class="mk-ink" style="display:flex"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sofa" class="halo"/><use href="#i-sofa" stroke="currentColor" stroke-width="1.75"/></svg></span><span class="sr">Sofa</span></button>
+          <button class="mk mk-suggested" id="sugg-1" style="left:43.45%;top:83.33%" data-name="Fire extinguisher (suggested)" data-room="Living / dining, by the main entrance" aria-pressed="false"><span class="tile tile-red"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-ext"/></svg></span><span class="flag">Suggested</span><span class="sr">, not accepted yet</span></button>
+        </div>
+      </div>
+
+      <div class="overlay inspect" role="status" aria-live="polite">
+        <span class="what" id="sel-name">Sofa</span>
+        <span class="where" id="sel-room">Living / dining</span>
+        <span class="xy num" id="sel-xy">x 34.52 · y 72.39</span>
+        <button class="iconbtn" aria-label="Delete selected icon" title="Delete (Del)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+      </div>
+      <div class="overlay zoom">
+        <button class="iconbtn" aria-label="Zoom out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <output class="num" aria-label="Zoom level">100%</output>
+        <button class="iconbtn" aria-label="Zoom in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <span class="divider" style="margin:0 2px" aria-hidden="true"></span>
+        <button class="btn btn-sm" style="background:transparent">Fit width</button>
+      </div>
+    </main>
+
+    <aside class="panel side" id="side" aria-label="Agent and legend">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-agent" aria-selected="true" aria-controls="p-agent">Agent <span class="badge num" id="pending-badge" aria-label="1 suggestion to review">1</span></button>
+        <button class="tab" role="tab" id="tab-legend" aria-selected="false" aria-controls="p-legend">Legend</button>
+      </div>
+
+      <section class="tabpanel" id="p-agent" role="tabpanel" aria-labelledby="tab-agent">
+        <div class="thread">
+          <p class="scope">The agent reads Sheet 1 and suggests icons. Nothing joins the plan until you accept it.</p>
+          <div class="turn turn-you"><p class="who">You</p><p>Add a fire extinguisher near the main entrance.</p></div>
+          <div class="turn" id="agent-turn">
+            <p class="who">Agent</p>
+            <p>I found <strong>MAIN ENTRANCE</strong> on the south wall of the living and dining room, and suggested one fire extinguisher just inside the door.</p>
+            <ul class="found" id="found">
+              <li>
+                <span class="tile tile-red"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-ext"/></svg></span>
+                <span><strong>Fire extinguisher</strong><small>Living / dining, by the main entrance</small><small class="num">x 43.45 · y 83.33</small></span>
+                <span class="row-actions">
+                  <button class="iconbtn" aria-label="Accept this suggestion" data-act="accept"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+                  <button class="iconbtn" aria-label="Remove this suggestion" data-act="reject"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                </span>
+              </li>
+            </ul>
+            <div class="decide" id="decide">
+              <button class="btn btn-primary btn-sm" data-act="accept">Accept all</button>
+              <button class="btn btn-secondary btn-sm" data-act="reject">Reject all</button>
+            </div>
+          </div>
+        </div>
+        <form class="composer" onsubmit="return false">
+          <label class="sr" for="instruction">Instruction for the agent</label>
+          <textarea id="instruction" rows="1" placeholder="Put first aid in the utility room"></textarea>
+          <button class="btn btn-secondary" type="submit">Send</button>
+        </form>
+      </section>
+
+      <section class="tabpanel" id="p-legend" role="tabpanel" aria-labelledby="tab-legend" hidden>
+        <div class="schedule-wrap">
+          <div class="schedule-head"><h2>Symbol schedule</h2><span>Sheet 1 of 2</span></div>
+          <table class="schedule num">
+            <thead><tr><th scope="col"><span class="sr">Symbol</span></th><th scope="col">Item</th><th scope="col">Qty</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tile tile-red"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-ext"/></svg></span></td><td>Fire extinguisher</td><td id="q-ext">1</td></tr>
+              <tr><td><span class="tile tile-green"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><use href="#i-aid"/></svg></span></td><td>First aid</td><td>1</td></tr>
+              <tr><td><span class="tile tile-ink"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-stove"/></svg></span></td><td>Kitchen stove</td><td>1</td></tr>
+              <tr><td><span class="tile tile-ink"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sofa"/></svg></span></td><td>Sofa</td><td>1</td></tr>
+              <tr><td><span class="tile tile-ink"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-tv"/></svg></span></td><td>TV</td><td>1</td></tr>
+              <tr><td><span class="tile tile-ink"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-park"/></svg></span></td><td>Parking</td><td>1</td></tr>
+            </tbody>
+            <tfoot><tr><td></td><td>Total on this sheet</td><td id="q-total">6</td></tr></tfoot>
+          </table>
+          <p class="note">Sheet 2 has no icons yet. <button class="btn btn-secondary btn-sm">Open Sheet 2</button></p>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+// Prototype behaviour only: tabs, selecting an icon, accepting/rejecting the suggestion, the narrow-screen panel.
+const $ = (s, r = document) => r.querySelector(s);
+const tabs = [$('#tab-agent'), $('#tab-legend')];
+tabs.forEach(t => t.addEventListener('click', () => {
+  tabs.forEach(o => { const on = o === t; o.setAttribute('aria-selected', on); $('#' + o.getAttribute('aria-controls')).hidden = !on; });
+}));
+const sheet = $('#sheet');
+sheet.addEventListener('click', e => {
+  const mk = e.target.closest('.mk'); if (!mk) return;
+  sheet.querySelectorAll('.mk').forEach(m => m.setAttribute('aria-pressed', m === mk));
+  $('#sel-name').textContent = mk.dataset.name;
+  $('#sel-room').textContent = mk.dataset.room;
+  const x = parseFloat(mk.style.left).toFixed(2), y = parseFloat(mk.style.top).toFixed(2);
+  $('#sel-xy').textContent = `x ${x} · y ${y}`;
+});
+// counts: one source of truth, so the palette, schedule and sheet rows agree
+const counts = { ext: 1, total: 6 };
+function decide(act) {
+  const s = $('#sugg-1'); if (!s) return;
+  if (act === 'accept') {
+    s.classList.remove('mk-suggested'); s.querySelector('.flag').remove(); s.querySelector('.sr').textContent = 'Fire extinguisher';
+    s.dataset.name = 'Fire extinguisher'; counts.ext++; counts.total++;
+  } else { s.remove(); }
+  $('#q-ext').textContent = counts.ext; $('#q-total').textContent = counts.total;
+  document.querySelector('.item[data-type="fire_extinguisher"] .count').textContent = counts.ext;
+  document.querySelector('.sheet-row[aria-current] small').textContent = counts.total + ' icons';
+  $('#found').remove(); $('#pending-badge').remove();
+  $('#decide').outerHTML = `<p class="done">${act === 'accept' ? 'Accepted 1 fire extinguisher. Undo puts it back as a suggestion.' : 'Removed the suggestion.'}</p>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) decide(b.dataset.act); });
+$('#side-toggle').addEventListener('click', e => {
+  const open = $('#side').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', open);
+});
+</script>
+</body>
+</html>

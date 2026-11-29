@@ -127,6 +127,8 @@ The aim is that people come back because the tool is good, not because it tricks
 ## 8. Direction options (Step 0)
 Three layout and visual options are shown side by side on one artboard page so Vishwa can compare them before picking one. Link: https://claude.ai/artifact/32DQMB3XzdKrHVNunGzUVf (private until shared). The source is kept in `docs/design/step0-artboard/`, including `plan.svg`, the sample IS 962-style 2BHK plan the boards use. Once an option is picked, record it in §7 and note what was taken from the other options.
 
+**Review (29 Nov 2026):** after a senior review and automated anti-slop checks, A–C scored 5.0, 4.0 and 5.5 out of 10 and read as generated. A fourth option, **D · Framed sheet**, scored 8.0 with 0 failures at 1440/768/390 and is recommended. Its full design list (fonts, colours, icons, layout, signature element) is in `docs/design/step0-review.md`, and the working prototype is `docs/design/prototypes/editor/index.html`. The artboard's bottom row shows D.
+
 | Option | Layout | Look |
 |---|---|---|
 | **A · Drafting Table** | The agreed three-column layout: icon types + pages on the left, plan in the centre, Agent/Legend tabs on the right | Warm paper, ink, one drafting-blue accent; Instrument Sans + JetBrains Mono |

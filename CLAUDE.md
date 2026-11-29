@@ -43,7 +43,7 @@ It's a **work tool**. People open it to mark up a plan correctly and quickly. Ev
 - **Postgres 18** runs in Podman from `compose.yaml`: `podman compose up -d` to start, `podman compose down` to stop (data stays in the `plancreator-pgdata` volume). `podman-compose` is installed with `uv tool`. A second database, `plancreator_test`, is created on first start for automated tests.
 - **Secrets and settings** go in `.env` (git-ignored), copied from `.env.example`. Never put real keys anywhere else.
 - **Ollama** is installed on the laptop (RTX 4060, 8GB) as the offline AI backup. Pull `qwen3-vl:4b` only when Step 5 needs it.
-- **Playwright MCP** uses the system Chromium (`/usr/bin/chromium-browser`), configured in `.mcp.json`.
+- **Playwright MCP** uses the system Chromium (`/usr/bin/chromium-browser`), configured in `.mcp.json`. **Context7** is configured at user level by its own installer (OAuth). Both load only after Claude Code restarts.
 
 ## Tools to have installed
 
@@ -58,9 +58,17 @@ All of these were installed on 2026-11-29. The design skills live in `~/.agents/
 | web-design-guidelines (Vercel) | Accessibility and UX review checklist | `npx skills add vercel-labs/agent-skills --skill web-design-guidelines` |
 | gsap-frameworks (GreenSock) | Correct GSAP setup and cleanup in Vue | `npx skills add greensock/gsap-skills --skill gsap-frameworks` |
 | Playwright MCP | Lets Claude open the app, take screenshots and click through it | `claude mcp add --scope project playwright -- npx @playwright/mcp@latest --executable-path /usr/bin/chromium-browser` |
-| Context7 MCP | Current, version-specific library docs | `claude mcp add --scope project --transport http context7 https://mcp.context7.com/mcp` |
+| Context7 MCP | Current, version-specific library docs | `npx ctx7@latest setup --claude --mcp --oauth --yes` (user-level, OAuth; then `/mcp` → context7 → Authenticate). Also installs `~/.claude/rules/context7.md` and the `context7-mcp` skill |
 
 How they fit together: use **frontend-design** to set the direction, then **taste** and **impeccable** to enforce craft while building. Use **emil-design-eng** for any motion decision, and finish with **impeccable `/audit`** plus **web-design-guidelines** as the review pass.
+
+**The anti-slop gate (every UI task, before screenshots go to Vishwa).** The UI is an app screen, so taste runs with `--app`:
+1. `node ~/.claude/skills/design-taste-frontend/scripts/lint.mjs --app <files>`: source scan.
+2. `node ~/.claude/skills/design-taste-frontend/scripts/inspect.mjs --app --allow icon-chips <url>`: real-browser measurement at 1440/768/390, with screenshots in `.taste-skill/`. `icon-chips` is allowed only because the safety signs are filled squares by standard (IS 16451).
+3. `~/.claude/skills/impeccable/scripts/impeccable detect <url-or-file>`: anti-pattern detector.
+4. Look at every screenshot, then click through with Playwright and check the console.
+
+0 FAIL is the floor, not the grade. The accepted direction and its rules are in `docs/design/step0-review.md`.
 
 ## The task loop (build mode, every task)
 
@@ -168,7 +176,8 @@ Icon types: `kitchen_stove`, `parking`, `sofa`, `tv`, `fire_extinguisher`, `firs
 **Step 0: Design direction** (build, before any UI code)
 - [x] Dev environment, design skills and MCP servers set up (see "Dev environment")
 - [x] Layout and direction artboard published (three options side by side); link in `docs/DESIGN.md` §8
-- [ ] Vishwa picks an option (or mixes parts of them)
+- [x] Senior review of options A–C (all read as generated) and new option D (framed sheet), built as a working prototype in `docs/design/prototypes/editor/` and checked in a real browser; see `docs/design/step0-review.md`
+- [ ] Vishwa picks an option (D is recommended)
 - [ ] Run the impeccable setup (`impeccable init` → PRODUCT.md) using `docs/DESIGN.md` as the brief
 - [ ] Write the chosen direction into `docs/DESIGN.md` §7 (fonts, colour tokens, spacing scale, motion tokens), then get Vishwa's OK
 
