@@ -22,7 +22,7 @@ flowchart LR
 
 ## Now
 
-**Step 0, waiting for Vishwa's OK.** Gate 0 ran: the independent critique scored the template 30/40 and 6.9/10 (up from 25/40 and 6.6), and both P1s are fixed (step0-review.md §7). Once Vishwa approves, the template is frozen as v1 and Step 1 starts.
+**Step 1: Foundation**, on branch `step-1-foundation`. Template v1 is frozen (Gate 0 passed 29 Nov 2026).
 
 ## Gates: what closes a step
 
@@ -48,7 +48,7 @@ Every gate needs all of these. The specific checks for each step are listed unde
 - [x] One page template for every screen (`docs/design/prototypes/shared/`), PRODUCT.md, final tokens (DESIGN.md §7)
 - [x] Designer pass with taste and impeccable: AI-made patterns removed, missing states added (step0-review.md §6)
 - [x] Gate 0 critique: independent dual-agent review, 30/40 and 6.9/10; P1s and most P2s fixed (step0-review.md §7)
-- [ ] **Vishwa's OK** → template v1 frozen
+- [x] **Vishwa's OK** (29 Nov 2026) → template v1 frozen, tagged `step-0`
 
 ## Step 1: Foundation (build) · branch `step-1-foundation`
 

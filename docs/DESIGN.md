@@ -148,6 +148,8 @@ Three layout and visual options are shown side by side on one artboard page so V
 | **C · Site Survey** | Icon types as a labelled toolbar under the top bar; page rail on the left; Legend and Agent both visible on the right | Off-white, black ink, safety-yellow accent with a hazard stripe; Archivo + DM Mono |
 
 ## 9. The page template (every screen follows it)
+**v1, frozen 29 Nov 2026** after Gate 0 (independent critique 30/40, 6.9/10; `docs/design/step0-review.md` §7). Changing it means editing this section first and saying why.
+
 The reference implementation is `docs/design/prototypes/shared/` (`tokens.css`, `ui.css`, `icons.svg`), used by every prototype screen. In Step 3 these become one `AppShell.vue` plus small components, and no screen styles itself outside the tokens.
 
 ### The frame
