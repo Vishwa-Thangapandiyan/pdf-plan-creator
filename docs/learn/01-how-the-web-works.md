@@ -54,7 +54,33 @@ Errors come back as JSON with a sentence a person can act on, `{"error": "..."}`
 Request and response bodies are **JSON**, text that looks like JavaScript objects. Express turns incoming JSON into `req.body` (`app.use(express.json())` in `backend/src/app.js`) and sends objects out with `res.json(...)`. The frontend reads them with `await res.json()` (`frontend/src/api/health.js`).
 
 ## CORS, and why we don't need it yet
-Browsers protect you: a page from one **origin** (scheme + host + port, like `http://localhost:5173`) may not read responses from another origin (`http://localhost:3000`) unless that server says it's allowed. That permission system is **CORS**. We sidestep it in development: the page only talks to Vite on 5173, and Vite's **proxy** (`frontend/vite.config.js`) quietly forwards `/api/...` to 3000. To the browser it's all one origin. When the app is deployed, one server will serve both, so the same holds.
+**The rule, with a story.** You're logged in to your bank in one tab. In another tab you open a random site, and its JavaScript runs `fetch('https://yourbank.com/statement')`. If the browser let that page read the answer, any site could read your bank statement. So browsers have a rule: **a page may only read answers from its own origin.** An **origin** is scheme + host + port. `http://localhost:5173` and `http://localhost:3000` are different origins, because the port differs, even though both are your laptop. A server can lift the rule for chosen origins by sending permission headers. That permission system is **CORS**. Express doesn't send them.
+
+**What would go wrong here.** The Plans screen is a page from `localhost:5173` (Vite gave it to the browser). If its code asked Express directly with `fetch('http://localhost:3000/api/health')`, the request would reach Express and Express would answer, but the browser would refuse to hand the answer to the page. The console would say "blocked by CORS policy".
+
+**What we do instead.** The page asks its own origin: `fetch('/api/health')`, which goes to Vite on 5173. Vite's **proxy** (`frontend/vite.config.js`) passes the request on to Express on 3000 and passes the answer back. The rule exists only inside browsers. Vite is an ordinary program on your laptop, so it can ask any port it likes. The browser only ever talks to 5173, so there is nothing for it to block.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser (page from :5173)
+    participant V as Vite :5173
+    participant E as Express :3000
+    participant P as Postgres :5432
+    B->>V: GET /api/health (same origin, allowed)
+    V->>E: GET /api/health (proxy, not a browser, no rule)
+    E->>P: SELECT 1
+    P-->>E: one row
+    E-->>V: 200 {"status":"ok",...}
+    V-->>B: 200 {"status":"ok",...}
+```
+
+When the app is deployed, one server will hand out both the page and the API from one origin, so the same holds and CORS still isn't needed.
+
+**Try it.** With both servers running, open http://localhost:5173, open the browser's console (F12) and run each line:
+```js
+fetch('http://localhost:3000/api/health').then(r => r.json())   // blocked by CORS policy
+fetch('/api/health').then(r => r.json())                         // works, through the proxy
+```
 
 ## Plain-words glossary
 - **Request / response:** the question the client sends, and the server's answer.
