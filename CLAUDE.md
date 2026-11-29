@@ -97,9 +97,24 @@ docs/learn/
 
 - Frontend: Vue 3 + Vite, PDF.js, vue-konva; motion with CSS first, then motion-v, then GSAP (see DESIGN.md)
 - Backend: Node + Express REST API, multer for uploads
-- Database: PostgreSQL with migration files
+- AI: free NVIDIA NIM models (OpenAI-style API), local Ollama as backup, one adapter (see ADR 0003)
+- Database: PostgreSQL with migration files, run in Podman
 - Files: local `backend/uploads/`
 - Tests: Vitest (unit), Supertest (API), Playwright (end-to-end)
+
+## Decided in the grill-with-docs session (2026-11-29)
+
+Details and reasons are in `docs/adr/`; the agreed words are in `GLOSSARY.md`.
+- **Creating a plan:** Create New Plan → pick a PDF → a name box (pre-filled from the file name) → `POST /api/plans` creates the plan → the editor opens. Every Save after that is a `PUT` to the same plan.
+- **Editor layout:** icon types and page thumbnails on the left, the plan in the centre, and on the right a collapsible panel with **Agent** and **Legend** tabs. A top bar holds the name, unsaved dot, undo/redo, zoom and Save; a status bar shows the page number and the selected icon's position.
+- **Suggested icons:** the agent's icons stay suggested (dashed) until accepted, either one at a time or with Accept all / Reject all. Only accepted icons are saved; the save dialog offers "Accept all and save" when some are still pending. A whole agent reply undoes in one step.
+- **Screens:** built for tablet and desktop (768px and up). On a phone, the dashboard and viewer work but editing does not; phone editing is v2.
+- **Postgres:** runs in a Podman container from a compose file (`podman compose up -d`).
+- **AI model:** free only. NVIDIA NIM's hosted models, with local Ollama as a backup, behind one adapter set in `.env` (ADR 0003). The agent loop is written by hand first, then swapped for the SDK's tool runner (ADR 0001). The agent gets room labels from the PDF text as well as the image (ADR 0002). In v1 it only places icons and asks questions, only on the current page, and the chat isn't saved.
+- **Indian official formats:** ISO 7010 / IS 16451 safety icons, IS 962 sample drawings, NBC 2016 Part 4 and IS 2190 for placement rules, Indian English dates (ADR 0004).
+- **Sample plans:** one free-to-use plan found online for the demo, plus three we draw ourselves (with text labels, scanned with no text, multi-page) for testing.
+- **Agent accuracy:** each test plan has a box for every room. A placement passes if it lands inside the right room's box; a question back counts as a pass when the room really doesn't exist. Every model gets a score.
+- **Design direction:** shown as three options side by side on one artboard page; Vishwa picks one in Step 0.
 
 ## Coordinate rule (decided, everything depends on this)
 
