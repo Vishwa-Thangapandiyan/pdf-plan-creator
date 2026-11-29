@@ -1,0 +1,14 @@
+{
+  "name": "plan-creator",
+  "private": true,
+  "description": "Runs the end-to-end tests and every app's tests from the project root. Each app has its own package.json.",
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "npm test --prefix backend && npm test --prefix frontend",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}
