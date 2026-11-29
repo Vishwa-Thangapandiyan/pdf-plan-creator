@@ -1,0 +1,21 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-29T11:40:00Z" },
+  "title": "Plan Creator — layout & direction options",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 900, "title": "A · Drafting Table (the agreed layout)", "expand": "fill" },
+    "OptionB-Studio.dc.html": { "x": 1520, "y": 0, "w": 1440, "h": 900, "title": "B · Night Studio (floating tools, full-bleed plan)", "expand": "fill" },
+    "OptionC-Survey.dc.html": { "x": 3040, "y": 0, "w": 1440, "h": 900, "title": "C · Site Survey (everything visible, toolbar palette)", "expand": "fill" },
+    "IconSet.dc.html": { "x": 0, "y": 1720, "w": 1440, "h": 440, "title": "The six icon types, drawn three ways" }
+  },
+  "order": ["Main.dc.html", "OptionB-Studio.dc.html", "OptionC-Survey.dc.html", "IconSet.dc.html"],
+  "notes": {
+    "heading": { "x": 0, "y": -320, "text": "Editor layout options — pick one, or mix parts", "kind": "title1", "maxW": 4480 },
+    "noteA": { "x": 0, "y": 980, "w": 460, "size": "m", "fill": "orange", "text": "A · Drafting Table\nThe layout we agreed: icon types + pages on the left, plan in the middle, Agent/Legend tabs on the right.\n+ Familiar, everything one click away, calm warm paper tones.\n− Side panels always take ~550px; the plan is narrower on a 1280px laptop." },
+    "noteB": { "x": 1520, "y": 980, "w": 460, "size": "m", "fill": "blue", "text": "B · Night Studio\nThe plan fills the whole window; tools float on top (like Figma).\n+ Biggest plan area, feels modern and focused, dark chrome makes the white sheet pop.\n− Floating panels can cover parts of the plan; dark UI next to a white PDF is harsh for long sessions." },
+    "noteC": { "x": 3040, "y": 980, "w": 460, "size": "m", "fill": "green", "text": "C · Site Survey\nIcon types become a toolbar across the top; Legend and Agent are both always visible on the right.\n+ Icons are big, labelled targets; counts are always on screen — good for safety audits.\n− Busiest of the three; the top toolbar costs vertical space." }
+  },
+  "designSystems": []
+}

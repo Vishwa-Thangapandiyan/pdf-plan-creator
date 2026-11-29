@@ -125,4 +125,10 @@ The aim is that people come back because the tool is good, not because it tricks
 - Motion tokens (durations, easings):
 
 ## 8. Direction options (Step 0)
-Three layout and visual options are shown side by side on one artboard page so Vishwa can compare them before picking one. Link: _added when the artboard is published_. Once one is picked, record it in §7 and note what was taken from the other options.
+Three layout and visual options are shown side by side on one artboard page so Vishwa can compare them before picking one. Link: https://claude.ai/artifact/32DQMB3XzdKrHVNunGzUVf (private until shared). The source is kept in `docs/design/step0-artboard/`, including `plan.svg`, the sample IS 962-style 2BHK plan the boards use. Once an option is picked, record it in §7 and note what was taken from the other options.
+
+| Option | Layout | Look |
+|---|---|---|
+| **A · Drafting Table** | The agreed three-column layout: icon types + pages on the left, plan in the centre, Agent/Legend tabs on the right | Warm paper, ink, one drafting-blue accent; Instrument Sans + JetBrains Mono |
+| **B · Night Studio** | Full-bleed plan with floating docks: icon dock on the left, page strip bottom-left, floating Agent card on the right | Graphite chrome, amber accent; Space Grotesk + IBM Plex Mono |
+| **C · Site Survey** | Icon types as a labelled toolbar under the top bar; page rail on the left; Legend and Agent both visible on the right | Off-white, black ink, safety-yellow accent with a hazard stripe; Archivo + DM Mono |
