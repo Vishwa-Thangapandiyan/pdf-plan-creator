@@ -1,0 +1,810 @@
+/* Plan Creator · shared page template and components.
+   Every screen is the same frame:  top bar (52px) + body (panels on the frame ground).
+   Read docs/DESIGN.md §9 for the rules; this file is the reference implementation.
+   Requires tokens.css first. */
+
+/* ---------- base ---------- */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+body {
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  line-height: var(--lh);
+  color: var(--text);
+  background: var(--ground);
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: var(--ink-blue-tint);
+  color: var(--text);
+}
+/* the parts the browser draws carry the palette too */
+html {
+  accent-color: var(--ink-blue);
+  scrollbar-color: var(--control) transparent;
+  scrollbar-width: thin;
+}
+input,
+textarea {
+  caret-color: var(--ink-blue);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+a {
+  color: var(--ink-blue);
+}
+a:hover {
+  color: var(--ink-blue-hover);
+}
+:focus-visible {
+  outline: 2px solid var(--ink-blue);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.muted {
+  color: var(--muted);
+}
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- the frame ---------- */
+.app {
+  display: grid;
+  grid-template-rows: var(--topbar) minmax(0, 1fr);
+  height: 100vh;
+  min-height: 600px;
+}
+.body {
+  display: grid;
+  gap: var(--gap);
+  padding: 0 var(--frame) var(--frame);
+  min-height: 0;
+}
+.body--three {
+  grid-template-columns: 248px minmax(0, 1fr) 336px;
+} /* editor, viewer */
+.body--single {
+  grid-template-columns: minmax(0, 1fr);
+} /* dashboard */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-4) var(--s-3);
+}
+.panel-head h2 {
+  font-size: var(--fs-title);
+  font-weight: var(--fw-semibold);
+}
+.panel-head .meta {
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+.group-label {
+  margin: 0 var(--s-2) 6px;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-medium);
+  color: var(--muted);
+}
+
+/* ---------- top bar: mark · breadcrumb + h1 + status · page actions ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 0 var(--frame);
+  min-width: 0;
+}
+.mark {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: var(--fw-semibold);
+  flex: none;
+}
+.mark:hover {
+  color: var(--text);
+}
+.mark svg {
+  display: block;
+}
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.crumbs a {
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.crumbs a:hover {
+  color: var(--text);
+}
+.crumbs .sep {
+  color: var(--control);
+}
+.topbar h1 {
+  font-size: var(--fs-display);
+  letter-spacing: -0.01em;
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.tb-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  flex: none;
+}
+.tb-group {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+.divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 var(--s-2);
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-control);
+  border: 1px solid transparent;
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-ui) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn[disabled] {
+  cursor: default;
+  transform: none;
+}
+.btn-primary {
+  background: var(--text);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: #2c2e31;
+  color: #fff;
+}
+.btn-primary[disabled] {
+  background: var(--control);
+  color: #fff;
+}
+.btn-secondary {
+  background: var(--surface);
+  border-color: var(--control);
+  color: var(--text);
+}
+.btn-secondary:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+.btn-quiet {
+  background: transparent;
+  color: var(--text);
+}
+.btn-quiet:hover {
+  background: var(--active);
+  color: var(--text);
+}
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+.btn-danger:hover {
+  background: var(--danger-hover);
+  color: #fff;
+}
+.btn-sm {
+  height: 32px;
+  padding: 0 12px;
+}
+.iconbtn {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text);
+  flex: none;
+  transition: background-color var(--dur-ui) var(--ease-out);
+}
+.iconbtn:hover {
+  background: var(--active);
+}
+.iconbtn:active {
+  transform: scale(0.96);
+}
+.iconbtn[disabled] {
+  color: var(--control);
+  cursor: default;
+  background: transparent;
+  transform: none;
+}
+.iconbtn-sm {
+  width: 32px;
+  height: 32px;
+}
+.kbd {
+  font: inherit;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+/* ---------- save status: words with a mark, no pill (it sits beside the h1) ---------- */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-meta);
+  color: var(--muted);
+  white-space: nowrap;
+  flex: none;
+}
+.status::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--control);
+  flex: none;
+}
+.status-unsaved {
+  color: var(--warn-ink);
+}
+.status-unsaved::before {
+  background: var(--warn);
+}
+.status-saved::before {
+  display: none;
+}
+.status-saved svg {
+  color: var(--ok-ink);
+}
+.status-failed {
+  color: var(--danger);
+}
+.status-failed::before {
+  background: var(--danger);
+}
+
+/* ---------- tabs (underlined, on the panel's top rule) ---------- */
+.tabs {
+  display: flex;
+  gap: var(--s-5);
+  padding: 0 var(--s-4);
+  border-bottom: 1px solid var(--rule);
+  flex: none;
+}
+.tab {
+  height: 44px;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--muted);
+  font-weight: var(--fw-medium);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tab:hover {
+  color: var(--text);
+}
+.tab[aria-selected='true'] {
+  color: var(--text);
+}
+.tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--text);
+}
+.badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ink-blue);
+  color: #fff;
+  font-size: var(--fs-small);
+  line-height: 20px;
+  text-align: center;
+  font-weight: var(--fw-medium);
+}
+.tabpanel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- icon tiles (one family, 1.75 stroke on a 24 grid) ---------- */
+.tile {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-tile);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.tile-red {
+  background: var(--safety-red);
+  color: #fff;
+}
+.tile-green {
+  background: var(--safety-green);
+  color: #fff;
+}
+.tile-ink {
+  color: var(--text);
+}
+.tile svg {
+  display: block;
+}
+.tile-sm {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- fields ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field label {
+  font-weight: var(--fw-medium);
+}
+.input {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  width: 100%;
+}
+.input::placeholder {
+  color: var(--faint);
+}
+.input:focus,
+textarea.input:focus {
+  outline: none;
+  border-color: var(--ink-blue);
+  box-shadow: 0 0 0 3px var(--ink-blue-tint);
+}
+.help {
+  font-size: var(--fs-meta);
+  color: var(--muted);
+}
+.error-text {
+  font-size: var(--fs-meta);
+  color: var(--danger);
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+/* ---------- boxes inside panels ---------- */
+.note {
+  padding: var(--s-3);
+  border-radius: var(--r-inner);
+  background: var(--raised);
+  font-size: var(--fs-meta);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.note > .btn,
+.note > .iconbtn {
+  margin-left: auto;
+  flex: none;
+}
+.note-error {
+  background: var(--danger-tint);
+}
+.listbox {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+} /* ruled rows, never a box in a box */
+.listbox > li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+}
+.listbox > li + li {
+  border-top: 1px solid var(--rule);
+}
+.listbox strong {
+  display: block;
+  font-weight: var(--fw-medium);
+}
+.listbox small {
+  display: block;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+/* page thumbnail: a plan page is always white with a hairline edge */
+.thumb {
+  display: block;
+  background: #fff;
+  border: 1px solid var(--page-edge);
+  border-radius: var(--r-tile);
+  object-fit: cover;
+}
+
+/* ---------- icon schedule (the signature element: the legend as printed on drawings) ---------- */
+table.schedule {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.schedule th {
+  font-size: var(--fs-small);
+  font-weight: var(--fw-medium);
+  color: var(--muted);
+  text-align: left;
+  padding: 0 0 6px;
+}
+.schedule th:last-child,
+.schedule td:last-child {
+  text-align: right;
+}
+.schedule td {
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+  vertical-align: middle;
+}
+.schedule td:first-child {
+  width: 38px;
+}
+.schedule .tile {
+  width: 24px;
+  height: 24px;
+}
+.schedule tfoot td {
+  font-weight: var(--fw-semibold);
+  border-top: 1px solid var(--border);
+}
+.schedule .zero {
+  color: var(--faint);
+}
+
+/* ---------- empty / loading / error: one block, centred in its panel ---------- */
+.state {
+  margin: auto;
+  max-width: 420px;
+  padding: var(--s-12) var(--s-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--s-3);
+}
+.state h2 {
+  font-size: var(--fs-display);
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+}
+.state p {
+  color: var(--muted);
+  max-width: 36ch;
+}
+.state .actions {
+  display: flex;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.state .fine {
+  font-size: var(--fs-meta);
+  color: var(--muted);
+}
+.skeleton {
+  background: var(--well);
+  border-radius: var(--r-control);
+}
+
+/* ---------- dialog (native <dialog>, opened with showModal) ---------- */
+dialog.dialog {
+  width: min(480px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sheet);
+}
+dialog.dialog::backdrop {
+  background: var(--scrim);
+}
+dialog.dialog[open] {
+  animation: dialog-in var(--dur-dialog) var(--ease-out);
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-3) 0 var(--s-6);
+}
+.dialog-head h2 {
+  font-size: var(--fs-title);
+  font-weight: var(--fw-semibold);
+  flex: 1 1 auto;
+}
+.dialog-body {
+  padding: var(--s-3) var(--s-6) var(--s-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.dialog-body > p {
+  color: var(--muted);
+}
+.dialog-body > p.error-text {
+  color: var(--danger);
+}
+.dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+  padding: var(--s-4) var(--s-6);
+  border-top: 1px solid var(--rule);
+}
+.dialog-foot .left {
+  margin-right: auto;
+}
+
+/* ---------- file row (a PDF the user picked) ---------- */
+.file {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--s-3);
+  align-items: center;
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-inner);
+}
+.file strong {
+  display: block;
+  font-weight: var(--fw-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file small {
+  display: block;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+.file-error {
+  border-color: var(--danger);
+  background: var(--danger-tint);
+}
+/* drop slot: the line where a new thing will land. No box: while a file is dragged over,
+   the whole panel becomes the target (a dashed ink-blue edge), so the slot only has to say so. */
+.slot {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--muted);
+}
+.slot strong {
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.slot > .btn {
+  margin-left: auto;
+}
+
+/* progress at its true ratio, both ends labelled by the text beside it */
+.progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--well);
+  overflow: hidden;
+}
+.progress > span {
+  display: block;
+  height: 100%;
+  background: var(--ink-blue);
+  transition: width var(--dur-ui) linear;
+}
+
+/* ---------- menu (floats) ---------- */
+.menu {
+  position: absolute;
+  z-index: var(--z-overlay);
+  min-width: 180px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-inner);
+  box-shadow: var(--shadow-float);
+}
+.menu button {
+  display: flex;
+  width: 100%;
+  height: 34px;
+  align-items: center;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  text-align: left;
+}
+.menu button:hover {
+  background: var(--raised);
+}
+.menu .danger {
+  color: var(--danger);
+}
+.menu hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 4px 0;
+}
+
+/* ---------- save confirmation: drops from the Save button it answers (top right), not a toast ---------- */
+.confirm {
+  position: fixed;
+  z-index: var(--z-confirm);
+  top: calc(var(--topbar) - 4px);
+  right: var(--frame);
+  max-width: min(420px, calc(100vw - 16px));
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 10px 8px 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-inner);
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
+  transform-origin: top right;
+  animation: confirm-in var(--dur-dialog) var(--ease-out);
+}
+.confirm > svg {
+  flex: none;
+}
+.confirm .btn {
+  margin-left: auto;
+}
+.confirm-failed {
+  border-color: var(--danger);
+  background: var(--danger-tint);
+}
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- screen sizes ---------- */
+.only-narrow {
+  display: none;
+}
+@media (max-width: 1180px) {
+  .mark .word {
+    display: none;
+  }
+  .only-narrow {
+    display: inline-flex;
+  }
+}
+@media (max-width: 767px) {
+  .app {
+    height: auto;
+    display: block;
+    min-height: 0;
+  }
+  .topbar {
+    height: var(--topbar);
+  }
+  .body {
+    padding: 0;
+  }
+  .only-wide {
+    display: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    transition: none !important;
+    animation: none !important;
+  }
+}
