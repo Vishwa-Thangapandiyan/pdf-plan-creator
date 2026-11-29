@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dashboard — empty state</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#24589e}a:hover{color:#1a4277}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; background: #f5f6f7">
+<img src="/_blob/627e9f73f4fb6726a4ed273972115c7b" alt="Empty dashboard: a small plan drawing with a red extinguisher tile and a dashed suggestion, the heading No plans yet, and one Create new plan button" style="width: 1440px; height: 900px; display: block">
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

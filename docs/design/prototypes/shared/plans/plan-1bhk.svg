@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 594" width="840" height="594" font-family="Arial, Helvetica, sans-serif">
+  <rect x="0" y="0" width="840" height="594" fill="#ffffff"/>
+  <rect x="12" y="12" width="816" height="570" fill="none" stroke="#222" stroke-width="1"/>
+  <!-- balcony -->
+  <rect x="90" y="26" width="210" height="34" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <!-- outer walls (gap for balcony door and main entrance) -->
+  <g stroke="#1a1a1a" stroke-width="6" stroke-linecap="square" fill="none">
+    <path d="M60 60 H160 M210 60 H600 V520 H525 M480 520 H60 V60"/>
+  </g>
+  <!-- inner walls -->
+  <g stroke="#1a1a1a" stroke-width="3.5" stroke-linecap="square" fill="none">
+    <path d="M60 280 H250 M285 280 H360 M395 280 H480 M515 280 H600"/>
+    <path d="M330 60 V100 M330 135 V280"/>
+    <path d="M450 60 V280"/>
+    <path d="M330 170 H450"/>
+  </g>
+  <!-- doors -->
+  <g stroke="#1a1a1a" stroke-width="1" fill="none">
+    <path d="M480 520 V476 M480 476 A44 44 0 0 1 524 520"/>
+    <path d="M250 280 V315 M250 315 A35 35 0 0 0 285 280"/>
+    <path d="M360 280 V315 M360 315 A35 35 0 0 0 395 280"/>
+    <path d="M515 280 V315 M515 315 A35 35 0 0 1 480 280"/>
+    <path d="M330 100 H300 M300 100 A35 35 0 0 0 330 135"/>
+    <path d="M160 60 H210 M160 66 H210"/>
+  </g>
+  <!-- windows -->
+  <g fill="#ffffff" stroke="#1a1a1a" stroke-width="1">
+    <rect x="55" y="130" width="10" height="80"/>
+    <rect x="595" y="120" width="10" height="70"/>
+    <rect x="55" y="360" width="10" height="90"/>
+    <rect x="595" y="380" width="10" height="80"/>
+    <rect x="360" y="55" width="60" height="10"/>
+  </g>
+  <!-- fixtures -->
+  <g stroke="#555" stroke-width="1" fill="none">
+    <path d="M574 76 V264 M574 76 H594"/>
+    <rect x="400" y="74" width="28" height="20" rx="3"/>
+    <ellipse cx="414" cy="130" rx="12" ry="16"/>
+  </g>
+  <!-- room labels -->
+  <g fill="#111" text-anchor="middle">
+    <g font-size="13" font-weight="700" letter-spacing="0.6">
+      <text x="195" y="165">BEDROOM</text>
+      <text x="525" y="165">KITCHEN</text>
+      <text x="330" y="405">LIVING / DINING</text>
+    </g>
+    <g font-size="11" font-weight="700" letter-spacing="0.5">
+      <text x="390" y="125">TOILET</text>
+      <text x="390" y="230">UTILITY</text>
+      <text x="195" y="47">BALCONY</text>
+    </g>
+    <g font-size="9.5" fill="#444">
+      <text x="195" y="181">3600 × 3300</text>
+      <text x="525" y="181">2200 × 3300</text>
+      <text x="330" y="421">7400 × 3600</text>
+      <text x="390" y="139">1800 × 1650</text>
+      <text x="390" y="244">1800 × 1650</text>
+    </g>
+    <g font-size="10" font-weight="700" letter-spacing="0.6">
+      <text x="502" y="560">MAIN ENTRANCE</text>
+    </g>
+  </g>
+  <path d="M502 546 V530 M496 536 L502 528 L508 536" stroke="#111" stroke-width="1.4" fill="none"/>
+  <!-- north point -->
+  <g transform="translate(730 110)" stroke="#111" fill="none" stroke-width="1.2">
+    <circle r="26"/>
+    <path d="M0 -20 L9 14 L0 6 L-9 14 Z" fill="#111"/>
+    <text x="0" y="-32" text-anchor="middle" font-size="13" font-weight="700" fill="#111" stroke="none">N</text>
+  </g>
+  <!-- scale bar -->
+  <g transform="translate(660 300)" font-size="9" fill="#111">
+    <rect x="0" y="0" width="30" height="6" fill="#111"/>
+    <rect x="30" y="0" width="30" height="6" fill="#fff" stroke="#111" stroke-width="0.8"/>
+    <rect x="60" y="0" width="30" height="6" fill="#111"/>
+    <rect x="90" y="0" width="30" height="6" fill="#fff" stroke="#111" stroke-width="0.8"/>
+    <text x="0" y="20">0</text><text x="27" y="20">1</text><text x="57" y="20">2</text><text x="87" y="20">3</text><text x="113" y="20">4 m</text>
+  </g>
+  <!-- title block -->
+  <g transform="translate(650 380)" fill="#111">
+    <rect x="0" y="0" width="160" height="180" fill="none" stroke="#111" stroke-width="1.2"/>
+    <path d="M0 40 H160 M0 80 H160 M0 120 H160 M80 120 V180 M0 150 H160" stroke="#111" stroke-width="0.8"/>
+    <text x="10" y="18" font-size="8" fill="#555">DRAWING</text>
+    <text x="10" y="32" font-size="11" font-weight="700">FLAT 304 PLAN</text>
+    <text x="10" y="58" font-size="8" fill="#555">PROJECT</text>
+    <text x="10" y="72" font-size="11" font-weight="700">1BHK APARTMENT</text>
+    <text x="10" y="98" font-size="8" fill="#555">NOTE</text>
+    <text x="10" y="112" font-size="9">ALL DIMENSIONS IN MM</text>
+    <text x="10" y="136" font-size="8" fill="#555">SCALE</text>
+    <text x="10" y="146" font-size="10" font-weight="700">1:100</text>
+    <text x="90" y="136" font-size="8" fill="#555">SHEET</text>
+    <text x="90" y="146" font-size="10" font-weight="700">1 OF 1</text>
+    <text x="10" y="168" font-size="8" fill="#555">IS 962 CONVENTIONS</text>
+  </g>
+</svg>

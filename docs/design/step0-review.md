@@ -1,50 +1,60 @@
 # Step 0 design review (29 Nov 2026)
 
-Reviewer's stance: a senior design director judging whether each option looks **made for this product** or **generated**. Scores combine the measurements below with a look at real browser renders at 1440, 768 and 390px.
+**Outcome:** option **D · Framed sheet** is locked (Vishwa, 29 Nov 2026). Every screen is built on one shared template (DESIGN.md §9).
 
-## How it was checked
+## 1. How each option was checked
 | Check | Tool | What it catches |
 |---|---|---|
 | Source scan | `node ~/.claude/skills/design-taste-frontend/scripts/lint.mjs --app <files>` | Gradients, monospace costume, shadows, index numbering, stock phrases |
-| Browser measurement | `node ~/.claude/skills/design-taste-frontend/scripts/inspect.mjs --app <page>` | Fonts actually loaded, contrast, overflow, borders, tiny text, missing h1, icon chips; screenshots at 3 widths |
-| Anti-pattern detector | `~/.claude/skills/impeccable/scripts/impeccable detect <page>` | Overused AI-era fonts, undersized text, cramped padding, grid/stripe backgrounds |
-| Click-through | Playwright (system Chromium) | Tabs, selection readout, accept/reject, counts staying in sync, console errors |
+| Browser measurement | `node ~/.claude/skills/design-taste-frontend/scripts/inspect.mjs --app --allow icon-chips <url>` | Fonts actually loaded, contrast, overflow, tiny text, missing h1, empty bands; screenshots at 3 widths |
+| Anti-pattern detector | `~/.claude/skills/impeccable/scripts/impeccable detect <page>` and its in-browser overlay | Overused AI-era fonts, nested cards, orphans, cramped padding |
+| Design rubric | impeccable `critique` (Nielsen 10 heuristics, cognitive load, personas) and taste `references/critique.md` + app-screens §2.7 | Whether the screen is good, not just free of banned patterns |
+| Click-through | Playwright (system Chromium) | Tabs, selection, accept/reject, counts staying in sync, console errors |
 
-## Scores
-
-| Option | Score | Measured | Verdict |
+## 2. Scores, and who gave them
+| Option | Score | Given by | Measured |
 |---|---|---|---|
-| A · Drafting Table | **5.0** | 7 FAIL, 6 WARN; 9 detector hits shared across A–C | Right layout, generated look: dot-grid background, cream palette, monospace and tracked-caps labels, chat bubbles, panel shadows, 53% of text under 13px, no product name, no h1, a 300px dead band in the agent panel. Instrument Sans flagged as an overused AI-era font. |
-| B · Night Studio | **4.0** | 5 FAIL, 1 WARN | Most "AI demo"-like: floating panels with heavy shadows cover the plan, a tooltip sits on the drawing, grid-line background, amber-on-graphite glow. Space Grotesk flagged as overused. Dark chrome around a white PDF tires the eye. |
-| C · Site Survey | **5.5** | 4 FAIL, 3 WARN | Most tool-like: labelled icon toolbar and an always-visible legend are good ideas. Costume elements (hazard stripe, black "UNSAVED" chip, "01/02" page numbers, mono caps) make it look staged. |
-| **D · Framed sheet** (new) | **8.0** | **0 FAIL**, 1 WARN (defended); detector: 2 false positives | Reads as a real product: named, quiet, precise. What's still missing is shown at the end. |
+| A · Drafting Table | 5.0 / 10 | Claude's own judgement | 7 FAIL, 6 WARN |
+| B · Night Studio | 4.0 / 10 | Claude's own judgement | 5 FAIL, 1 WARN |
+| C · Site Survey | 5.5 / 10 | Claude's own judgement | 4 FAIL, 3 WARN |
+| D · Framed sheet (first prototype) | ~~8.0~~ | Claude's own judgement, grading its own design: **withdrawn** | 0 FAIL, 1 WARN |
+| D · Framed sheet (first prototype) | **25 / 40** heuristics · **6.6 / 10** taste | **Independent reviewer** (a separate agent that did not build it), using the skills' own rubrics | detector: 2 real findings (nested box, orphan word), 0 FAIL |
 
-The defended items for D: the palette panel runs the full height of the window by design, so its empty foot is a sidebar, not a stretched card. The detector's "cramped" hits are the PDF sheet (flush in its frame on purpose) and the tab underline (sits on the rule on purpose).
+A–C were never put through the formal rubrics; they were dropped on the measurements. D's own 8.0 was too generous: the independent reviewer called it "clean and honest, but with the shell borrowed and the key moments (place, save, tablet review) not yet designed".
 
-## What made A–C look generated
-1. **Costume details:** monospace for labels that aren't code, tiny uppercase tracked labels, page numbers like "01".
-2. **Decorative surfaces:** dot grid, grid lines, hazard stripes, shadows on things that don't float.
-3. **Fonts every AI tool picks:** Instrument Sans, Space Grotesk.
-4. **Generic chat UI:** dark speech bubbles, which look like any AI chat and not like a tool.
-5. **No product:** no name or mark, no h1, nothing that says "this is Plan Creator".
-6. **Boxes everywhere:** every icon in a bordered tile, on the plan and in the sidebar.
+### The independent critique of D, in short
+- **Nielsen heuristics 25/40:** system status 2, real-world match 3, user control 3, consistency 2, error prevention 3, recognition 3, efficiency 2, minimalism 3, error recovery 2, help 2.
+- **Taste rubric:** design 7.0 · usability 6.5 · creativity 6.5 · content 5.0 (capped by a placeholder thumbnail) → **6.6**.
+- **Best element:** the selection readout ("Sofa · Living / dining · position") and the IS 16451 safety tiles against plain ink icons.
+- **Biggest problems:** no save moment at all; on tablets the agent panel covered the icon it asked you to review and undo disappeared; icons could only be dragged (no keyboard placing); the legend repeated the palette's counts and only covered one page; "Sheet" where the glossary says Page.
 
-## The design list for D (what to build in Step 3)
-- **Style:** *framed sheet* from the taste library (measured on real builder screens). The light-grey frame (`#f5f6f7`) holds the top bar and panels, the plan sits on a white sheet in a flat well (`#eceef0`), and panels have 1px borders (`#e3e5e8`), 14px corners and **no shadows** (only floating overlays get a small one).
-- **Type:** **IBM Plex Sans** only (400/500/600), 14px body, 12px small, 16px title. Tabular figures for counts and positions. **No monospace anywhere.**
-- **Colour:** ink `#131416` and muted `#5d5f62`. One data hue, **drawing-ink blue `#24589e`**, for selection, suggestions and the current sheet. Safety signs keep IS 16451 red `#b3261e` and green `#1d7348`. The primary button is near-black, not coloured.
-- **Icons:** one set, 1.75px stroke on a 24px grid. **Safety signs are filled squares** (that *is* the standard), and **everyday icons are plain ink glyphs with a white halo**, never boxed.
-- **Layout:**
-  - Top bar (product mark, breadcrumb, plan name as the h1, an "Unsaved changes" pill, undo/redo, Save).
-  - Palette (Safety signs / Home and site / Sheets, each with a per-sheet count).
-  - The canvas, with two floating controls: selection readout + delete, and zoom.
-  - A right panel with underlined **Agent** and **Legend** tabs.
-- **Signature element:** the Legend is a **symbol schedule** (symbol · item · qty · total), like the one printed on architectural drawings.
-- **Agent:** a plain transcript, not chat bubbles. Each suggestion is a row with accept ✓ / remove ✕, plus Accept all and Reject all. The tab badge counts suggestions waiting for review.
-- **Responsive:**
-  - At 1180px or less, the right panel becomes a sheet opened from the top bar.
-  - Below 768px, it becomes a read-only viewer: saved icons only, no suggestions, and the symbol schedule under the plan.
-- **Motion:** 150ms ease-out feedback only (hover, press). Nothing animates on page load.
+## 3. What was fixed in the template (same day)
+| Finding | Fix |
+|---|---|
+| Save had no feedback (P1) | Pill goes Unsaved changes → Saving… → Saved at 14:32; a toast "Plan saved · 11 icons on 2 pages · Back to plans"; save-failed keeps the work and offers Try again; a save dialog when suggestions are waiting ("Accept all and save"); a leave-without-saving dialog |
+| Tablet panel covered the plan, no undo (P1) | 768–1180px: the panel docks under the canvas and pushes it; undo/redo always shown; badge on the panel toggle; ✕ in the panel |
+| Drag-only placing (P1) | Click an icon type to arm it, click the plan to place, stays armed until Esc; a guide-line preview with the room and position; Enter places at the centre for keyboard users |
+| Right panel couldn't collapse | Panel toggle in the top bar at every width |
+| Legend duplicated counts, one page only (P2) | The **icon schedule** is now whole-plan: Pg 1 · Pg 2 · Total, current page in ink blue; counts removed from the palette |
+| Wording (P2) | Sheet → Page everywhere; Legend tab holds the "Icon schedule"; Reject used throughout; the "Agent& legend" spacing bug gone |
+| Suggested tile turned IS red pink | Full-strength red; the dashed ink-blue outline alone says "suggested"; the flag only shows on hover/focus |
+| 11px text, eight corner radii, off-scale sizes | 12px floor; four radii (14/10/6/3); five type sizes on tokens |
+| Coordinates meant nothing to a homeowner | "34.52% across · 72.39% down" with a tooltip |
+| Placeholder Page 2 thumbnail | Real page drawings; a second sample plan (1BHK) |
+| Bordered list inside a bordered panel | Accepted as the one exception (a suggestion list is a real group); dashboard cards replaced by a ruled register so there are no cards inside the panel |
+| Generic card grid on the dashboard (template risk) | The dashboard is a **drawing register**: a ruled table like an architect's drawing list, styled like the icon schedule |
 
-## Still to do
-The dashboard screen, the drag preview while placing an icon, the empty / loading / error states, and the save dialog. The prototype lives at `docs/design/prototypes/editor/index.html`, with screenshots in `screens/`.
+**Gate after the fixes:** taste lint 0 FAIL (7 shadow WARNs, all on dialogs, menus, toasts, canvas controls or focus rings); taste inspect 0 FAIL on dashboard, editor and viewer, with one WARN each (dashboard: space under a 5-row list; editor/viewer: the grey well around the page), both defended; impeccable detect: tab strip and dialog-foot "cramped" hits, both by design. No console errors; no horizontal overflow at 1440/768/390.
+
+The fixed version has **not** been re-scored by an independent reviewer yet. Run the critique again before Step 3 starts to get an honest number.
+
+## 4. What made A–C look generated (kept for reference)
+1. Costume details: monospace for labels that aren't code, tiny tracked capitals, "01" page numbers.
+2. Decorative surfaces: dot grid, grid lines, hazard stripes, shadows on things that don't float.
+3. Fonts every AI tool picks: Instrument Sans, Space Grotesk.
+4. Generic chat UI: dark speech bubbles.
+5. No product: no name, no h1.
+6. Boxes everywhere.
+
+## 5. Still to do in Step 3–4 (not in the prototype)
+Drag preview while dragging (the click-to-place preview shows the look), the drop "settle" on the canvas, rename-in-place on the h1, the drop-a-PDF-anywhere overlay on the dashboard, the keyboard shortcut sheet (`?`), and agent errors (model unavailable, rate limit).

@@ -32,6 +32,10 @@ _Avoid_: Marker, pin, symbol, placement
 Where an icon's centre sits on its page, given as a percentage (0–100) of the page's width and height, measured from the top-left corner.
 _Avoid_: Coordinates (unqualified), pixels, location
 
+**Icon schedule**:
+The table that counts icons of each icon type on each page and in total, like the legend printed on a drawing. Suggested icons are not counted.
+_Avoid_: Legend (that is the tab it lives in), summary, stats
+
 **Safety icon**:
 An icon type that marks safety equipment (fire extinguisher, first aid). It is drawn in safety-sign colours so it stands out from everyday icons.
 _Avoid_: Emergency icon

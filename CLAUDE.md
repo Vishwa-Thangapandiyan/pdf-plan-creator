@@ -3,6 +3,8 @@
 Read these before starting any step:
 - `docs/Home_Plan_Creator_MVP_Requirements.pdf`: the full spec (the source of truth for scope). `docs/REQUIREMENTS.md` is a searchable text copy with the same section numbers.
 - `docs/DESIGN.md`: design direction, features, UX and motion rules (required reading for any frontend work)
+- `docs/FEATURES.md`: every planned feature by screen, with its source (spec, expected, ours, agent) and build step.
+- `PRODUCT.md`: who it's for and the product principles (read by the impeccable skill).
 - `GLOSSARY.md` and `docs/adr/`: the project's words and the record of hard-to-reverse decisions (built during the grill-with-docs session). Use the glossary's words in code, UI copy and docs.
 
 This file covers how we work, what's been decided, and the order we build in.
@@ -125,7 +127,7 @@ Decisions are recorded in `docs/adr/` (numbered, one per hard-to-reverse decisio
 
 Details and reasons are in `docs/adr/`; the agreed words are in `GLOSSARY.md`.
 - **Creating a plan:** Create New Plan → pick a PDF → a name box (pre-filled from the file name) → `POST /api/plans` creates the plan → the editor opens. Every Save after that is a `PUT` to the same plan.
-- **Editor layout:** icon types and page thumbnails on the left, the plan in the centre, and on the right a collapsible panel with **Agent** and **Legend** tabs. A top bar holds the name, unsaved dot, undo/redo, zoom and Save; a status bar shows the page number and the selected icon's position.
+- **Editor layout:** icon types and page thumbnails on the left, the plan in the centre, and on the right a collapsible panel with **Agent** and **Legend** tabs. A top bar holds the name, save status, undo/redo, the panel toggle and Save. Floating controls at the foot of the canvas show the selected icon (type, room, position) and the page and zoom controls (DESIGN.md §2.1).
 - **Suggested icons:** the agent's icons stay suggested (dashed) until accepted, either one at a time or with Accept all / Reject all. Only accepted icons are saved; the save dialog offers "Accept all and save" when some are still pending. A whole agent reply undoes in one step.
 - **Screens:** built for tablet and desktop (768px and up). On a phone, the dashboard and viewer work but editing does not; phone editing is v2.
 - **Postgres:** runs in a Podman container from a compose file (`podman compose up -d`).
@@ -133,7 +135,7 @@ Details and reasons are in `docs/adr/`; the agreed words are in `GLOSSARY.md`.
 - **Indian official formats:** ISO 7010 / IS 16451 safety icons, IS 962 sample drawings, NBC 2016 Part 4 and IS 2190 for placement rules, Indian English dates (ADR 0004).
 - **Sample plans:** one free-to-use plan found online for the demo, plus three we draw ourselves (with text labels, scanned with no text, multi-page) for testing.
 - **Agent accuracy:** each test plan has a box for every room. A placement passes if it lands inside the right room's box; a question back counts as a pass when the room really doesn't exist. Every model gets a score.
-- **Design direction:** shown as three options side by side on one artboard page; Vishwa picks one in Step 0.
+- **Design direction:** **D · Framed sheet**, locked 29 Nov 2026. Every screen follows the page template in DESIGN.md §9; tokens in DESIGN.md §7.
 
 ## Coordinate rule (decided, everything depends on this)
 
@@ -177,9 +179,11 @@ Icon types: `kitchen_stove`, `parking`, `sofa`, `tv`, `fire_extinguisher`, `firs
 - [x] Dev environment, design skills and MCP servers set up (see "Dev environment")
 - [x] Layout and direction artboard published (three options side by side); link in `docs/DESIGN.md` §8
 - [x] Senior review of options A–C (all read as generated) and new option D (framed sheet), built as a working prototype in `docs/design/prototypes/editor/` and checked in a real browser; see `docs/design/step0-review.md`
-- [ ] Vishwa picks an option (D is recommended)
-- [ ] Run the impeccable setup (`impeccable init` → PRODUCT.md) using `docs/DESIGN.md` as the brief
-- [ ] Write the chosen direction into `docs/DESIGN.md` §7 (fonts, colour tokens, spacing scale, motion tokens), then get Vishwa's OK
+- [x] Vishwa picks an option: **D · Framed sheet** (29 Nov 2026)
+- [x] Independent critique of D (impeccable dual-agent + taste rubric: 25/40, 6.6/10) and its fixes; see `docs/design/step0-review.md`
+- [x] One page template for every screen: `docs/design/prototypes/shared/` (tokens, components, icon sprite) with dashboard, editor and viewer prototypes and all their states (DESIGN.md §9)
+- [x] `PRODUCT.md` written (impeccable init) and tokens in `docs/DESIGN.md` §7
+- [ ] Re-run the independent critique on the fixed prototypes and get Vishwa's OK on the template
 
 **Step 1: Foundation** (build)
 - [ ] `frontend/` (Vue 3 + Vite) and `backend/` (Express) folders, each with its own `package.json`
@@ -195,19 +199,20 @@ Icon types: `kitchen_stove`, `parking`, `sofa`, `tv`, `fire_extinguisher`, `firs
 - [ ] `docs/learn/02`, `03`, `04`, and API docs in `docs/API.md`
 
 **Step 3: PDF editor** (build, design skills on)
-- [ ] Layout per `docs/DESIGN.md` §2.1: icon types and page thumbnails on the left, plan in the centre, collapsible right panel (Agent and Legend tabs), top bar, status bar
+- [ ] `AppShell.vue` and the shared components from `docs/design/prototypes/shared/` (copy `tokens.css`; one primary per screen; states in their panel), per DESIGN.md §9
+- [ ] Layout per `docs/DESIGN.md` §2.1: icon types and page thumbnails on the left, plan in the centre, collapsible side panel (Agent and Legend tabs) that docks under the plan at 768–1180px, top bar, floating readout and page/zoom controls
 - [ ] PDF.js page rendering, page thumbnails with icon counts, zoom (fit-to-width, +/−, Ctrl+scroll), pan (Space+drag)
 - [ ] Konva layer sized to the rendered page; icons use the coordinate rule; rotated pages are measured as displayed
 - [ ] Icon set: six custom SVGs drawn as one family; fire extinguisher and first aid follow ISO 7010 / IS 16451 (ADR 0004)
-- [ ] Drag from the sidebar to place; select, move, delete; the status bar shows the selected icon's position (e.g. "x 35.20 y 45.10")
+- [ ] Drag from the sidebar to place, or click an icon type then click the plan (stays armed until Esc); select, move, delete; the readout shows the type, room and position ("34.52% across · 72.39% down")
 - [ ] Undo/redo (history kept in the data, not the canvas), keyboard shortcuts, arrow-key nudge
-- [ ] Legend tab with per-page icon counts
+- [ ] Legend tab: the whole-plan icon schedule (a column per page plus Total) and the coverage note
 - [ ] Below 768px the editor is read-only with a short note ("Editing needs a larger screen"); phone editing is v2
 - [ ] Check: place icons, zoom, resize the window, and confirm the icons stay on the same spot of the plan
 - [ ] `docs/learn/05`, `06`
 
 **Step 4: Screens and saving** (build)
-- [ ] Dashboard: Create New Plan, plan cards (page-1 thumbnail, name, date like "29 Nov 2026", icon count), empty state
+- [ ] Dashboard: Create New Plan, the plan register (page-1 thumbnail, name, pages, safety tally, created and last-saved dates like "29 Nov 2026", View / Edit / ⋯), empty, loading and error states
 - [ ] Create flow: pick a PDF → name box pre-filled from the file name → upload creates the plan → editor opens
 - [ ] Saved plan viewer: the editor in read-only mode, with Edit Plan and Back to Dashboard
 - [ ] Save: success moment, update-without-duplicate, unsaved-changes dot, warning before leaving with unsaved changes, rename from the top bar

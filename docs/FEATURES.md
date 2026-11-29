@@ -1,0 +1,91 @@
+# Features
+
+Every feature planned for Plan Creator, grouped by screen. **Source** says why it's here:
+- **Spec**: required by `docs/REQUIREMENTS.md`, so it must ship.
+- **Expected**: people notice when a canvas editor lacks it (DESIGN.md §2).
+- **Ours**: specific to floor plans or to Indian drawings.
+- **Agent**: Step 5.
+- **Stretch**: only if time allows.
+
+**Step** is when it gets built (CLAUDE.md "Build order"). The prototype for every screen is in `docs/design/prototypes/`.
+
+## Dashboard: the plan register
+| Feature | Source | Step |
+|---|---|---|
+| **Create new plan** button | Spec | 4 |
+| List of saved plans showing name and creation date | Spec | 4 |
+| **View** button on each plan, opening the viewer | Spec | 4 |
+| Each row also shows a page-1 thumbnail, page count, last-saved date, and a safety tally (extinguishers, first aid, total icons) | Ours | 4 |
+| **Edit** button straight into the editor | Expected | 4 |
+| ⋯ menu with Rename and Delete plan (delete asks first and says what goes: the plan, its PDF and its icons) | Expected | 4 |
+| Empty state (drawing, one action), loading skeleton, and a "couldn't load" error with Try again | Expected | 4 |
+| Drop a PDF anywhere on the page to start a plan | Expected | 4 |
+| Phone: the list and View work; Create and Edit are hidden (editing is v2) | Ours | 4 |
+
+## Creating a plan
+| Feature | Source | Step |
+|---|---|---|
+| Upload a PDF only, up to 5MB, checked by the file's content (`%PDF-`) as well as its size | Spec | 2, 4 |
+| Name box pre-filled from the file name; you can rename later | Spec (name) / Ours | 4 |
+| Errors that say what to do: "This file is 7.2MB — the limit is 5MB…", "This isn't a PDF" | Expected | 2, 4 |
+| The uploaded PDF is never changed | Spec | 2 |
+
+## Editor
+| Feature | Source | Step |
+|---|---|---|
+| Show the PDF with page navigation (‹ Page 1 of 2 ›, page thumbnails with icon counts) | Spec | 3 |
+| Six icon types in a sidebar: fire extinguisher and first aid (safety), kitchen stove, sofa, TV, parking | Spec | 3 |
+| Drag an icon onto the plan; see it immediately | Spec | 3 |
+| Move and delete icons | Spec | 3 |
+| Positions stored as % of the page, so zoom and window size never move an icon | Spec | 3 |
+| **Click-to-place:** click an icon type, then click the plan; it stays armed until Esc, with guide lines and the room under the cursor | Expected (from the critique) | 3 |
+| Keyboard: Enter places at the centre of the view, arrows nudge (Shift for further), Delete removes, Esc deselects | Expected | 3 |
+| Undo / redo (Ctrl+Z, Ctrl+Shift+Z), kept in the data | Expected | 3 |
+| Zoom (−, %, +, fit page, Ctrl+scroll) and pan (Space+drag) | Expected | 3 |
+| Selection readout: icon type, room, "34.52% across · 72.39% down", delete | Ours | 3 |
+| Alignment guides near other icons (Ctrl turns snapping off) | Expected | 3 |
+| Safety icons in IS 16451 colours; everyday icons as plain ink | Ours | 3 |
+| **Icon schedule** (Legend tab): whole plan, per page and total, like the legend on a drawing | Ours | 3 |
+| Gentle coverage note: "Page 2 has a kitchen stove but no fire extinguisher", dismissible | Ours | 3 |
+| Collapsible side panel; on tablets it docks under the plan instead of covering it | Expected | 3 |
+| Under 768px: view-only with a note | Ours | 3 |
+
+## Saving
+| Feature | Source | Step |
+|---|---|---|
+| **Save plan** button | Spec | 4 |
+| Success message: pill "Saved at 14:32" plus the toast "Plan saved · 11 icons on 2 pages · Back to plans" | Spec | 4 |
+| Saving again updates the same plan, never a duplicate (one transaction replaces the icons) | Spec | 2, 4 |
+| "Unsaved changes" pill, and a warning before leaving with unsaved changes | Expected | 4 |
+| Save failed: work stays on screen, Try again | Expected | 4 |
+| Rename from the top bar (click the plan name) | Expected | 4 |
+
+## Viewer
+| Feature | Source | Step |
+|---|---|---|
+| Show the saved PDF with all icons in their exact places | Spec | 4 |
+| **Edit plan** and **Back to plans** buttons | Spec | 4 |
+| Pages list and icon schedule, no editing tools | Ours | 4 |
+| Phone layout: page buttons, plan, schedule underneath | Ours | 4 |
+
+## Agent (Step 5; Vishwa writes the agent, Claude builds the panel)
+| Feature | Source | Step |
+|---|---|---|
+| Type an instruction ("Add fire extinguishers by the kitchen door and the main entrance") | Spec | 5 |
+| The agent reads the current page (image plus the PDF's room labels) and suggests icons | Spec | 5 |
+| Suggested icons are dashed until accepted: accept or reject each one, or all at once; hovering a suggestion points at it on the plan | Spec (review before saving) / Ours | 5 |
+| The agent asks instead of guessing: "I can't find a garage on page 1. The nearest match is CAR PARKING…" | Ours | 5 |
+| Save dialog when suggestions are waiting: "Accept all and save" or "Save without them" | Ours | 5 |
+| A whole agent reply undoes in one step; the chat isn't saved | Ours | 5 |
+| Free models (NVIDIA NIM, Ollama backup) behind one adapter; a hand-written loop first, then the SDK's tool runner | Agent | 5 |
+| Accuracy test set: a box per room on each test plan; every model gets a score | Agent | 6 |
+| Placement notes from NBC 2016 Part 4 and IS 2190, retrieved per instruction (RAG) | Stretch | 5 |
+
+## Quality and delivery (Step 6, alongside)
+Sample plans (one free-to-use from online, three drawn to IS 962), Playwright tests for every acceptance criterion, README and API docs, a short demo video, and the learning docs.
+
+## Later (v2)
+Editing on a phone; the agent working across all pages at once; saving the chat; search and sort on the dashboard once there are more than about 12 plans.
+
+## Not building (out of scope in the spec)
+Login and accounts, PDF export with icons, rotating or resizing icons, drawing tools.
