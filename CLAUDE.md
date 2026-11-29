@@ -3,7 +3,7 @@
 Read these before starting any step:
 - `docs/Home_Plan_Creator_MVP_Requirements.pdf`: the full spec (the source of truth for scope). `docs/REQUIREMENTS.md` is a searchable text copy with the same section numbers.
 - `docs/DESIGN.md`: design direction, features, UX and motion rules (required reading for any frontend work)
-- `CONTEXT.md` and `docs/adr/`: the project glossary and the record of decisions made (created during the grill-with-docs session)
+- `GLOSSARY.md` and `docs/adr/`: the project's words and the record of hard-to-reverse decisions (built during the grill-with-docs session). Use the glossary's words in code, UI copy and docs.
 
 This file covers how we work, what's been decided, and the order we build in.
 
