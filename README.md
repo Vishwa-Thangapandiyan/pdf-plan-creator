@@ -12,10 +12,11 @@ Status: Step 1 (foundation) of the build. The steps and their progress are liste
 
 ## Set up (once)
 ```bash
-git clone <this repo> && cd BizFury-Project
+git clone <this repo>     # then cd into the folder it made
 nvm install               # installs Node 24 from .nvmrc if you don't have it, then uses it
 cp .env.example .env      # your local settings; the defaults work as they are
 podman compose up -d      # starts Postgres 18 on localhost:5432 (and creates the test database)
+until podman exec plancreator-db pg_isready -U plancreator -q; do sleep 1; done   # wait until it's ready
 
 npm install               # root: Playwright, for end-to-end tests
 npm install --prefix backend
@@ -38,7 +39,7 @@ To check the API on its own, open http://localhost:3000/api/health. It should re
 ```bash
 npm test             # from the root: backend tests, frontend tests, then end-to-end tests
 npm run test:unit    # only the backend and frontend tests (fast)
-npm run test:e2e     # only the browser tests; starts both servers itself if they aren't running
+npm run test:e2e     # only the browser tests; starts both servers itself if they aren't running (Postgres must be up)
 ```
 
 Backend tests use the separate `plancreator_test` database (`TEST_DATABASE_URL`), so they never touch your plans.
@@ -52,6 +53,8 @@ db/init/            SQL that runs the first time the database volume is created
 compose.yaml        the Postgres container
 docs/               the spec, design, workflow, decisions (adr/) and how-it-works guides (learn/)
 ```
+
+Code style: Prettier, one config for the whole repo (`npm run format` at the root for the backend and tests, `npm run format --prefix frontend` for the app).
 
 ## Stop it
 `Ctrl+C` in each terminal, then `podman compose down`. Your data stays in the `plancreator-pgdata` volume; only `podman compose down -v` deletes it.

@@ -60,6 +60,8 @@ Every gate needs all of these. The specific checks for each step are listed unde
 
 **Gate 1 also needs:** a fresh clone sets up from the README alone, and the health check is green.
 
+*Gate 1 record (29 Nov 2026):* fresh clone verified by an independent reviewer (17 tests green). Code review on two axes (standards, spec) found no blockers; fixed: pool timeouts so a stuck database can't fill the pool, a shutdown that can't hang or run twice, human messages for every body-reader error, PORT validated, backticks removed from UI copy, template styles copied byte-for-byte and excluded from Prettier, one Prettier config for the repo, frontend README rewritten, README waits for Postgres. Step 1 is not a UI step: its one screen is a placeholder that Step 4 replaces, so it got the anti-slop gate (0 FAIL) but no independent design critique. The template files were copied in Step 1 (needed by that screen), ahead of Step 3. Remaining: Vishwa's teach-back and OK.
+
 ## Step 2: Backend API (build, Vishwa reviews) · `step-2-api`
 
 - [ ] Migrations for `plans` and `plan_icons` (decimal positions with 0–100 checks, icon_type limited to the six)

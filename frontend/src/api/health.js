@@ -19,7 +19,7 @@ export function describeHealth(body) {
   if (!body) {
     return {
       state: 'offline',
-      text: 'The server isn’t answering. Start it with `npm run dev` in backend/.',
+      text: 'The server isn’t answering. Start it with: npm run dev --prefix backend',
     }
   }
   if (body.status === 'ok') {
@@ -27,6 +27,6 @@ export function describeHealth(body) {
   }
   return {
     state: 'degraded',
-    text: 'Server running · the database isn’t reachable. Start it with `podman compose up -d`.',
+    text: 'Server running · the database isn’t reachable. Start it with: podman compose up -d',
   }
 }

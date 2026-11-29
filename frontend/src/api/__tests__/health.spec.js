@@ -12,9 +12,10 @@ describe('describeHealth', () => {
   })
 
   it('names the database and how to start it when it is unreachable', () => {
-    const h = describeHealth({ status: 'degraded', database: 'unreachable' })
-    expect(h.state).toBe('degraded')
-    expect(h.text).toContain('podman compose up -d')
+    const health = describeHealth({ status: 'degraded', database: 'unreachable' })
+    expect(health.state).toBe('degraded')
+    expect(health.text).toContain('podman compose up -d')
+    expect(health.text).not.toContain('`')
   })
 
   it('says the server is not answering when there is no reply', () => {
@@ -24,12 +25,12 @@ describe('describeHealth', () => {
 
 describe('fetchHealth', () => {
   it('reads /api/health and describes it', async () => {
-    const h = await fetchHealth(fakeFetch({ status: 'ok', database: 'connected' }))
-    expect(h.state).toBe('ok')
+    const health = await fetchHealth(fakeFetch({ status: 'ok', database: 'connected' }))
+    expect(health.state).toBe('ok')
   })
 
   it('treats a failed request as offline instead of throwing', async () => {
-    const h = await fetchHealth(() => Promise.reject(new TypeError('Failed to fetch')))
-    expect(h.state).toBe('offline')
+    const health = await fetchHealth(() => Promise.reject(new TypeError('Failed to fetch')))
+    expect(health.state).toBe('offline')
   })
 })

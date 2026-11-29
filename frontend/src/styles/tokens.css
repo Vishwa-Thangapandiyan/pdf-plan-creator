@@ -2,88 +2,67 @@
    Style: framed sheet. One typeface (IBM Plex Sans), one data hue (drawing-ink blue),
    safety colours from IS 16451. Every page reads these and nothing else.
    The Vue app copies this file to frontend/src/styles/tokens.css in Step 3. */
-:root {
+:root{
   /* surfaces: frame → panel → well → sheet */
-  --ground: #f5f6f7; /* the frame: top bar and the gaps between panels */
-  --surface: #ffffff; /* panels, dialogs, cards */
-  --well: #eceef0; /* recessed areas that hold a plan page */
-  --raised: #f4f6f8; /* hover on rows inside a panel, quiet notes */
-  --active: #e8eaec; /* hover on icon buttons */
+  --ground:#f5f6f7;        /* the frame: top bar and the gaps between panels */
+  --surface:#ffffff;       /* panels, dialogs, cards */
+  --well:#eceef0;          /* recessed areas that hold a plan page */
+  --raised:#f4f6f8;        /* hover on rows inside a panel, quiet notes */
+  --active:#e8eaec;        /* hover on icon buttons */
 
   /* lines */
-  --border: #e3e5e8; /* panel and card edges */
-  --rule: #eef0f2; /* dividers inside a panel */
-  --control: #cdced1; /* input and secondary-button edges */
-  --page-edge: #dcdfe3; /* the edge of a plan page */
+  --border:#e3e5e8;        /* panel and card edges */
+  --rule:#eef0f2;          /* dividers inside a panel */
+  --control:#cdced1;       /* input and secondary-button edges */
+  --page-edge:#dcdfe3;     /* the edge of a plan page */
 
   /* text */
-  --text: #131416;
-  --muted: #5d5f62; /* 6.6:1 on white */
-  --faint: #6b6e72; /* 5.3:1 on white: placeholders, zero counts */
+  --text:#131416;
+  --muted:#5d5f62;         /* 6.6:1 on white */
+  --faint:#6b6e72;         /* 5.3:1 on white: placeholders, zero counts */
 
   /* the one data hue: selection, suggested icons, current page, focus */
-  --ink-blue: #24589e;
-  --ink-blue-hover: #1a4277;
-  --ink-blue-tint: #e8eef7;
+  --ink-blue:#24589e;
+  --ink-blue-hover:#1a4277;
+  --ink-blue-tint:#e8eef7;
 
   /* safety signs (IS 16451 / ISO 7010). Only on safety icons. */
-  --safety-red: #b3261e;
-  --safety-green: #1d7348;
+  --safety-red:#b3261e;
+  --safety-green:#1d7348;
 
   /* status */
-  --danger: #b3261e;
-  --danger-hover: #8f1e18;
-  --danger-tint: #fbeceb;
-  --warn: #a35c00;
-  --warn-ink: #7a3d00; /* unsaved: a dot (3.9:1) and its words */
-  --ok-ink: #13502f; /* saved: the check and its words */
+  --danger:#b3261e;  --danger-hover:#8f1e18;  --danger-tint:#fbeceb;
+  --warn:#a35c00;  --warn-ink:#7a3d00;       /* unsaved: a dot (3.9:1) and its words */
+  --ok-ink:#13502f;                          /* saved: the check and its words */
 
   /* type: one face, five sizes */
-  --font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --fs-small: 12px;
-  --fs-meta: 13px;
-  --fs-body: 14px;
-  --fs-title: 16px;
-  --fs-display: 20px;
-  --fw-regular: 400;
-  --fw-medium: 500;
-  --fw-semibold: 600;
-  --lh: 1.45;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --fs-small:12px;  --fs-meta:13px;  --fs-body:14px;  --fs-title:16px;  --fs-display:20px;
+  --fw-regular:400; --fw-medium:500; --fw-semibold:600;
+  --lh:1.45;
 
   /* space: 4px base */
-  --s-1: 4px;
-  --s-2: 8px;
-  --s-3: 12px;
-  --s-4: 16px;
-  --s-5: 20px;
-  --s-6: 24px;
-  --s-8: 32px;
-  --s-12: 48px;
-  --frame: 8px; /* outer margin of the frame */
-  --gap: 12px; /* gap between panels */
-  --topbar: 52px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px; --s-8:32px; --s-12:48px;
+  --frame:8px;             /* outer margin of the frame */
+  --gap:12px;              /* gap between panels */
+  --topbar:52px;
 
   /* corners: four, each with one job */
-  --r-panel: 14px; /* panels, the canvas well, dialogs */
-  --r-inner: 10px; /* boxes inside a panel, floating controls, cards' thumbnails */
-  --r-control: 6px; /* buttons, inputs, rows */
-  --r-tile: 3px; /* safety tiles, page thumbnails */
+  --r-panel:14px;          /* panels, the canvas well, dialogs */
+  --r-inner:10px;          /* boxes inside a panel, floating controls, cards' thumbnails */
+  --r-control:6px;         /* buttons, inputs, rows */
+  --r-tile:3px;            /* safety tiles, page thumbnails */
 
   /* elevation: only things that float get a shadow */
-  --shadow-float: 0 2px 6px rgba(19, 20, 22, 0.06); /* canvas overlays, menus */
-  --shadow-sheet: 0 12px 32px rgba(19, 20, 22, 0.16); /* dialogs and the save confirmation */
-  --scrim: rgba(19, 20, 22, 0.32);
+  --shadow-float:0 2px 6px rgba(19,20,22,.06);   /* canvas overlays, menus */
+  --shadow-sheet:0 12px 32px rgba(19,20,22,.16); /* dialogs and the save confirmation */
+  --scrim:rgba(19,20,22,.32);
 
   /* motion (DESIGN.md §5): feedback only, nothing on page load */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --dur-press: 100ms;
-  --dur-ui: 150ms;
-  --dur-dialog: 200ms;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-in-out:cubic-bezier(.77,0,.175,1);
+  --dur-press:100ms;  --dur-ui:150ms;  --dur-dialog:200ms;
 
   /* layers */
-  --z-overlay: 2;
-  --z-sheet: 5;
-  --z-dialog: 10;
-  --z-confirm: 20;
+  --z-overlay:2; --z-sheet:5; --z-dialog:10; --z-confirm:20;
 }

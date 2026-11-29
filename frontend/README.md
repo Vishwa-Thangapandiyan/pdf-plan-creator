@@ -1,50 +1,11 @@
-# frontend
+# Plan Creator · frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+The Vue 3 + Vite app. Set-up, running and testing are in the root `README.md`; how it works is in `docs/learn/` (start with `00-big-picture.md`).
 
-## Recommended IDE Setup
-
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
-npm run dev
-```
-
-### Compile and Minify for Production
-
-```sh
-npm run build
-```
-
-### Run Unit Tests with [Vitest](https://vitest.dev/)
-
-```sh
-npm run test:unit
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
-npm run lint
-```
+| Command (run here, or from the root with `--prefix frontend`) | Does |
+|---|---|
+| `npm run dev` | dev server on http://localhost:5173; `/api` is passed on to the backend on :3000 |
+| `npm test` | unit tests (Vitest, in a fake browser) |
+| `npm run lint` | oxlint, then ESLint |
+| `npm run format` | Prettier on `src/` (not `src/styles/`, which holds the frozen design template) |
+| `npm run build` | production files in `dist/` |

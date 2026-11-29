@@ -5,9 +5,11 @@ import { fetchHealth } from '@/api/health'
 // Step 1 shows only whether the server and database are up.
 // The plan register replaces this panel in Step 4 (docs/design/prototypes/dashboard/).
 const health = ref(null)
-onMounted(async () => {
+async function check() {
+  health.value = null
   health.value = await fetchHealth()
-})
+}
+onMounted(check)
 </script>
 
 <template>
@@ -22,11 +24,11 @@ onMounted(async () => {
             height="19"
             rx="3"
             fill="none"
-            stroke="#24589e"
+            stroke="currentColor"
             stroke-width="2"
           />
-          <path d="M2.5 13.5h8v8" fill="none" stroke="#24589e" stroke-width="2" />
-          <path d="M10.5 13.5a6 6 0 0 1 6-6" fill="none" stroke="#24589e" stroke-width="1.5" />
+          <path d="M2.5 13.5h8v8" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M10.5 13.5a6 6 0 0 1 6-6" fill="none" stroke="currentColor" stroke-width="1.5" />
         </svg>
         <span class="word">Plan Creator</span>
       </RouterLink>
@@ -44,6 +46,13 @@ onMounted(async () => {
         <p class="note" :class="{ 'note-error': health && health.state !== 'ok' }" role="status">
           <span v-if="!health">Checking the server…</span>
           <span v-else data-testid="health">{{ health.text }}</span>
+          <button
+            v-if="health && health.state !== 'ok'"
+            class="btn btn-secondary btn-sm"
+            @click="check"
+          >
+            Try again
+          </button>
         </p>
       </main>
     </div>
@@ -51,6 +60,9 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.mark svg {
+  color: var(--ink-blue);
+}
 .body--single {
   align-content: start;
 }

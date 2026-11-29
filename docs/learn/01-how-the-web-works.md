@@ -48,7 +48,7 @@ The first digit tells you the kind of result:
 - **4xx, the request has a problem the user can fix:** `400` bad input (try `curl -X POST localhost:3000/api/health -H 'Content-Type: application/json' -d '{"name":'` and you get "The request body isn't valid JSON."), `404` nothing there (`/api/nope`), `413` file too big (Step 2).
 - **5xx, the server has a problem:** `500` a bug, and `503` "can't do it right now", which our health check returns when Postgres doesn't answer.
 
-Both kinds of error come back as JSON with a sentence a person can act on. They're written in one place: `backend/src/middleware/errors.js`.
+Errors come back as JSON with a sentence a person can act on, `{"error": "..."}`, written in one place: `backend/src/middleware/errors.js`. Errors we raise on purpose use `HttpError` (`backend/src/http-error.js`) so the status and the sentence travel together. The health check is the one exception: its 503 is a status report (`{"status":"degraded","database":"unreachable"}`), not an error message.
 
 ## JSON: the shape of the data
 Request and response bodies are **JSON**, text that looks like JavaScript objects. Express turns incoming JSON into `req.body` (`app.use(express.json())` in `backend/src/app.js`) and sends objects out with `res.json(...)`. The frontend reads them with `await res.json()` (`frontend/src/api/health.js`).

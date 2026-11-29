@@ -6,9 +6,11 @@
   "scripts": {
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "npm test --prefix backend && npm test --prefix frontend",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "format": "prettier --write backend/src backend/test backend/vitest.config.js e2e playwright.config.js"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1"
+    "@playwright/test": "^1.65.1",
+    "prettier": "^3.9.6"
   }
 }
