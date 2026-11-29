@@ -32,8 +32,8 @@
 
   /* status */
   --danger:#b3261e;  --danger-hover:#8f1e18;  --danger-tint:#fbeceb;
-  --pill-warn-bg:#fff4e0;  --pill-warn-ink:#7a3d00;
-  --pill-ok-bg:#e6f2ea;    --pill-ok-ink:#13502f;
+  --warn:#a35c00;  --warn-ink:#7a3d00;       /* unsaved: a dot (3.9:1) and its words */
+  --ok-ink:#13502f;                          /* saved: the check and its words */
 
   /* type: one face, five sizes */
   --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -55,7 +55,7 @@
 
   /* elevation: only things that float get a shadow */
   --shadow-float:0 2px 6px rgba(19,20,22,.06);   /* canvas overlays, menus */
-  --shadow-sheet:0 12px 32px rgba(19,20,22,.16); /* dialogs, the narrow-screen side sheet, toasts */
+  --shadow-sheet:0 12px 32px rgba(19,20,22,.16); /* dialogs and the save confirmation */
   --scrim:rgba(19,20,22,.32);
 
   /* motion (DESIGN.md §5): feedback only, nothing on page load */
@@ -64,5 +64,5 @@
   --dur-press:100ms;  --dur-ui:150ms;  --dur-dialog:200ms;
 
   /* layers */
-  --z-overlay:2; --z-sheet:5; --z-dialog:10; --z-toast:20;
+  --z-overlay:2; --z-sheet:5; --z-dialog:10; --z-confirm:20;
 }

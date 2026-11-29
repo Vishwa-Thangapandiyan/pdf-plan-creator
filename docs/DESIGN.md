@@ -122,19 +122,19 @@ The aim is that people come back because the tool is good, not because it tricks
 ## 7. Final tokens (locked 29 Nov 2026: option D, framed sheet)
 The source of truth is `docs/design/prototypes/shared/tokens.css`; Step 3 copies it to `frontend/src/styles/tokens.css`. Light theme only for v1.
 - **Typeface:** IBM Plex Sans 400/500/600, nothing else (no monospace). Tabular figures for every count, date and position.
-- **Type sizes:** 12 small labels · 13 meta and readouts · 14 body · 16 titles (top bar h1, panel and dialog headings) · 20 display (dashboard heading, empty and error states). Nothing below 12px.
+- **Type sizes:** 12 small labels and ruler numbers · 13 meta, readouts and save status · 14 body · 16 titles (panel and dialog headings) · 20 the top bar h1 (the plan's name, or Plans). Nothing below 12px.
 - **Colour:**
   - Surfaces: frame `#f5f6f7`, panel `#ffffff`, well `#eceef0`, hover `#f4f6f8` / `#e8eaec`.
   - Lines: border `#e3e5e8`, rule `#eef0f2`, control `#cdced1`, page edge `#dcdfe3`.
   - Text: `#131416`, muted `#5d5f62`, faint `#6b6e72` (all AA on white).
-  - **One data hue, drawing-ink blue `#24589e`** (tint `#e8eef7`): selection, suggested icons, current page, focus ring, badges.
+  - **One data hue, drawing-ink blue `#24589e`** (tint `#e8eef7`): selection, suggested icons, the ruler marks, the current page's column in the schedule, focus ring, count badges. Navigation and current rows use the neutral `#e8eaec`, never the blue.
   - Safety icons only: IS 16451 red `#b3261e` and green `#1d7348`.
-  - Status: danger `#b3261e` (tint `#fbeceb`), warn pill `#fff4e0`/`#7a3d00`, ok pill `#e6f2ea`/`#13502f`.
+  - Status: danger `#b3261e` (tint `#fbeceb`); unsaved dot `#a35c00` with words `#7a3d00`; saved check and words `#13502f`. Status is words with a mark, not a pill.
   - Primary button is near-black `#131416`; there is one primary per screen.
 - **Spacing:** 4px base: 4, 8, 12, 16, 20, 24, 32, 48. Frame margin 8, gap between panels 12, top bar 52.
-- **Radius:** four, each with one job: 14 panels and dialogs, 10 boxes inside panels and floating controls, 6 buttons/inputs/rows, 3 safety tiles and page thumbnails. Pills and badges are fully round.
-- **Elevation:** resting things have no shadow. Floating controls and menus: `0 2px 6px rgba(19,20,22,.06)`. Dialogs and toasts: `0 12px 32px rgba(19,20,22,.16)` over a `rgba(19,20,22,.32)` scrim.
-- **Motion:** feedback only. Press 100ms, hover and small UI 150ms, dialog and toast 200ms; ease-out `cubic-bezier(.23,1,.32,1)`, ease-in-out `cubic-bezier(.77,0,.175,1)`. Nothing animates on page load; reduced motion turns all of it off.
+- **Radius:** four, each with one job: 14 panels and dialogs, 10 boxes inside panels and floating controls, 6 buttons/inputs/rows, 3 safety tiles, page thumbnails and room-label tags. Only count badges are fully round.
+- **Elevation:** resting things have no shadow. Floating controls and menus: `0 2px 6px rgba(19,20,22,.06)`. Dialogs and the save confirmation: `0 12px 32px rgba(19,20,22,.16)` over a `rgba(19,20,22,.32)` scrim.
+- **Motion:** feedback only. Press 100ms, hover and small UI 150ms, dialog and confirmation 200ms; ease-out `cubic-bezier(.23,1,.32,1)`, ease-in-out `cubic-bezier(.77,0,.175,1)`. Nothing animates on page load; reduced motion turns all of it off.
 
 ## 8. Direction options (Step 0)
 Three layout and visual options are shown side by side on one artboard page so Vishwa can compare them before picking one. Link: https://claude.ai/artifact/32DQMB3XzdKrHVNunGzUVf (private until shared). The source is kept in `docs/design/step0-artboard/`, including `plan.svg`, the sample IS 962-style 2BHK plan the boards use. Once an option is picked, record it in §7 and note what was taken from the other options.
@@ -152,16 +152,17 @@ The reference implementation is `docs/design/prototypes/shared/` (`tokens.css`, 
 
 ### The frame
 ```
-┌ top bar 52px ── mark / breadcrumb / h1 [status pill] ············· [tools] │ [secondary] [ONE primary] ┐
+┌ top bar 52px ── mark / breadcrumb / h1 · status ·················· [tools] │ [secondary] [ONE primary] ┐
 │ body: panels on the frame ground, 8px from the window edge, 12px apart                                  │
 │   single layout:  [ one white panel ]                         → Dashboard                               │
 │   three layout:   [ left 248 ][ canvas well ][ side 336 ]     → Editor, Viewer                           │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
-1. **Top bar:** the mark always links to Plans. The breadcrumb ends in the page's **h1** (every screen has exactly one). A status pill sits after the h1 when there is state to show. Page actions sit on the right: tools, a divider, secondary actions, then **one** primary.
+1. **Top bar:** the mark always links to Plans. The breadcrumb ends in the page's **h1** (every screen has exactly one). The save status sits after the h1 as words with a mark (● Unsaved changes, Saving…, ✓ Saved at 14:32, ● Not saved), never a pill. Page actions sit on the right: tools, a divider, secondary actions, then **one** primary.
 2. **Body:** white panels with 1px borders and 14px corners on the grey frame. Never a bordered box inside a bordered box: inside a panel, group with rules, whitespace or the well colour.
-3. **Floating things** (canvas controls, menus, dialogs, toasts) are the only things with shadows.
-4. **States live in the panel they replace:** empty, loading and error are one centred block (`.state`) in the same panel, with one action. Loading shows skeletons of the real layout, not a spinner.
+3. **Floating things** (canvas controls, menus, dialogs, the save confirmation) are the only things with shadows. The save confirmation drops from the Save button it answers (top right), not a toast at the bottom.
+4. **States live in the panel they replace, and the panel keeps its title.** First run puts the first action where the rows will appear (the dashboard: drop a PDF, or open the sample plan); errors are one sentence and Try again inside the panel; loading shows the real layout with grey bars, not a spinner. A panel is as tall as its content: no blank band under a short list.
+   Inside a panel, groups are ruled rows (the register, the schedule, suggestion lists), never boxes.
 5. **Dialogs** are native `<dialog>`: title, one sentence saying what happens, then buttons on the right: quiet Cancel on the left, the primary (or danger) on the far right with focus.
 6. **Words** come from GLOSSARY.md: Page (never Sheet), Icon type, Suggested icon. Buttons say what they do ("Delete plan", "Accept all and save").
 7. **Screen sizes:** ≥1181 full layout; 768–1180 the side panel docks under the canvas; <768 view-only, panels stack, top-bar actions move into the page.
@@ -169,8 +170,8 @@ The reference implementation is `docs/design/prototypes/shared/` (`tokens.css`, 
 ### Screens and their states
 | Screen | Prototype | States (add `?state=` / `?dialog=`) |
 |---|---|---|
-| Dashboard: the drawing register of saved plans (thumbnail, name, pages, safety tally, created, last saved, View / Edit / ⋯) | `prototypes/dashboard/` | `empty`, `loading`, `error`, `menu`; dialogs `create`, `create-error`, `delete` |
-| Editor | `prototypes/editor/` | `placing`, `saving`, `saved`, `save-failed`, `ask`, `loading`; dialogs `save`, `leave`; `?panel=closed`, `?tab=legend` |
+| Dashboard: the drawing register of saved plans (thumbnail, name, pages, safety tally, created, last saved, View / Edit / ⋯), ending in the drop line | `prototypes/dashboard/` | `empty` (first run with the sample plan), `loading`, `error`, `menu`, `rename`, `dropping`; dialogs `create`, `create-uploading`, `create-error` (too big), `create-notpdf`, `delete` |
+| Editor (page rulers 0–100 mark the selected icon) | `prototypes/editor/` | `placing`, `saving`, `saved`, `save-failed`, `rename`, `loading`; agent `agent-empty` (room labels it can read), `agent-thinking` (its steps, Stop), `ask`, `agent-error`, `agent-scanned`; dialogs `save`, `leave`, `keys` (also the `?` key); `?panel=closed`, `?tab=legend` |
 | Viewer (the editor, read-only) | `prototypes/editor/?mode=view` | phone layout below 768px |
 
 Serve the prototypes with `python3 -m http.server 8731` in `docs/design/prototypes/` (the shared icon sprite does not load from `file://`).

@@ -18,8 +18,11 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | Each row also shows a page-1 thumbnail, page count, last-saved date, and a safety tally (extinguishers, first aid, total icons) | Ours | 4 |
 | **Edit** button straight into the editor | Expected | 4 |
 | ⋯ menu with Rename and Delete plan (delete asks first and says what goes: the plan, its PDF and its icons) | Expected | 4 |
-| Empty state (drawing, one action), loading skeleton, and a "couldn't load" error with Try again | Expected | 4 |
-| Drop a PDF anywhere on the page to start a plan | Expected | 4 |
+| First run: the register's frame with "Drop a floor plan PDF on this page" and Choose a PDF where the rows will be | Expected | 4 |
+| **Sample plan:** "Or try it on a sample plan first" opens the 2BHK sample (2 pages, drawn to IS 962) as a new plan | Ours | 2, 4 |
+| Loading skeleton of the real rows, and a "couldn't load" error inside the panel with Try again | Expected | 4 |
+| Drop a PDF anywhere on the page to start a plan (the whole panel becomes the target); the register ends on a drop line saying so | Expected | 4 |
+| Rename a plan in its row (⋯ → Rename) | Expected | 4 |
 | Phone: the list and View work; Create and Edit are hidden (editing is v2) | Ours | 4 |
 
 ## Creating a plan
@@ -27,7 +30,8 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 |---|---|---|
 | Upload a PDF only, up to 5MB, checked by the file's content (`%PDF-`) as well as its size | Spec | 2, 4 |
 | Name box pre-filled from the file name; you can rename later | Spec (name) / Ours | 4 |
-| Errors that say what to do: "This file is 7.2MB — the limit is 5MB…", "This isn't a PDF" | Expected | 2, 4 |
+| Errors that say what to do: "This file is 7.2MB — the limit is 5MB…", "This isn't a PDF, even though its name ends in .pdf…" | Expected | 2, 4 |
+| Upload progress at its true ratio ("0.7 of 1.2MB") with Cancel upload | Expected | 4 |
 | The uploaded PDF is never changed | Spec | 2 |
 
 ## Editor
@@ -40,9 +44,11 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | Positions stored as % of the page, so zoom and window size never move an icon | Spec | 3 |
 | **Click-to-place:** click an icon type, then click the plan; it stays armed until Esc, with guide lines and the room under the cursor | Expected (from the critique) | 3 |
 | Keyboard: Enter places at the centre of the view, arrows nudge (Shift for further), Delete removes, Esc deselects | Expected | 3 |
+| Keyboard shortcuts sheet (`?`, or the link under the icon types) | Expected | 3 |
 | Undo / redo (Ctrl+Z, Ctrl+Shift+Z), kept in the data | Expected | 3 |
 | Zoom (−, %, +, fit page, Ctrl+scroll) and pan (Space+drag) | Expected | 3 |
 | Selection readout: icon type, room, "34.52% across · 72.39% down", delete | Ours | 3 |
+| **Page rulers**, 0–100 across and down on the page edges, marking the selected icon or the one being placed | Ours | 3 |
 | Alignment guides near other icons (Ctrl turns snapping off) | Expected | 3 |
 | Safety icons in IS 16451 colours; everyday icons as plain ink | Ours | 3 |
 | **Icon schedule** (Legend tab): whole plan, per page and total, like the legend on a drawing | Ours | 3 |
@@ -54,9 +60,9 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | Feature | Source | Step |
 |---|---|---|
 | **Save plan** button | Spec | 4 |
-| Success message: pill "Saved at 14:32" plus the toast "Plan saved · 11 icons on 2 pages · Back to plans" | Spec | 4 |
+| Success message: "✓ Saved at 14:32" beside the name, and a confirmation under Save: "Plan saved · 11 icons on 2 pages · Back to plans" | Spec | 4 |
 | Saving again updates the same plan, never a duplicate (one transaction replaces the icons) | Spec | 2, 4 |
-| "Unsaved changes" pill, and a warning before leaving with unsaved changes | Expected | 4 |
+| "● Unsaved changes" beside the name, and a warning before leaving with unsaved changes | Expected | 4 |
 | Save failed: work stays on screen, Try again | Expected | 4 |
 | Rename from the top bar (click the plan name) | Expected | 4 |
 
@@ -72,6 +78,9 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | Feature | Source | Step |
 |---|---|---|
 | Type an instruction ("Add fire extinguishers by the kitchen door and the main entrance") | Spec | 5 |
+| Before the first instruction: the room labels the agent can read on this page; click one to add it to the instruction | Ours | 5 |
+| While it works: its steps ("Read 10 room labels… Found KITCHEN… Choosing where…") and Stop | Ours | 5 |
+| When it fails: "didn't answer within 30 seconds… your plan hasn't changed", Try again. On a scanned page: a note that it reads the drawing only | Expected | 5 |
 | The agent reads the current page (image plus the PDF's room labels) and suggests icons | Spec | 5 |
 | Suggested icons are dashed until accepted: accept or reject each one, or all at once; hovering a suggestion points at it on the plan | Spec (review before saving) / Ours | 5 |
 | The agent asks instead of guessing: "I can't find a garage on page 1. The nearest match is CAR PARKING…" | Ours | 5 |

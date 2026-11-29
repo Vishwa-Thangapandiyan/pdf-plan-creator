@@ -8,6 +8,9 @@
 html,body{margin:0;height:100%}
 body{font-family:var(--font);font-size:var(--fs-body);line-height:var(--lh);color:var(--text);background:var(--ground);-webkit-font-smoothing:antialiased}
 ::selection{background:var(--ink-blue-tint);color:var(--text)}
+/* the parts the browser draws carry the palette too */
+html{accent-color:var(--ink-blue);scrollbar-color:var(--control) transparent;scrollbar-width:thin}
+input,textarea{caret-color:var(--ink-blue)}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--ink-blue)} a:hover{color:var(--ink-blue-hover)}
@@ -38,7 +41,7 @@ h1,h2,h3,p{margin:0}
 .crumbs a{color:var(--muted);text-decoration:none;white-space:nowrap}
 .crumbs a:hover{color:var(--text)}
 .crumbs .sep{color:var(--control)}
-.topbar h1{font-size:var(--fs-title);font-weight:var(--fw-semibold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.topbar h1{font-size:var(--fs-display);letter-spacing:-.01em;font-weight:var(--fw-semibold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tb-right{margin-left:auto;display:flex;align-items:center;gap:var(--s-1);flex:none}
 .tb-group{display:flex;align-items:center;gap:var(--s-1)}
 .divider{width:1px;height:20px;background:var(--border);margin:0 var(--s-2)}
@@ -64,11 +67,15 @@ h1,h2,h3,p{margin:0}
 .iconbtn-sm{width:32px;height:32px}
 .kbd{font:inherit;font-size:var(--fs-small);color:var(--muted)}
 
-/* ---------- status pill ---------- */
-.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font-size:var(--fs-small);font-weight:var(--fw-medium);white-space:nowrap;flex:none}
-.pill-warn{background:var(--pill-warn-bg);color:var(--pill-warn-ink)}
-.pill-ok{background:var(--pill-ok-bg);color:var(--pill-ok-ink)}
-.pill-plain{background:var(--well);color:var(--muted)}
+/* ---------- save status: words with a mark, no pill (it sits beside the h1) ---------- */
+.status{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-meta);color:var(--muted);white-space:nowrap;flex:none}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--control);flex:none}
+.status-unsaved{color:var(--warn-ink)}
+.status-unsaved::before{background:var(--warn)}
+.status-saved::before{display:none}
+.status-saved svg{color:var(--ok-ink)}
+.status-failed{color:var(--danger)}
+.status-failed::before{background:var(--danger)}
 
 /* ---------- tabs (underlined, on the panel's top rule) ---------- */
 .tabs{display:flex;gap:var(--s-5);padding:0 var(--s-4);border-bottom:1px solid var(--rule);flex:none}
@@ -100,8 +107,8 @@ h1,h2,h3,p{margin:0}
 .note{padding:var(--s-3);border-radius:var(--r-inner);background:var(--raised);font-size:var(--fs-meta);display:flex;gap:10px;align-items:center}
 .note > .btn,.note > .iconbtn{margin-left:auto;flex:none}
 .note-error{background:var(--danger-tint)}
-.listbox{margin:0;padding:0;list-style:none;border:1px solid var(--border);border-radius:var(--r-inner)}
-.listbox > li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 8px 10px 10px}
+.listbox{margin:0;padding:0;list-style:none;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}   /* ruled rows, never a box in a box */
+.listbox > li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0}
 .listbox > li + li{border-top:1px solid var(--rule)}
 .listbox strong{display:block;font-weight:var(--fw-medium)}
 .listbox small{display:block;font-size:var(--fs-small);color:var(--muted)}
@@ -145,8 +152,15 @@ dialog.dialog[open]{animation:dialog-in var(--dur-dialog) var(--ease-out)}
 .file strong{display:block;font-weight:var(--fw-medium);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .file small{display:block;font-size:var(--fs-small);color:var(--muted)}
 .file-error{border-color:var(--danger);background:var(--danger-tint)}
-.dropzone{display:flex;flex-direction:column;align-items:center;gap:var(--s-2);padding:var(--s-8) var(--s-4);border:1.5px dashed var(--control);border-radius:var(--r-inner);text-align:center;color:var(--muted)}
-.dropzone strong{color:var(--text);font-weight:var(--fw-medium)}
+/* drop slot: the line where a new thing will land. No box: while a file is dragged over,
+   the whole panel becomes the target (a dashed ink-blue edge), so the slot only has to say so. */
+.slot{display:flex;align-items:center;gap:var(--s-3);color:var(--muted)}
+.slot strong{color:var(--text);font-weight:var(--fw-medium)}
+.slot > .btn{margin-left:auto}
+
+/* progress at its true ratio, both ends labelled by the text beside it */
+.progress{height:4px;border-radius:2px;background:var(--well);overflow:hidden}
+.progress > span{display:block;height:100%;background:var(--ink-blue);transition:width var(--dur-ui) linear}
 
 /* ---------- menu (floats) ---------- */
 .menu{position:absolute;z-index:var(--z-overlay);min-width:180px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-inner);box-shadow:var(--shadow-float)}
@@ -155,11 +169,12 @@ dialog.dialog[open]{animation:dialog-in var(--dur-dialog) var(--ease-out)}
 .menu .danger{color:var(--danger)}
 .menu hr{border:0;border-top:1px solid var(--rule);margin:4px 0}
 
-/* ---------- toast (the save moment) ---------- */
-.toast{position:fixed;z-index:var(--z-toast);left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:var(--s-3);padding:10px 10px 10px 14px;border-radius:var(--r-inner);background:var(--text);color:#fff;box-shadow:var(--shadow-sheet);animation:toast-in var(--dur-dialog) var(--ease-out)}
-.toast .btn-quiet{color:#fff;height:28px;padding:0 8px}
-.toast .btn-quiet:hover{background:rgba(255,255,255,.12);color:#fff}
-@keyframes toast-in{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translateX(-50%)}}
+/* ---------- save confirmation: drops from the Save button it answers (top right), not a toast ---------- */
+.confirm{position:fixed;z-index:var(--z-confirm);top:calc(var(--topbar) - 4px);right:var(--frame);max-width:min(420px,calc(100vw - 16px));display:flex;align-items:center;gap:var(--s-3);padding:10px 8px 10px 14px;border:1px solid var(--border);border-radius:var(--r-inner);background:var(--surface);box-shadow:var(--shadow-sheet);transform-origin:top right;animation:confirm-in var(--dur-dialog) var(--ease-out)}
+.confirm > svg{flex:none}
+.confirm .btn{margin-left:auto}
+.confirm-failed{border-color:var(--danger);background:var(--danger-tint)}
+@keyframes confirm-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 
 /* ---------- screen sizes ---------- */
 .only-narrow{display:none}

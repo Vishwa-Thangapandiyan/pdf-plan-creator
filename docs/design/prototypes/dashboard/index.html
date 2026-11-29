@@ -10,24 +10,26 @@
 <link rel="stylesheet" href="../shared/tokens.css">
 <link rel="stylesheet" href="../shared/ui.css">
 <style>
-/* Dashboard: the template's single layout. One white panel; plan cards sit on it with no border of their own
-   (a page in a grey well, then the words), so there is never a card inside a card. */
-.library{overflow:auto}
+/* Dashboard: one white panel holding the drawing register. The panel is as long as its rows
+   (no blank band under a short list); the grey frame shows below it. */
+.body--single{align-content:start}
+.library{position:relative}
 .library-head{display:flex;align-items:baseline;gap:var(--s-3);padding:var(--s-5) var(--s-6) var(--s-3)}
-.library-head h2{font-size:var(--fs-display);font-weight:var(--fw-semibold)}
+.library-head h2{font-size:var(--fs-title);font-weight:var(--fw-semibold)}
 .library-head .meta{color:var(--muted)}
 /* the drawing register: one ruled row per plan, styled like the icon schedule */
 table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .register th{font-size:var(--fs-small);font-weight:var(--fw-medium);color:var(--muted);text-align:left;padding:0 var(--s-3) 8px;white-space:nowrap}
+.register th svg{vertical-align:-2px;margin-left:2px}
 .register td{padding:var(--s-3);border-top:1px solid var(--rule);vertical-align:middle}
 .register th:first-child,.register td:first-child{padding-left:var(--s-6);width:132px}
-.register th:last-child,.register td:last-child{padding-right:var(--s-6);text-align:right;white-space:nowrap}
-.register tbody tr{transition:background-color var(--dur-ui) var(--ease-out)}
-.register tbody tr:hover{background:var(--raised)}
+.register th:last-child,.register td:last-child{padding-right:var(--s-6);text-align:right;white-space:nowrap;width:1%}
+.register .col-icons{width:230px}.register .col-created,.register .col-saved{width:150px}
 .register .thumb{width:96px;height:68px}
 .register .name a{color:var(--text);font-weight:var(--fw-semibold);text-decoration:none}
 .register .name a:hover{text-decoration:underline;text-underline-offset:3px}
 .register .name small{display:block;color:var(--muted);font-size:var(--fs-meta)}
+.register .name .input{height:36px;max-width:340px;font-weight:var(--fw-semibold)}
 .register .date{color:var(--muted);white-space:nowrap}
 .register .date strong{color:var(--text);font-weight:var(--fw-regular)}
 .register .actions{display:inline-flex;gap:var(--s-1);align-items:center;position:relative}
@@ -39,9 +41,25 @@ table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-
 .tally .total{color:var(--muted)}
 .menu{right:0;top:38px;text-align:left}
 .sk{height:12px;display:block}
-.empty-art{width:224px;height:auto;margin-bottom:var(--s-2)}
+/* the register's last line: where a new plan will land */
+.foot-slot{padding:var(--s-4) var(--s-6) var(--s-5);border-top:1px solid var(--rule)}
+/* first run: the frame and title stay, the first action sits where the rows will be */
+.first{padding:0 var(--s-6) var(--s-6);display:flex;flex-direction:column;gap:var(--s-5)}
+.first .slot{flex-direction:column;align-items:flex-start;gap:var(--s-2);padding:var(--s-2) 0 var(--s-3)}
+.first .slot strong{font-size:var(--fs-title)}
+.first .slot .btn{margin:var(--s-2) 0 0}
+.sample{display:grid;grid-template-columns:96px 1fr auto;gap:var(--s-4);align-items:center;padding-top:var(--s-5);border-top:1px solid var(--rule)}
+.sample .thumb{width:96px;height:68px}
+.sample strong{display:block;font-weight:var(--fw-semibold)}
+.sample small{display:block;color:var(--muted);font-size:var(--fs-meta)}
+/* a PDF dragged over the page: the whole panel becomes the drop target */
+.drop-over{position:absolute;inset:-1px;z-index:var(--z-overlay);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-2);border:2px dashed var(--ink-blue);border-radius:var(--r-panel);background:rgba(232,238,247,.94);color:var(--ink-blue);text-align:center}
+.drop-over strong{font-size:var(--fs-display);font-weight:var(--fw-semibold);color:var(--text)}
+.upload{display:flex;flex-direction:column;gap:6px}
+.upload .row{display:flex;justify-content:space-between;font-size:var(--fs-meta);color:var(--muted)}
 @media (max-width:1023px){ .register .col-created{display:none} }
 @media (max-width:767px){
+  .body--single{padding:0}
   .library{border-radius:0;border-width:1px 0 0}
   .library-head{padding:var(--s-4) var(--s-4) var(--s-2)}
   .register thead,.register .col-created,.register .col-saved,.register .col-icons,.register .edit{display:none}
@@ -49,8 +67,12 @@ table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-
   .register .thumb{width:80px;height:57px}
   .register td:last-child{padding-right:var(--s-4)}
   .register td.name small.phone{display:block}
+  .first{padding:0 var(--s-4) var(--s-4)}
+  .sample{grid-template-columns:80px 1fr}.sample .thumb{width:80px;height:57px}.sample .btn{grid-column:1 / -1}
 }
 .register .name small.phone{display:none}
+.only-narrow-phone{display:none}
+@media (max-width:767px){.only-narrow-phone{display:block}}
 </style>
 </head>
 <body>
@@ -73,28 +95,32 @@ table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-
     <main class="panel library" aria-labelledby="lib-title" aria-busy="false">
 
       <!-- ready -->
-      <section data-when="ready menu">
+      <section data-when="ready menu rename dropping">
         <div class="library-head"><h2 id="lib-title">Saved plans</h2><span class="meta num" id="lib-meta"></span></div>
         <table class="register" id="register">
-          <thead><tr><th scope="col"><span class="sr">Page 1</span></th><th scope="col">Plan</th><th scope="col" class="col-icons">Icons</th><th scope="col" class="col-created">Created</th><th scope="col" class="col-saved" aria-sort="descending">Last saved ↓</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col"><span class="sr">Page 1</span></th><th scope="col">Plan</th><th scope="col" class="col-icons">Icons</th><th scope="col" class="col-created">Created</th><th scope="col" class="col-saved" aria-sort="descending">Last saved<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-down"/></svg></th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
           <tbody></tbody>
         </table>
+        <div class="foot-slot only-wide"><div class="slot"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-upload"/></svg><span><strong>Drop a floor plan PDF on this page</strong> to start a new plan. PDF only, up to 5MB.</span><button class="btn btn-quiet btn-sm" data-open="create">Choose a PDF</button></div></div>
       </section>
 
-      <!-- empty -->
-      <section class="state" data-when="empty">
-        <svg class="empty-art" viewBox="0 0 168 120" fill="none" aria-hidden="true">
-          <rect x="8.5" y="8.5" width="151" height="103" rx="2" fill="#fff" stroke="#dcdfe3"/>
-          <g stroke="#131416" stroke-width="3" stroke-linecap="square"><path d="M24 24h120v72H24z"/></g>
-          <g stroke="#131416" stroke-width="1.75" stroke-linecap="square"><path d="M24 58h44M84 58h60M76 24v34M110 58v38"/></g>
-          <rect x="94" y="72" width="20" height="20" rx="3" stroke="#24589e" stroke-width="1.75" stroke-dasharray="4 3"/>
-          <rect x="38" y="70" width="20" height="20" rx="2" fill="#b3261e"/>
-          <use href="../shared/icons.svg#i-ext" x="39" y="71" width="18" height="18" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <h2>No plans yet</h2>
-        <p>Upload a floor plan PDF, up to 5MB, and drag icons onto it. Plans you save appear here.</p>
-        <div class="actions"><button class="btn btn-primary only-wide" data-open="create">Create new plan</button></div>
-        <p class="fine only-wide">You can also drop a PDF anywhere on this page.</p>
+      <!-- empty (first run): the frame and title stay; the first action sits where the rows will be -->
+      <section data-when="empty">
+        <div class="library-head"><h2>Saved plans</h2><span class="meta">None yet</span></div>
+        <div class="first">
+          <div class="slot only-wide">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-upload"/></svg>
+            <strong>Drop a floor plan PDF on this page to start your first plan</strong>
+            <span>PDF only, up to 5MB. Plans with several pages (ground floor, first floor) are fine.</span>
+            <button class="btn btn-secondary" data-open="create">Choose a PDF</button>
+          </div>
+          <p class="only-narrow-phone muted">Plans are created on a computer or tablet. Saved plans appear here.</p>
+          <div class="sample">
+            <img class="thumb" src="../shared/plans/plan-2bhk.svg" alt="">
+            <span><strong>Or try it on a sample plan first</strong><small class="num">2BHK Ground Floor · 2 pages drawn to IS 962 · no icons yet</small></span>
+            <a class="btn btn-secondary" href="../editor/?state=agent-empty">Open the sample</a>
+          </div>
+        </div>
       </section>
 
       <!-- loading -->
@@ -107,13 +133,18 @@ table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-
         </tbody></table>
       </section>
 
-      <!-- error -->
-      <section class="state" data-when="error" role="alert">
-        <svg width="32" height="32" fill="none" stroke="#b3261e" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-alert"/></svg>
-        <h2>Couldn’t load your plans</h2>
-        <p>The server didn’t answer. Your plans are stored on the server, so nothing has been lost.</p>
-        <div class="actions"><button class="btn btn-primary">Try again</button></div>
+      <!-- error: inside the panel that failed, frame and title kept -->
+      <section data-when="error">
+        <div class="library-head"><h2>Saved plans</h2></div>
+        <div class="first">
+          <p class="note note-error" role="alert"><svg width="18" height="18" fill="none" stroke="#b3261e" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" style="flex:none"><use href="../shared/icons.svg#i-alert"/></svg><span>Couldn’t load your plans: the server didn’t answer. They’re stored on the server, so nothing has been lost.</span><button class="btn btn-secondary btn-sm">Try again</button></p>
+        </div>
       </section>
+      <div class="drop-over" data-when="dropping" aria-hidden="true">
+        <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><use href="../shared/icons.svg#i-upload"/></svg>
+        <strong>Drop to start a new plan</strong>
+        <span>ground-floor-2bhk.pdf · 1.2MB</span>
+      </div>
     </main>
   </div>
 </div>
@@ -153,6 +184,35 @@ table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-
   </form>
 </dialog>
 
+<!-- Create, after "Create plan": the upload runs; the bar is the true ratio -->
+<dialog class="dialog" id="dlg-create-uploading" aria-labelledby="dlg-up-title">
+  <form method="dialog">
+    <div class="dialog-head"><h2 id="dlg-up-title">New plan</h2></div>
+    <div class="dialog-body">
+      <div class="file">
+        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-pdf"/></svg>
+        <span><strong>ground-floor-2bhk.pdf</strong><small class="num">1.2MB · 2 pages</small></span><span></span>
+      </div>
+      <div class="upload" role="status"><div class="row num"><span>Uploading “Ground floor 2BHK”</span><span>0.7 of 1.2MB</span></div><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="1.2" aria-valuenow="0.7" aria-label="Upload"><span style="width:58%"></span></div></div>
+    </div>
+    <div class="dialog-foot"><button class="btn btn-secondary" type="button" data-close>Cancel upload</button><button class="btn btn-primary" type="button" disabled>Creating…</button></div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="dlg-create-notpdf" aria-labelledby="dlg-np-title">
+  <form method="dialog">
+    <div class="dialog-head"><h2 id="dlg-np-title">New plan</h2><button class="iconbtn" type="button" data-close aria-label="Close"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-close"/></svg></button></div>
+    <div class="dialog-body">
+      <div class="file file-error">
+        <svg width="24" height="24" fill="none" stroke="#b3261e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-pdf"/></svg>
+        <span><strong>house-plan.pdf</strong><small class="num">2.4MB</small></span><span></span>
+      </div>
+      <p class="error-text" id="np-err"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><use href="../shared/icons.svg#i-alert"/></svg>This isn’t a PDF, even though its name ends in .pdf. Open it in the program that made it and export or print it as a PDF.</p>
+    </div>
+    <div class="dialog-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" aria-describedby="np-err" autofocus>Choose another file</button></div>
+  </form>
+</dialog>
+
 <dialog class="dialog" id="dlg-delete" aria-labelledby="dlg-delete-title" role="alertdialog">
   <form method="dialog">
     <div class="dialog-head"><h2 id="dlg-delete-title">Delete “1BHK Flat 304”?</h2></div>
@@ -175,7 +235,7 @@ const icon = (k, n) => `<span class="${n ? '' : 'none'}"><span class="tile tile-
 $('#lib-meta').textContent = `${plans.length} plans`;
 $('#register tbody').innerHTML = plans.map((p, i) => `<tr>
   <td><a href="../editor/?mode=view" tabindex="-1" aria-hidden="true"><img class="thumb" src="../shared/plans/${p.img}.svg" alt=""></a></td>
-  <td class="name"><a href="../editor/?mode=view">${p.name}</a><small>${p.pages} page${p.pages > 1 ? 's' : ''}</small><small class="phone num">${p.icons ? p.icons + ' icons' : 'No icons yet'} · saved ${p.saved}</small></td>
+  <td class="name">${i === 0 && state === 'rename' ? `<label class="sr" for="rn">Plan name</label><input class="input" id="rn" value="${p.name}" aria-describedby="rn-help"><small id="rn-help">Enter to save · Esc to cancel</small>` : `<a href="../editor/?mode=view">${p.name}</a>`}<small>${p.pages} page${p.pages > 1 ? 's' : ''}</small><small class="phone num">${p.icons ? p.icons + ' icons' : 'No icons yet'} · saved ${p.saved}</small></td>
   <td class="col-icons">${p.icons ? `<p class="tally num" aria-label="${p.icons} icons: ${p.ext} fire extinguishers, ${p.aid} first aid">${icon('red', p.ext)}${icon('green', p.aid)}<span class="total">${p.icons} in all</span></p>` : '<span class="muted">No icons yet</span>'}</td>
   <td class="date col-created num">${p.created}</td>
   <td class="date col-saved num">${i === 0 ? '<strong>' + p.saved + '</strong>' : p.saved}</td>
@@ -184,6 +244,7 @@ $('#register tbody').innerHTML = plans.map((p, i) => `<tr>
 const menu = $('#menu-1'), more = $('[data-menu="1"]');
 more.addEventListener('click', () => { menu.hidden = !menu.hidden; more.setAttribute('aria-expanded', !menu.hidden); });
 if (state === 'menu') { menu.hidden = false; more.setAttribute('aria-expanded', 'true'); }
+if (state === 'rename') { const r = $('#rn'); r.focus(); r.select(); }
 </script>
 </body>
 </html>

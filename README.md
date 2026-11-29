@@ -2,7 +2,7 @@
 
 Upload a home floor plan (PDF), place icons on it (stove, parking, sofa, TV, fire extinguisher, first aid), save it, and reopen it with every icon in the same place. An agent can also place icons from a typed instruction.
 
-> Work in progress. The full setup and run instructions are completed in Step 1 (see `CLAUDE.md`).
+> Work in progress. The full setup and run instructions are completed in Step 1 (see `docs/WORKFLOW.md`).
 
 ## Requirements
 - Node 24 via [nvm](https://github.com/nvm-sh/nvm) (`.nvmrc`)

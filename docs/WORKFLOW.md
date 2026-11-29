@@ -1,0 +1,118 @@
+# Workflow: the order we build and check things in
+
+Committed 29 Nov 2026. This file is the plan and the progress tracker: which step we are on, its tasks, and the gate that closes it. *How* each task is done (the task loop) and *how* work is evaluated (the gates) are in `AGENTS.md`.
+
+## The order of events
+
+```mermaid
+flowchart LR
+  S0["Step 0<br/>Design template"] --> G0{{"Gate 0<br/>independent critique<br/>+ Vishwa's OK"}}
+  G0 --> S1["Step 1<br/>Foundation"] --> G1{{Gate 1}}
+  G1 --> S2["Step 2<br/>Backend API"] --> G2{{Gate 2}}
+  G2 --> S3["Step 3<br/>PDF editor"] --> G3{{Gate 3}}
+  G3 --> S4["Step 4<br/>Screens and saving"] --> G4{{Gate 4}}
+  G4 --> S5["Step 5<br/>AI agent<br/>(tutor mode)"] --> G5{{Gate 5}}
+  S6["Step 6: quality and delivery<br/>(runs alongside 1–5)"] -.-> G5
+```
+
+- **One step at a time, in this order.** A step starts only when the previous gate has passed. Step 6 is not a phase: its items are done as the step they belong to finishes (each step adds its own end-to-end tests and learning docs).
+- **Design before code.** A screen is changed in `docs/DESIGN.md` and the prototype in `docs/design/prototypes/` first, then in the Vue app. After Gate 0 the template is frozen as v1; changing it means editing DESIGN.md §9 and saying why.
+- **One branch per step:** `step-1-foundation`, `step-2-api`, and so on. One commit per task. When the gate passes, merge to `main` and tag it `step-N`.
+- **Every session:** open this file, find **Now**, take the first unticked task, run the task loop (`AGENTS.md`), tick it, and commit. End the session by saying what changed and what Vishwa should read.
+
+## Now
+
+**Step 0, closing out.** The designer pass is done. Next is the independent critique (Gate 0).
+
+## Gates: what closes a step
+
+Every gate needs all of these. The specific checks for each step are listed under the step.
+
+| Check | How | Recorded in |
+|---|---|---|
+| Tests green | `npm test` in each app, plus that step's end-to-end tests | CI output in the merge commit message |
+| Acceptance criteria covered | Each spec criterion delivered in this step has a Playwright test named after it | `docs/ACCEPTANCE.md` (criterion → test file), from Step 2 |
+| Code review | A review of the step branch against `main`: standards and spec. A fresh reviewer, not the builder | Findings fixed or answered on the branch |
+| Design review (UI steps) | The anti-slop gate on every screen, then impeccable `audit`, web-design-guidelines, and an **independent critique** scored with the same rubric as Step 0 | `docs/design/reviews/step-N.md`, with a score table showing who gave each score |
+| Teach-back | Vishwa explains the step in two minutes from `docs/learn/` and answers its "Check yourself" questions. Gaps become edits to the learn doc | The learn doc itself |
+| Vishwa's OK | Demo in the browser | The merge to `main` |
+
+**Who scores.** Scores come from tools or from an independent reviewer: a fresh agent that did not build the work and is given only the rubric and the URL. Whoever built it reports measurements, never its own score (step0-review.md shows why: a self-score of 8.0 became 6.6 independently).
+
+## Step 0: Design direction
+
+- [x] Dev environment, design skills and MCP servers set up
+- [x] Layout and direction artboard published; options A–C reviewed; option D built as a working prototype
+- [x] Vishwa picks **D · Framed sheet** (29 Nov 2026)
+- [x] Independent critique of D (25/40 heuristics, 6.6/10 taste) and its fixes
+- [x] One page template for every screen (`docs/design/prototypes/shared/`), PRODUCT.md, final tokens (DESIGN.md §7)
+- [x] Designer pass with taste and impeccable: AI-made patterns removed, missing states added (step0-review.md §6)
+- [ ] **Gate 0:** independent critique of the template (impeccable critique plus the taste rubric, by a fresh agent), fix its P1s, Vishwa's OK → template v1 frozen
+
+## Step 1: Foundation (build) · branch `step-1-foundation`
+
+- [ ] `frontend/` (Vue 3 + Vite) and `backend/` (Express), each with its own `package.json`
+- [ ] Root README: nvm, `podman compose up -d`, copying `.env`, running both apps
+- [ ] Backend connects to Postgres from `DATABASE_URL`; `GET /api/health` reports the API and database status
+- [ ] Test runners wired up: Vitest in both apps, Supertest in the backend, Playwright at the root with one smoke test
+- [ ] `docs/learn/00-big-picture.md`, `01-how-the-web-works.md`; extend `11-dev-environment.md` with the npm scripts
+
+**Gate 1 also needs:** a fresh clone sets up from the README alone, and the health check is green.
+
+## Step 2: Backend API (build, Vishwa reviews) · `step-2-api`
+
+- [ ] Migrations for `plans` and `plan_icons` (decimal positions with 0–100 checks, icon_type limited to the six)
+- [ ] `POST /api/plans`: the PDF and the name together, checked by content and size; the original PDF is never modified
+- [ ] List, get, update and delete routes with specific error messages; delete removes the file too
+- [ ] Create a plan from the sample PDF (first-run dashboard, FEATURES.md)
+- [ ] API tests for every route, including the failure cases, against `TEST_DATABASE_URL`
+- [ ] `docs/learn/02`, `03`, `04`; `docs/API.md`; start `docs/ACCEPTANCE.md`
+
+**Gate 2 also needs:** every error message in the API tests matches the wording in FEATURES.md.
+
+## Step 3: PDF editor (build, design skills on) · `step-3-editor`
+
+- [ ] `AppShell.vue` and shared components copied from `docs/design/prototypes/shared/` (tokens, components, icon sprite), per DESIGN.md §9
+- [ ] Layout per DESIGN.md §2.1: palette and pages left, plan centre, side panel (Agent and Legend tabs) that docks under the plan at 768–1180px, top bar, readout and page/zoom controls
+- [ ] PDF.js rendering, page thumbnails with icon counts, zoom (fit, +/−, Ctrl+scroll), pan (Space+drag)
+- [ ] Konva layer sized to the rendered page; icons follow the coordinate rule; rotated pages are measured as displayed
+- [ ] Page rulers (0–100 across and down) marking the selected icon
+- [ ] Icon set: the six SVGs from the sprite; fire extinguisher and first aid per IS 16451 (ADR 0004)
+- [ ] Drag to place, or click an icon type then click the plan (armed until Esc); select, move, delete; the readout
+- [ ] Undo/redo (history in the data), keyboard shortcuts and the `?` shortcut sheet, arrow-key nudge
+- [ ] Legend tab: the whole-plan icon schedule and the coverage note
+- [ ] Below 768px the editor is view-only with its note
+- [ ] Check: place icons, zoom, resize the window; icons stay on the same spot of the plan
+- [ ] `docs/learn/05`, `06`
+
+## Step 4: Screens and saving (build) · `step-4-screens`
+
+- [ ] Dashboard register: thumbnail, name, pages, safety tally, dates ("29 Nov 2026"), View / Edit / ⋯; first-run (drop a PDF, or open the sample), loading and error states; drop a PDF anywhere
+- [ ] Create flow: pick or drop a PDF → name pre-filled → upload with progress → editor opens; too-big and not-a-PDF errors
+- [ ] Viewer: the editor read-only, with Edit plan and Back to plans
+- [ ] Save: status beside the title, the confirmation under Save, update without duplicates, save-failed, leave-without-saving, rename in place
+- [ ] Delete with confirmation
+- [ ] Check: icons are still in place after a browser refresh
+- [ ] `docs/learn/07`
+
+## Step 5: AI agent (TUTOR MODE: Vishwa writes `backend/src/agent/`; the panel UI is build mode) · `step-5-agent`
+
+- [ ] Free NVIDIA key; quick test of candidate models (image input plus a tool call); pick the default for `.env` (ADR 0003)
+- [ ] The model adapter: one function, provider and model set in `.env` (`nim` or `ollama`)
+- [ ] Current page to an image; room labels with positions from the PDF text layer (ADR 0002)
+- [ ] Tools `place_icon(icon_type, page, x, y)` and `ask_user(question)`
+- [ ] Agent loop by hand: call, run tools, stop when done, turn limit (ADR 0001)
+- [ ] Validation: known icon type, x and y within 0–100, current page only, ask instead of guessing
+- [ ] Swap the hand-written loop for the SDK's tool runner and compare
+- [ ] Panel UI (build): room labels list, progress steps, suggestions dashed until accepted, Accept all / Reject all, "Accept all and save", one-step undo of a reply, error and scanned-page states
+- [ ] Optional RAG stretch: placement notes from NBC 2016 Part 4 and IS 2190, labelled as good practice
+
+**Gate 5 also needs:** the agent eval (below) run on every candidate model, with scores recorded.
+
+## Step 6: Quality and delivery (alongside)
+
+- [ ] Sample plans in `samples/`: one free-to-use plan from online (licence noted) plus three drawn to IS 962 (text labels; scanned with no text; multi-page)
+- [ ] Playwright tests for every item on the spec's acceptance criteria list (built up step by step in `docs/ACCEPTANCE.md`)
+- [ ] Agent eval set (Vishwa): a box per room on each test plan, instructions with expected rooms; a placement passes inside the right box; a question about a room that doesn't exist passes. Results per model in `docs/evals/agent-scores.md`; re-run whenever the prompt, tools or model change
+- [ ] README, `docs/API.md`, a short demo video
+- [ ] `docs/learn/08`, `09`

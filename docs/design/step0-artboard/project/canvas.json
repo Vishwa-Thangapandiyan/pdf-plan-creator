@@ -66,14 +66,14 @@
       "y": 4700,
       "w": 1440,
       "h": 900,
-      "title": "Dashboard — the plan register (1440)"
+      "title": "Dashboard — the plan register, ending on the drop line"
     },
     "T-DashEmpty.dc.html": {
       "x": 1520,
       "y": 4700,
       "w": 1440,
       "h": 900,
-      "title": "Dashboard — empty state"
+      "title": "Dashboard — first run: drop a PDF, or open the sample plan"
     },
     "T-Create.dc.html": {
       "x": 3040,
@@ -101,7 +101,7 @@
       "y": 5720,
       "w": 1440,
       "h": 900,
-      "title": "Editor — Agent tab, two suggestions waiting"
+      "title": "Editor — rulers on the page, two suggestions waiting"
     },
     "T-Legend.dc.html": {
       "x": 3040,
@@ -115,14 +115,14 @@
       "y": 5720,
       "w": 1440,
       "h": 900,
-      "title": "Editor — click-to-place, panel collapsed"
+      "title": "Editor — click-to-place, with the position on both rulers"
     },
     "T-Saved.dc.html": {
       "x": 0,
       "y": 6740,
       "w": 1440,
       "h": 900,
-      "title": "Editor — the save moment"
+      "title": "Editor — the save moment: status beside the name, confirmation under Save"
     },
     "T-SaveDialog.dc.html": {
       "x": 1520,
@@ -172,6 +172,62 @@
       "w": 390,
       "h": 844,
       "title": "Phone — dashboard"
+    },
+    "T-Dropping.dc.html": {
+      "x": 0,
+      "y": 9000,
+      "w": 1440,
+      "h": 900,
+      "title": "New · a PDF dragged over the page: the whole panel is the target"
+    },
+    "T-Uploading.dc.html": {
+      "x": 1520,
+      "y": 9000,
+      "w": 1440,
+      "h": 900,
+      "title": "New · upload progress at its true ratio"
+    },
+    "T-NotPdf.dc.html": {
+      "x": 3040,
+      "y": 9000,
+      "w": 1440,
+      "h": 900,
+      "title": "New · “This isn’t a PDF”"
+    },
+    "T-AgentEmpty.dc.html": {
+      "x": 4560,
+      "y": 9000,
+      "w": 1440,
+      "h": 900,
+      "title": "New · Agent before the first instruction: the room labels it can read"
+    },
+    "T-AgentThinking.dc.html": {
+      "x": 0,
+      "y": 10020,
+      "w": 1440,
+      "h": 900,
+      "title": "New · Agent working: its steps and Stop"
+    },
+    "T-AgentError.dc.html": {
+      "x": 1520,
+      "y": 10020,
+      "w": 1440,
+      "h": 900,
+      "title": "New · Agent failed: plan unchanged, Try again"
+    },
+    "T-Keys.dc.html": {
+      "x": 3040,
+      "y": 10020,
+      "w": 1440,
+      "h": 900,
+      "title": "New · keyboard shortcuts (?)"
+    },
+    "T-Rename.dc.html": {
+      "x": 4560,
+      "y": 10020,
+      "w": 1440,
+      "h": 900,
+      "title": "New · rename in place on the title"
     }
   },
   "createdOnFiles": {
@@ -191,7 +247,8 @@
     "headingD",
     "noteD",
     "headingT",
-    "noteT"
+    "noteT",
+    "headingNew"
   ],
   "notes": {
     "heading": {
@@ -253,7 +310,7 @@
     "headingT": {
       "kind": "title1",
       "maxW": 6000,
-      "text": "Locked: D · Framed sheet — one template, every screen",
+      "text": "Locked: D · Framed sheet — one template, every screen (after the taste + impeccable designer pass)",
       "x": 0,
       "y": 4400
     },
@@ -263,7 +320,14 @@
       "w": 640,
       "x": 2650,
       "y": 7760,
-      "text": "One template for every screen\nTop bar: mark / breadcrumb / h1 / status, then tools and ONE primary. Body: white panels on a grey frame, never a box in a box. States (empty, loading, error) live in the panel they replace. Dialogs: one sentence, primary on the right.\nTokens: IBM Plex Sans 12/13/14/16/20 · ink blue #24589e as the only data hue · IS 16451 red/green for safety icons only · radii 14/10/6/3.\nGate: 0 FAIL in taste lint + inspect at 1440/768/390; no console errors.\nSource: docs/design/prototypes/ (shared/, dashboard/, editor/)."
+      "text": "One template for every screen\nTop bar: mark / breadcrumb / h1 (20px) / save status as words with a mark, then tools and ONE primary. Body: white panels on a grey frame; inside a panel, ruled rows, never a box. A panel is as tall as its content. States keep the panel's title. The save confirmation drops from the Save button.\nDesigner pass (taste + impeccable): no pills, no toast, no centred empty-state picture, no blue on navigation, no boxed lists; added page rulers, the sample plan, agent room labels/steps/errors, shortcuts, rename, upload progress.\nGate: taste 0 FAIL · impeccable detect clean · no console errors at 1440/768/390. Not yet re-scored independently (Gate 0)."
+    },
+    "headingNew": {
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "Added in the designer pass: states the screens were missing",
+      "x": 0,
+      "y": 8880
     }
   },
   "order": [
@@ -290,7 +354,15 @@
     "T-Tablet.dc.html",
     "T-TabletPanel.dc.html",
     "T-ViewerPhone.dc.html",
-    "T-DashPhone.dc.html"
+    "T-DashPhone.dc.html",
+    "T-Dropping.dc.html",
+    "T-Uploading.dc.html",
+    "T-NotPdf.dc.html",
+    "T-AgentEmpty.dc.html",
+    "T-AgentThinking.dc.html",
+    "T-AgentError.dc.html",
+    "T-Keys.dc.html",
+    "T-Rename.dc.html"
   ],
   "pages": [],
   "title": "Plan Creator — layout & direction options"

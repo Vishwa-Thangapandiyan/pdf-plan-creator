@@ -19,6 +19,8 @@
 #panel-toggle[aria-expanded="true"]{background:var(--active)}
 #panel-toggle{position:relative}
 #panel-toggle .badge{position:absolute;top:-2px;right:-4px;min-width:18px;height:18px;line-height:18px;padding:0 5px}
+.app[data-panel="open"] #panel-toggle .badge{display:none}   /* the tab already shows the count */
+.rename{height:34px;width:min(300px,30vw);font-size:var(--fs-display);font-weight:var(--fw-semibold)}
 
 /* ---------- palette ---------- */
 .palette{padding:var(--s-4) var(--s-2) var(--s-2);overflow:auto}
@@ -30,16 +32,32 @@
 .item[aria-pressed="true"] .grip{opacity:0}
 .grip{opacity:0;color:var(--faint);transition:opacity var(--dur-ui)}
 .hint{margin:10px var(--s-2) 0;font-size:var(--fs-small);color:var(--muted);text-wrap:pretty}
+.linkbtn{border:0;background:none;padding:0;color:var(--ink-blue);font-size:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(36,88,158,.35)}
+.linkbtn:hover{color:var(--ink-blue-hover);text-decoration-color:currentColor}
 .page-row{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;width:100%;padding:6px var(--s-2);border:0;border-radius:var(--r-control);background:transparent;text-align:left}
 .page-row:hover{background:var(--raised)}
-.page-row[aria-current="page"]{background:var(--ink-blue-tint)}
+.page-row[aria-current="page"]{background:var(--active)}
+.page-row[aria-current="page"] .thumb{border-color:var(--muted)}
 .page-row .thumb{width:64px;height:46px}
 .page-row strong{display:block;font-weight:var(--fw-medium)}
 .page-row small{display:block;font-size:var(--fs-small);color:var(--muted)}
 
 /* ---------- canvas ---------- */
 .canvas{position:relative;background:var(--well);border-radius:var(--r-panel);overflow:auto;min-height:0}
-.stage{min-height:100%;display:flex;align-items:center;justify-content:center;padding:var(--s-6) var(--s-6) 76px}
+.stage{min-height:100%;display:flex;align-items:center;justify-content:center;padding:40px var(--s-6) 76px 48px}
+/* rulers: the page measured 0–100 across and down, the way positions are stored.
+   The selected icon (or the one being placed) is marked on both. Edit mode only. */
+.ruler{position:absolute;pointer-events:none;font-size:var(--fs-small);color:var(--faint);line-height:1}
+.ruler-x{left:0;right:0;bottom:100%;height:22px;margin-bottom:3px}
+.ruler-y{top:0;bottom:0;right:100%;width:30px;margin-right:3px}
+.ruler i{position:absolute;background:var(--control)}
+.ruler-x i{bottom:0;width:1px;height:4px}.ruler-x i.major{height:8px;background:var(--faint)}
+.ruler-y i{right:0;height:1px;width:4px}.ruler-y i.major{width:8px;background:var(--faint)}
+.ruler-x b{position:absolute;top:0;transform:translateX(-50%);font-weight:var(--fw-regular)}
+.ruler-y b{position:absolute;right:11px;transform:translateY(-50%);font-weight:var(--fw-regular)}
+.ruler .at{background:var(--ink-blue)}
+.ruler-x .at{width:2px;height:14px;margin-left:-1px}.ruler-y .at{height:2px;width:14px;margin-top:-1px}
+html[data-mode="view"] .ruler{display:none}
 .page{position:relative;width:100%;max-width:1040px;background:#fff;border:1px solid var(--page-edge)}
 .page > img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
 .canvas.placing .page{cursor:crosshair}
@@ -77,7 +95,6 @@
 .placing-hint .btn{color:#fff;height:28px}
 .placing-hint .btn:hover{background:rgba(255,255,255,.14);color:#fff}
 .save-short{display:none}
-#toast{bottom:76px}
 .page-loading{width:100%;max-width:1040px;aspect-ratio:840/594;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--page-edge);color:var(--muted)}
 
 /* ---------- side panel ---------- */
@@ -89,13 +106,29 @@
 .turn-you p:last-child{font-weight:var(--fw-medium)}
 .turn .listbox{margin-top:10px}
 .turn .listbox > li{cursor:default}
-.turn .listbox > li:hover{background:var(--raised)}
 .decide{display:flex;gap:var(--s-2);margin-top:10px}
 .turn .note{margin-top:10px}
 .composer{border-top:1px solid var(--rule);padding:var(--s-3);display:flex;gap:var(--s-2);align-items:flex-end;flex:none}
 .composer textarea{flex:1 1 auto;min-height:44px;max-height:120px;resize:none;padding:11px 12px;height:auto;line-height:1.4}
 .composer .btn{height:44px}
 
+.labels{list-style:none;margin:var(--s-2) 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.labels button{height:28px;padding:0 8px;border:1px solid var(--control);border-radius:var(--r-tile);background:var(--surface);font-size:var(--fs-small);font-weight:var(--fw-medium);letter-spacing:.02em}
+.labels button:hover{border-color:var(--text)}
+.sub{font-size:var(--fs-meta);font-weight:var(--fw-medium)}
+.steps{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.steps li{display:flex;gap:8px;align-items:center}
+.steps li.done{color:var(--muted)}
+.steps li.done svg{color:var(--ok-ink)}
+.steps li.now::before{content:"";width:8px;height:8px;margin:0 4px;border-radius:50%;background:var(--ink-blue);animation:beat 1.2s var(--ease-in-out) infinite}
+@keyframes beat{50%{opacity:.25}}
+.composer textarea[disabled]{background:var(--raised)}
+table.keys{width:100%;border-collapse:collapse}
+.keys td{padding:7px 0;border-top:1px solid var(--rule);vertical-align:middle}
+.keys tr:first-child td{border-top:0}
+.keys td:last-child{text-align:right;white-space:nowrap}
+kbd{display:inline-block;min-width:24px;height:24px;padding:0 6px;border:1px solid var(--control);border-bottom-width:2px;border-radius:var(--r-tile);font:inherit;font-size:var(--fs-small);line-height:21px;text-align:center;background:var(--surface)}
+.keys .plus{color:var(--faint);margin:0 3px;font-size:var(--fs-small)}
 .schedule-wrap{overflow:auto;padding:var(--s-4)}
 .schedule-head{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px}
 .schedule-head h2{font-size:var(--fs-title);font-weight:var(--fw-semibold)}
@@ -119,7 +152,7 @@ html[data-mode="view"] .mk{cursor:default}
   .palette{grid-row:1 / span 2}
   .side{grid-column:2;height:44vh}
   .readout{max-width:calc(100% - 32px);bottom:auto;top:var(--s-4)}
-  .stage{padding:72px var(--s-5) 76px}
+  .stage{padding:100px var(--s-5) 76px 44px}   /* clears the readout, which moves to the top here, and the ruler under it */
 }
 @media (max-width:900px){
   .body--three,.app[data-panel="closed"] .body--three{grid-template-columns:184px minmax(0,1fr)}
@@ -134,12 +167,12 @@ html[data-mode="view"] .mk{cursor:default}
 .phone-note,.phone-pages,.phone-back{display:none}
 @media (max-width:767px){
   .body--three{display:block}
-  .palette,.navzoom,.readout,.edit-only,#panel-toggle,.tabs,#p-agent,.placing-hint{display:none !important}
+  .palette,.navzoom,.readout,.edit-only,#panel-toggle,.tabs,#p-agent,.placing-hint,.ruler{display:none !important}
   .canvas{border-radius:0;overflow:visible}
   .stage{padding:var(--s-4);flex-direction:column;align-items:stretch;justify-content:flex-start;gap:var(--s-3)}
   .phone-note{display:block;font-size:var(--fs-meta);color:var(--muted)}
   .phone-pages{display:flex;gap:var(--s-2)}
-  .phone-pages .btn[aria-current="page"]{background:var(--ink-blue-tint);border-color:var(--ink-blue);color:var(--ink-blue)}
+  .phone-pages .btn[aria-current="page"]{background:var(--active);border-color:var(--text)}
   .mk .tile{width:18px;height:18px}.mk .tile svg{width:13px;height:13px}
   .mk-ink{width:20px;height:20px}.mk-ink svg{width:18px;height:18px}
   .mk-suggested,.flag{display:none}
@@ -163,7 +196,7 @@ html[data-mode="view"] .mk{cursor:default}
       <a href="../dashboard/">Plans</a>
       <span class="sep" aria-hidden="true">/</span>
       <h1 id="plan-name" title="Click to rename">2BHK Ground Floor</h1>
-      <span class="pill pill-warn edit-only" id="save-state" role="status">Unsaved changes</span>
+      <span class="status status-unsaved edit-only" id="save-state" role="status">Unsaved changes</span>
     </nav>
     <div class="tb-right">
       <div class="tb-group edit-only">
@@ -187,7 +220,7 @@ html[data-mode="view"] .mk{cursor:default}
       <section class="group edit-only" aria-labelledby="g-home">
         <h2 class="group-label" id="g-home">Home and site</h2>
         <div id="pal-home"></div>
-        <p class="hint">Drag onto the plan, or click one and then click the plan.</p>
+        <p class="hint">Drag onto the plan, or click one and then click the plan. <button class="linkbtn" data-open="keys" aria-keyshortcuts="Shift+?">Keyboard shortcuts</button></p>
       </section>
       <section class="group" aria-labelledby="g-pages">
         <h2 class="group-label" id="g-pages">Pages</h2>
@@ -197,10 +230,11 @@ html[data-mode="view"] .mk{cursor:default}
 
     <main class="canvas" id="canvas" aria-label="Page 1 of 2">
       <div class="stage">
-        <a class="btn btn-secondary btn-sm phone-back" href="../dashboard/" style="align-self:flex-start">← Back to plans</a>
+        <a class="btn btn-secondary btn-sm phone-back" href="../dashboard/" style="align-self:flex-start"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-left"/></svg>Back to plans</a>
         <p class="phone-note">Viewing only. Editing needs a screen at least 768px wide.</p>
         <div class="phone-pages" role="group" aria-label="Pages"><button class="btn btn-secondary btn-sm" aria-current="page">Page 1</button><button class="btn btn-secondary btn-sm">Page 2</button></div>
-        <div class="page" id="page" data-when="ready placing saving saved save-failed ask">
+        <div class="page" id="page" data-when="ready placing saving saved save-failed ask agent-empty agent-thinking agent-error agent-scanned rename">
+          <div class="ruler ruler-x edit-only" id="ruler-x" aria-hidden="true"></div><div class="ruler ruler-y edit-only" id="ruler-y" aria-hidden="true"></div>
           <img src="../shared/plans/plan-2bhk.svg" alt="Page 1, ground floor plan of a 2BHK house: two bedrooms, toilet and pooja room at the top; car parking, living and dining, kitchen and utility at the bottom; main entrance on the south wall.">
           <!-- icons are drawn from the data below. Position = % of the page, centre of the icon (CLAUDE.md coordinate rule) -->
         </div>
@@ -232,15 +266,15 @@ html[data-mode="view"] .mk{cursor:default}
       </div>
 
       <section class="tabpanel edit-only" id="p-agent" role="tabpanel" aria-labelledby="tab-agent">
-        <div class="thread" id="thread">
+        <div class="thread" id="thread" aria-live="polite">
           <p class="scope">The agent reads page 1 and suggests icons. Nothing joins the plan until you accept it.</p>
-          <div class="turn turn-you"><p class="who">You</p><p id="you-said">Add fire extinguishers by the kitchen door and the main entrance.</p></div>
+          <div class="turn turn-you" id="you-turn"><p class="who">You</p><p id="you-said">Add fire extinguishers by the kitchen door and the main entrance.</p></div>
           <div class="turn" id="agent-turn"></div>
         </div>
         <form class="composer" onsubmit="return false">
           <label class="sr" for="instruction">Instruction for the agent</label>
           <textarea class="input" id="instruction" rows="1" placeholder="Put first aid in the utility room"></textarea>
-          <button class="btn btn-secondary" type="submit">Send</button>
+          <button class="btn btn-secondary" type="submit" id="send">Send</button>
         </form>
       </section>
 
@@ -273,7 +307,26 @@ html[data-mode="view"] .mk{cursor:default}
   <div class="dialog-foot"><button class="btn btn-quiet left" data-close autofocus>Stay</button><button class="btn btn-secondary" data-close>Leave without saving</button><button class="btn btn-primary" data-close>Save and leave</button></div>
 </dialog>
 
-<div class="toast" id="toast" role="status" hidden></div>
+<div class="confirm" id="confirm" role="status" hidden></div>
+
+<!-- Keyboard shortcuts: opened with ? or the link under the icon types -->
+<dialog class="dialog" id="dlg-keys" aria-labelledby="dlg-keys-title">
+  <div class="dialog-head"><h2 id="dlg-keys-title">Keyboard shortcuts</h2><button class="iconbtn" data-close aria-label="Close"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-close"/></svg></button></div>
+  <div class="dialog-body">
+    <table class="keys">
+      <tr><td>Place the chosen icon type at the centre of the view</td><td><kbd>Enter</kbd></td></tr>
+      <tr><td>Stop placing, or deselect</td><td><kbd>Esc</kbd></td></tr>
+      <tr><td>Move the selected icon 0.1% (with Shift, 1%)</td><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
+      <tr><td>Delete the selected icon</td><td><kbd>Delete</kbd></td></tr>
+      <tr><td>Undo · redo</td><td><kbd>Ctrl</kbd><span class="plus">+</span><kbd>Z</kbd> · <kbd>Ctrl</kbd><span class="plus">+</span><kbd>Shift</kbd><span class="plus">+</span><kbd>Z</kbd></td></tr>
+      <tr><td>Zoom in · out · fit the page</td><td><kbd>Ctrl</kbd><span class="plus">+</span><kbd>=</kbd> · <kbd>Ctrl</kbd><span class="plus">+</span><kbd>-</kbd> · <kbd>Shift</kbd><span class="plus">+</span><kbd>1</kbd></td></tr>
+      <tr><td>Move around the page</td><td><kbd>Space</kbd><span class="plus">+</span>drag</td></tr>
+      <tr><td>Next · previous page</td><td><kbd>PgDn</kbd> · <kbd>PgUp</kbd></td></tr>
+      <tr><td>Save the plan</td><td><kbd>Ctrl</kbd><span class="plus">+</span><kbd>S</kbd></td></tr>
+      <tr><td>Show this list</td><td><kbd>?</kbd></td></tr>
+    </table>
+  </div>
+</dialog>
 
 <script type="module">
 import { $, $$, state, mode } from '../shared/proto.js';
@@ -302,6 +355,9 @@ let icons = [
 ];
 const PAGE = 1, PAGES = 2;
 if (state === 'saved') icons.forEach(i => { i.suggested = false; }); // saved via “Accept all and save”
+const AGENT_QUIET = ['agent-empty', 'agent-thinking', 'agent-error', 'agent-scanned'].includes(state);
+if (AGENT_QUIET) icons = icons.filter(i => !i.suggested); // no suggestions yet
+const ROOMS = ['BEDROOM 1', 'TOILET', 'POOJA', 'BEDROOM 2', 'BALCONY', 'CAR PARKING', 'LIVING / DINING', 'KITCHEN', 'UTILITY', 'MAIN ENTRANCE']; // from page 1's text layer
 if (mode === 'view') icons = icons.filter(i => !i.suggested); // a saved plan has no suggestions
 let selected = mode === 'view' || state === 'placing' ? null : 5;
 
@@ -358,8 +414,25 @@ function renderSchedule() {
   const n = pending().length;
   $('#schedule-foot').textContent = n ? `Doesn’t count ${n} suggestion${n > 1 ? 's' : ''} waiting on page 1.` : 'Counts only icons on the plan.';
 }
+const svgI = (id, sw = 2) => `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><use href="../shared/icons.svg#${id}"/></svg>`;
 function renderAgent(justDid) {
   const p = pending(), turn = $('#agent-turn');
+  if (state === 'agent-empty' || state === 'agent-scanned') {
+    $('#you-turn').hidden = true;
+    turn.innerHTML = state === 'agent-empty'
+      ? `<p class="sub">Room labels the agent can read on page 1</p><ul class="labels">${ROOMS.map(r => `<li><button type="button" data-room="${r}">${r}</button></li>`).join('')}</ul><p class="help" style="margin-top:8px">Name a room the way it’s written on the plan. Click a label to add it to your instruction.</p>`
+      : `<p class="note">${svgI('i-alert', 1.75)}<span>Page 1 is a scanned image with no text, so the agent reads the drawing only. It may miss small rooms: check each suggestion before you accept it.</span></p>`;
+    return;
+  }
+  if (state === 'agent-thinking') {
+    turn.innerHTML = `<p class="who">Agent</p><ol class="steps" role="status"><li class="done">${svgI('i-check')}Read 10 room labels on page 1</li><li class="done">${svgI('i-check')}Found KITCHEN and MAIN ENTRANCE</li><li class="now">Choosing where each fire extinguisher goes…</li></ol><div class="decide"><button class="btn btn-quiet btn-sm">${svgI('i-stop', 1.75)}Stop</button></div>`;
+    $('#instruction').disabled = true; $('#send').disabled = true;
+    return;
+  }
+  if (state === 'agent-error') {
+    turn.innerHTML = `<p class="who">Agent</p><p class="note note-error" role="alert">${svgI('i-alert', 1.75)}<span>The agent didn’t answer within 30 seconds, so nothing was suggested. Your plan hasn’t changed.</span><button class="btn btn-secondary btn-sm">Try again</button></p>`;
+    return;
+  }
   if (state === 'ask') {
     $('#you-said').textContent = 'Put a fire extinguisher in the garage.';
     turn.innerHTML = `<p class="who">Agent</p><p>I can’t find a garage on page 1. The nearest match is <strong>CAR PARKING</strong>, bottom left. Should I put it there?</p><div class="decide"><button class="btn btn-secondary btn-sm">Yes, use car parking</button></div>`;
@@ -377,13 +450,19 @@ function renderBadges() {
   for (const b of [$('#tab-badge'), $('#toggle-badge')]) { b.hidden = !n; b.textContent = n; }
   $('#tab-badge').setAttribute('aria-label', `${n} suggestions to review`);
 }
-function render(justDid) { renderPalette(); renderPages(); renderPlan(); renderReadout(); renderSchedule(); renderAgent(justDid); renderBadges(); }
+function renderRulers(at) {
+  const ticks = [...Array(21)].map((_, k) => k * 5);
+  const mk = (axis) => ticks.map(t => `<i class="${t % 50 ? '' : 'major'}" style="${axis === 'x' ? 'left' : 'top'}:${t}%"></i>${t % 50 ? '' : `<b style="${axis === 'x' ? 'left' : 'top'}:${t}%">${t}</b>`}`).join('')
+    + (at ? `<i class="at" style="${axis === 'x' ? 'left' : 'top'}:${axis === 'x' ? at.x : at.y}%"></i>` : '');
+  $('#ruler-x').innerHTML = mk('x'); $('#ruler-y').innerHTML = mk('y');
+}
+function render(justDid) { renderPalette(); renderPages(); renderPlan(); renderReadout(); renderSchedule(); renderAgent(justDid); renderBadges(); renderRulers(icons.find(i => i.id === selected)); }
 render();
 
 // ---- interactions ----
 $('#page').addEventListener('click', e => {
   const mk = e.target.closest('.mk'); if (!mk) return;
-  selected = +mk.dataset.id; renderPlan(); renderReadout();
+  selected = +mk.dataset.id; renderPlan(); renderReadout(); renderRulers(icons.find(i => i.id === selected));
 });
 function decide(act, id) {
   const targets = id ? icons.filter(i => i.id === +id) : pending();
@@ -407,25 +486,33 @@ if (new URLSearchParams(location.search).get('tab') === 'legend' || mode === 'vi
 if (mode === 'view') { document.title = '2BHK Ground Floor (viewing) · Plan Creator'; }
 
 // ---- states (prototype switches) ----
-const pill = $('#save-state'), toast = $('#toast'), save = $('#save');
-if (state === 'saving') { pill.className = 'pill pill-plain edit-only'; pill.textContent = 'Saving…'; save.disabled = true; save.innerHTML = 'Saving…'; }
+const status = $('#save-state'), confirm = $('#confirm'), save = $('#save');
+if (state === 'saving') { status.className = 'status edit-only'; status.textContent = 'Saving…'; save.disabled = true; save.innerHTML = 'Saving…'; }
 if (state === 'saved') {
-  pill.className = 'pill pill-ok edit-only'; pill.textContent = 'Saved at 14:32';
-  toast.hidden = false;
-  toast.innerHTML = `<svg width="16" height="16" fill="none" stroke="#7fd3a0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-check"/></svg><span>Plan saved · <span class="num">${placed().length} icons on ${PAGES} pages</span></span><a class="btn btn-quiet btn-sm" href="../dashboard/">Back to plans</a>`;
+  status.className = 'status status-saved edit-only'; status.innerHTML = `${svgI('i-check')}Saved at 14:32`;
+  confirm.hidden = false;
+  confirm.innerHTML = `<svg width="18" height="18" fill="none" stroke="#13502f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-check"/></svg><span><strong>Plan saved</strong> · <span class="num">${placed().length} icons on ${PAGES} pages</span></span><a class="btn btn-quiet btn-sm" href="../dashboard/">Back to plans</a>`;
 }
 if (state === 'save-failed') {
-  pill.className = 'pill pill-warn edit-only'; pill.textContent = 'Not saved';
-  toast.hidden = false;
-  toast.innerHTML = `<svg width="16" height="16" fill="none" stroke="#f2a39d" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-alert"/></svg><span>Couldn’t save: the server didn’t answer. Your changes are still here.</span><button class="btn btn-quiet btn-sm">Try again</button>`;
+  status.className = 'status status-failed edit-only'; status.textContent = 'Not saved';
+  confirm.hidden = false; confirm.classList.add('confirm-failed'); confirm.setAttribute('role', 'alert');
+  confirm.innerHTML = `<svg width="18" height="18" fill="none" stroke="#b3261e" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-alert"/></svg><span>Couldn’t save: the server didn’t answer. Your changes are still here.</span><button class="btn btn-secondary btn-sm">Try again</button>`;
 }
+if (state === 'rename') {
+  $('#plan-name').outerHTML = `<label class="sr" for="rename">Plan name</label><input class="input rename" id="rename" value="2BHK Ground Floor" title="Enter to save · Esc to cancel">`;
+  const r = $('#rename'); r.focus(); r.select();
+}
+if (AGENT_QUIET) { $('#tab-agent').click(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-room]'); if (b) { const t = $('#instruction'); t.value = (t.value ? t.value.trim() + ' ' : 'Put a fire extinguisher in the ') + b.dataset.room.toLowerCase(); t.focus(); } });
+document.addEventListener('keydown', e => { if (e.key === '?' && !e.target.closest('input,textarea')) document.getElementById('dlg-keys').showModal(); });
 if (state === 'placing') {
   $('#placing-hint').hidden = false; $('#canvas').classList.add('placing');
   const gx = 41.20, gy = 61.30;
   $('#page').insertAdjacentHTML('beforeend', `<span class="guide guide-x" style="left:${gx}%"></span><span class="guide guide-y" style="top:${gy}%"></span><span class="ghost" style="left:${gx}%;top:${gy}%">${glyph('fire_extinguisher', 20, true)}</span><span class="ghost-chip num" style="left:${gx}%;top:${gy}%">Living / dining · ${fmt(gx)}% · ${fmt(gy)}%</span>`);
   $('#readout').innerHTML = `<span class="idle">Placing fire extinguishers · Esc to stop</span>`;
+  renderRulers({ x: gx, y: gy });
 }
-$('#stop-placing').addEventListener('click', () => { $('#placing-hint').hidden = true; $$('.guide,.ghost,.ghost-chip').forEach(n => n.remove()); $('#canvas').classList.remove('placing'); renderPalette(); renderReadout(); });
+$('#stop-placing').addEventListener('click', () => { $('#placing-hint').hidden = true; $$('.guide,.ghost,.ghost-chip').forEach(n => n.remove()); $('#canvas').classList.remove('placing'); renderPalette(); renderReadout(); renderRulers(null); });
 </script>
 </body>
 </html>

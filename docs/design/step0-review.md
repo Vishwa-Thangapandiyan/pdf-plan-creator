@@ -57,4 +57,33 @@ The fixed version has **not** been re-scored by an independent reviewer yet. Run
 6. Boxes everywhere.
 
 ## 5. Still to do in Step 3–4 (not in the prototype)
-Drag preview while dragging (the click-to-place preview shows the look), the drop "settle" on the canvas, rename-in-place on the h1, the drop-a-PDF-anywhere overlay on the dashboard, the keyboard shortcut sheet (`?`), and agent errors (model unavailable, rate limit).
+Drag preview while dragging (the click-to-place preview shows the look) and the drop "settle" on the canvas. Everything else from this list is now in the prototype (§6).
+
+## 6. Designer pass with taste and impeccable (29 Nov 2026, same day)
+This time the skills were used to design, not only to check: impeccable `polish`, `harden` and `onboard`, with taste's app-screen rules (`references/app-screens.md` §11–14) as the brief. What still looked generated, and what replaced it:
+
+| Looked generated | Replaced with | Rule it follows |
+|---|---|---|
+| Centred empty state: drawing, "No plans yet", button, in a 900px white panel | The register keeps its title; the first action sits where the rows will be ("Drop a floor plan PDF on this page…", Choose a PDF), then **Or try it on a sample plan first** | taste §11 first run; impeccable onboard |
+| A blank band under a 5-row register | The panel is as tall as its rows and ends on the drop line; the grey frame shows below | taste `panel-void` |
+| Status pills ("Unsaved changes" in an amber capsule) | Words with a mark beside the h1: ● Unsaved changes, Saving…, ✓ Saved at 14:32, ● Not saved | taste §7.6 (6px dot and an ink label) |
+| A dark toast at the bottom centre, over the canvas controls | The confirmation drops from the Save button it answers, top right; failure stays until Try again | emil: origin-aware popovers |
+| Blue-tinted current page row | Neutral `#e8eaec`; blue stays on data | taste §14: accent on data, not chrome |
+| Badge on the panel button and on the tab at once (the same fact twice) | The panel button shows the count only while the panel is closed | taste §2.7 q4 |
+| Boxed suggestion list and dashed drop boxes inside panels | Ruled rows, like the register and schedule; while a PDF is dragged over, the whole panel becomes the target | impeccable `nested-cards` |
+| Unicode arrows (↓, ←) as icons | Drawn glyphs from the sprite | impeccable craft floor |
+| Browser defaults (scrollbars, caret, checkboxes) | Themed: thin control-grey scrollbars, ink-blue caret and accent | impeccable craft floor |
+| Top bar h1 at 16px, the same step as panel titles | 20px, so the screen's name is the clear first read | impeccable `flat-type-hierarchy`, taste §4.3 |
+
+**Added, because the screens were missing them** (impeccable `harden` and `onboard`):
+- **Page rulers**, 0–100 across and down, with the selected icon (or the one being placed) marked in ink blue. It shows the coordinate rule itself: the readout's "34.52% across · 72.39% down" is now visible on the page edge. Edit mode only.
+- **Agent, before the first instruction:** the room labels it can read on this page, taken from the PDF's text. Click one to add it to the instruction. This shows the user what the agent sees (ADR 0002).
+- **Agent working:** its steps as it goes ("Read 10 room labels on page 1 · Found KITCHEN and MAIN ENTRANCE · Choosing where each fire extinguisher goes…") and a Stop button.
+- **Agent failed** ("didn't answer within 30 seconds… your plan hasn't changed", Try again) and **scanned page** (no text layer, so it reads the drawing only and may miss small rooms).
+- **Keyboard shortcuts sheet** (`?`, or the link under the icon types).
+- **Rename in place** on the h1 (editor) and in the register row (dashboard).
+- **Create flow:** upload progress at its true ratio ("0.7 of 1.2MB", Cancel upload), "This isn't a PDF" error, and the drop-over state for the whole panel.
+
+**Gate after the pass:** taste lint 0 FAIL (the same 7 shadow WARNs, all on floating things); taste inspect 0 FAIL, 0 WARN on the dashboard, and one WARN on the editor and viewer (the grey well around the fitted page, defended as before). On the first-run dashboard, one WARN for the grey frame below a short panel: an empty register is short, and that space is the screen's one rest. impeccable detect: nested cards 0, and no other findings. No console errors and no horizontal overflow at 1440, 768 or 390.
+
+The template has **not** been re-scored independently since this pass. That is Gate 0 in `docs/WORKFLOW.md`.
