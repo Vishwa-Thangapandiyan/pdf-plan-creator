@@ -1,0 +1,24 @@
+# Local services for development.
+#   Start: podman compose up -d      Stop: podman compose down
+# Data lives in the named volume "plancreator-pgdata", so stopping the container keeps your plans.
+services:
+  db:
+    image: docker.io/library/postgres:18-alpine
+    container_name: plancreator-db
+    environment:
+      POSTGRES_USER: plancreator
+      POSTGRES_PASSWORD: plancreator_dev
+      POSTGRES_DB: plancreator
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - plancreator-pgdata:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro,Z
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "plancreator", "-d", "plancreator"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  plancreator-pgdata:

@@ -17,6 +17,27 @@ This is the brief for the frontend-design and impeccable setup in Step 0. Once t
 ### Required by the spec (must ship)
 Upload a PDF (PDF only, ≤5MB), view it with page navigation, use six icons, drag to place, move and delete icons, save with a name, update without duplicates, list saved plans, reopen a plan with icons in the same spots.
 
+### 2.1 Editor layout (agreed 2026-11-29)
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ ← Plans   Plan name ●   ↶ ↷          − 100% + Fit           [ Save ] │  top bar (● = unsaved)
+├────────────┬────────────────────────────────────────┬────────────────┤
+│ ICON TYPES │                                        │ Agent | Legend │  right panel, collapsible
+│ (six)      │            the floor plan              │                │
+│────────────│            (the main thing)            │ chat, or       │
+│ PAGES      │                                        │ per-page icon  │
+│ thumbnails │                                        │ counts         │
+│ + counts   │                                        │                │
+├────────────┴────────────────────────────────────────┴────────────────┤
+│ Page 1 of 2                                   Selected: x 35.20  y 45.10 │  status bar (monospace, tabular)
+└──────────────────────────────────────────────────────────────────────┘
+```
+- The plan gets most of the screen. Collapsing the right panel gives it more room.
+- **Create flow:** Create New Plan → pick a PDF → a name box pre-filled from the file name → the editor opens. Errors appear in the same box ("This file is 7.2MB — the limit is 5MB").
+- **Viewer:** the same screen in read-only mode (no icon palette or Save), with **Edit Plan** and **Back to Dashboard**.
+- **Screen sizes:** designed for tablet and desktop (768px and up). Below 768px, the dashboard and viewer work, and the editor shows the plan read-only with one line: "Editing needs a larger screen." Phone editing is v2.
+- **Dates** are written the Indian English way: "29 Nov 2026".
+
 ### Expected in any canvas editor (people notice when these are missing)
 - **Undo / redo** (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z). Keep the history in the data model, not the canvas.
 - **Keyboard:** Delete/Backspace removes the selected icon, Esc deselects, arrow keys nudge (Shift+arrow nudges further).
@@ -27,12 +48,14 @@ Upload a PDF (PDF only, ≤5MB), view it with page navigation, use six icons, dr
 - **Empty, loading and error states** designed for every screen, not left blank.
 
 ### Specific to floor plans (makes it feel made for the job)
-- **Safety icons use safety-sign colours (ISO 7010 / ISO 3864):** fire-fighting equipment is a red square with a white symbol, and first aid is a green square with a white symbol. People already recognise these colours. Everyday icons (sofa, TV, stove, parking) use a calm neutral ink style so the safety icons stand out.
+- **Safety icons follow the official Indian standard:** India adopted ISO 7010 unchanged as **IS 16451:2023** (safety colours per IS 9457). Fire-fighting equipment is a red square with a white symbol, and first aid is a green square with a white cross. We draw our own SVGs in that convention; we don't copy the standard's artwork. People already recognise these signs. Everyday icons (sofa, TV, stove, parking) use a calm neutral ink style so the safety icons stand out. See ADR 0004.
+- **Our sample floor plans follow IS 962:1989** (Indian code for architectural drawings): metric, a stated scale such as 1:100, a north point, and room labels in capitals using Indian room names (LIVING, KITCHEN, BEDROOM, TOILET, POOJA, BALCONY, UTILITY, CAR PARKING).
 - **Legend panel:** a live count per icon type for each page ("Page 1: 2 fire extinguishers, 1 first aid").
 - **Page thumbnails** with a small icon count on each one.
 - **Gentle coverage hint:** if a page has a kitchen stove but no fire extinguisher, show a quiet, dismissible note. It's useful and never nags.
 - **Plan cards on the dashboard:** a thumbnail of page 1, name, date and icon count.
-- **AI suggestions (Step 5):** icons the agent places show as "suggested" (dashed outline) until accepted. There's Accept all / Reject all, and the whole AI batch undoes in one step rather than one icon at a time.
+- **Suggested icons (Step 5):** icons the agent proposes show as suggested (dashed outline) until accepted. In the Agent tab, each agent reply lists its suggestions with **Accept all / Reject all**; on the plan, clicking a suggested icon accepts or removes just that one. A whole agent reply undoes in one step. Only accepted icons are saved: if suggestions are still pending, the save dialog says "2 suggestions not accepted will be discarded" and offers **Accept all and save**. The chat isn't saved with the plan.
+- **The agent asks instead of guessing:** when a room can't be found, the reply is a question in the chat ("I can't find a kitchen on this page — where is it?"), never a random placement.
 
 ### Not allowed (out of scope)
 Icon rotation or resizing, drawing tools, PDF export, logins.
@@ -86,7 +109,7 @@ The aim is that people come back because the tool is good, not because it tricks
 - Parallax or scroll-jacking in a work tool.
 
 ## 6. Review checklist (every UI task)
-- [ ] Screenshots at 375 / 768 / 1440px look intentional, with nothing cramped or overflowing
+- [ ] Screenshots at 375 / 768 / 1440px look intentional, with nothing cramped or overflowing (at 375 the editor shows its read-only note)
 - [ ] No console errors
 - [ ] Keyboard-only run-through works (Tab, Enter, Esc, Delete, arrows)
 - [ ] Reduced-motion mode checked
@@ -100,3 +123,6 @@ The aim is that people come back because the tool is good, not because it tricks
 - Spacing scale:
 - Radius:
 - Motion tokens (durations, easings):
+
+## 8. Direction options (Step 0)
+Three layout and visual options are shown side by side on one artboard page so Vishwa can compare them before picking one. Link: _added when the artboard is published_. Once one is picked, record it in §7 and note what was taken from the other options.
