@@ -169,11 +169,10 @@ describe('PlansView: the ⋯ menu and rename', () => {
     expect(wrapper.find('[role="menu"]').exists()).toBe(false)
   })
 
-  it('renames in place: Enter saves the name with the plan’s icons unchanged', async () => {
+  it('renames in place: Enter saves just the name', async () => {
     const icons = [{ id: 1, page_number: 1, icon_type: 'sofa', position_x: 1, position_y: 2 }]
     const { wrapper, fetchMock } = await dashboard(
       { status: 200, body: PLANS },
-      { status: 200, body: { ...PLANS[0], icons } },
       { status: 200, body: { ...PLANS[0], name: 'Ground floor, final', icons } },
     )
     await more(wrapper).trigger('click')
@@ -184,10 +183,8 @@ describe('PlansView: the ⋯ menu and rename', () => {
     await field.setValue('Ground floor, final')
     await field.trigger('keydown', { key: 'Enter' })
     await flushPromises()
-    expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({
-      name: 'Ground floor, final',
-      icons: [{ page_number: 1, icon_type: 'sofa', position_x: 1, position_y: 2 }],
-    })
+    expect(fetchMock.mock.calls[1][1].method).toBe('PATCH')
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ name: 'Ground floor, final' })
     expect(rows(wrapper)[0].get('.name').text()).toContain('Ground floor, final')
     expect(wrapper.find('#rn').exists()).toBe(false)
   })
@@ -209,7 +206,6 @@ describe('PlansView: the ⋯ menu and rename', () => {
   it('shows the API’s sentence when a rename is refused, and keeps the field', async () => {
     const { wrapper } = await dashboard(
       { status: 200, body: PLANS },
-      { status: 200, body: { ...PLANS[0], icons: [] } },
       { status: 400, body: { error: 'Give the plan a name.' } },
     )
     await more(wrapper).trigger('click')

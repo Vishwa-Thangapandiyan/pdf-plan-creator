@@ -324,6 +324,28 @@ describe('the plans routes', () => {
     })
   })
 
+  describe('PATCH /api/plans/:id (rename)', () => {
+    const rename = (id, body) => request(app).patch(`/api/plans/${id}`).send(body)
+
+    it('renames the plan and leaves its icons as they are', async () => {
+      const plan = await createPlan()
+      await save(plan.id, { name: 'Old', icons: [sofa, stove] })
+      const res = await rename(plan.id, { name: '  New name ' })
+      expect(res.status).toBe(200)
+      expect(res.body.name).toBe('New name')
+      expect(res.body.icons).toHaveLength(2)
+    })
+
+    it('refuses a blank name, and a plan that isn’t there', async () => {
+      const plan = await createPlan()
+      expect((await rename(plan.id, { name: '  ' })).body).toEqual({
+        error: 'Give the plan a name.',
+      })
+      const res = await rename(424242, { name: 'x' })
+      expect(res.status).toBe(404)
+    })
+  })
+
   describe('DELETE /api/plans/:id', () => {
     it('removes the plan, its icons and its PDF', async () => {
       const keep = await createPlan('Keep')

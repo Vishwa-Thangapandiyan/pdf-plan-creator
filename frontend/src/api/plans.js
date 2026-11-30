@@ -36,13 +36,17 @@ export function savePlan(id, { name, icons }, fetchImpl = fetch) {
   )
 }
 
-/**
- * Renames a plan from the dashboard. The API saves a name together with the icons, so this reads
- * the plan's icons first and sends them back unchanged.
- */
-export async function renamePlan(id, name, fetchImpl = fetch) {
-  const plan = await fetchPlan(id, fetchImpl)
-  return savePlan(id, { name, icons: plan.icons }, fetchImpl)
+/** Renames a plan and leaves its icons as they are (PATCH, so it can't undo another save). */
+export function renamePlan(id, name, fetchImpl = fetch) {
+  return request(
+    planUrl(id),
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    },
+    fetchImpl,
+  )
 }
 
 /** Deletes a plan, its icons and its PDF. */

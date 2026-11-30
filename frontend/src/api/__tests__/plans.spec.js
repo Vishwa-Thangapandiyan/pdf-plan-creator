@@ -75,17 +75,15 @@ describe('the other plan calls', () => {
     })
   })
 
-  it('renames by sending the plan’s own icons back unchanged', async () => {
-    const icons = [{ id: 3, page_number: 2, icon_type: 'sofa', position_x: 1, position_y: 2 }]
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ icons }) })
-      .mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ id: 7 }) })
+  it('renames with PATCH, sending only the name', async () => {
+    const fetchMock = reply(200, { id: 7, name: 'New name' })
     await renamePlan(7, 'New name', fetchMock)
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
-      name: 'New name',
-      icons: [{ page_number: 2, icon_type: 'sofa', position_x: 1, position_y: 2 }],
-    })
+    const [url, options] = fetchMock.mock.calls[0]
+    expect([url, options.method, JSON.parse(options.body)]).toEqual([
+      '/api/plans/7',
+      'PATCH',
+      { name: 'New name' },
+    ])
   })
 
   it('deletes, with nothing to read back', async () => {
