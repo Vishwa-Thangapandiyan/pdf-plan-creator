@@ -46,7 +46,7 @@ Middleware is a function `(req, res, next)` that Express runs on every request, 
 ## Errors: throw, and one place answers
 A route that finds a problem throws: `throw new HttpError(400, 'Give the plan a name.')`. In Express 5 an error thrown in an `async` route goes straight to the **error handler**. That's the middleware with four arguments, `errorHandler(err, req, res, next)` in `backend/src/middleware/errors.js`. It answers `HttpError`s with their own status and sentence. It answers anything unexpected (a bug, the database gone) with a calm 500 and logs the details for you in the terminal. So no route needs its own `try/catch` just to send an error, and every error reaches the browser as the same shape: `{"error": "..."}`.
 
-## Three files, three jobs
+## Four files, four jobs
 The plans API is split so each file has one job, and you can read or test each on its own:
 
 | File | Job | Knows about |

@@ -35,6 +35,7 @@ describe('POST /api/plans', () => {
     expect(res.status).toBe(201)
     expect(res.body).toMatchObject({
       name: 'Sai Residency', // trimmed
+      page_count: 1,
       pdf_url: `/api/plans/${res.body.id}/pdf`,
       icons: [],
     })
@@ -49,6 +50,12 @@ describe('POST /api/plans', () => {
     expect(files).toEqual([rows[0].pdf_file_path])
     expect(files[0]).toMatch(/^[0-9a-f-]{36}\.pdf$/) // a random name, not the browser's
     expect(await readFile(path.join(uploadDir, files[0]))).toEqual(pdf)
+  })
+
+  it('counts the pages of the PDF', async () => {
+    const res = await upload().field('name', 'Three floors').attach('pdf', pdfBytes('', 3), 'p.pdf')
+    expect(res.status).toBe(201)
+    expect(res.body.page_count).toBe(3)
   })
 
   it('reads the name even when the form sends it after the file', async () => {
@@ -94,6 +101,30 @@ describe('POST /api/plans', () => {
         400,
         'This isn’t a PDF. Choose a floor plan saved as a PDF.',
       ))
+
+    it('a file that starts like a PDF but can’t be opened', () =>
+      expectRefused(
+        upload().field('name', 'x').attach('pdf', Buffer.from('%PDF-1.7\nhello'), 'plan.pdf'),
+        400,
+        'This PDF can’t be opened: it may be damaged or protected by a password. Open it, save a fresh copy without a password, and upload that.',
+      ))
+
+    it('a form field far too long for a name', () =>
+      expectRefused(
+        upload().field('name', 'a'.repeat(20_000)).attach('pdf', pdfBytes(), 'plan.pdf'),
+        400,
+        'A form field is too long. Send the plan\'s "name" (up to 120 characters) and the "pdf".',
+      ))
+
+    it('a form with too many fields', () => {
+      let req = upload()
+      for (let i = 0; i < 11; i++) req = req.field(`f${i}`, 'x')
+      return expectRefused(
+        req.attach('pdf', pdfBytes(), 'plan.pdf'),
+        400,
+        'The form has too many fields. Send just "name" and "pdf".',
+      )
+    })
 
     it('an empty file', () =>
       expectRefused(

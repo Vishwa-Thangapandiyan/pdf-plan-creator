@@ -30,7 +30,7 @@ curl -F name="Sai Residency" -F pdf=@sai-residency.pdf localhost:3000/api/plans
 `router.post('/plans', receivePdf, ...)` in `backend/src/routes/plans.js`:
 
 1. **multer reads the form.** `receivePdf` runs multer, which splits the parts: the file goes to `req.file` (`originalname`, `size`, and the bytes in `buffer`), text fields go to `req.body`. It keeps the file **in memory**, so nothing touches the disk until the file has passed its checks. It stops reading at the size limit, so a 2GB file can't fill the server's memory.
-2. **Check the file** (`checkPdf()` in `backend/src/pdf-files.js`): there is one, it isn't empty, and it really is a PDF.
+2. **Check the file** (`checkPdf()` in `backend/src/pdf-files.js`): there is one, it isn't empty, it really is a PDF, and PDF.js can open it. Opening it also counts its pages, which are stored as `page_count`.
 3. **Check the name** (`checkName()`): trimmed, 1 to 120 characters.
 4. **Save the file** (`pdfs.save()`) under a random name like `3f2a…e9.pdf` in `backend/uploads/`, exactly as sent.
 5. **Add the plan to the database**, storing only that file name. If the database fails, the file is removed again, so no orphan file is left behind.
@@ -54,6 +54,8 @@ sequenceDiagram
 
 ## How we know it's a PDF
 The browser sends a file name (`sai.pdf`) and a type (`application/pdf`), but both come from the person's computer and can say anything: rename `photo.jpg` to `photo.pdf` and the browser happily calls it a PDF. The file's own first bytes can't lie that way. Every PDF begins with `%PDF-` (then the version, like `1.7`). A recognisable start like this is called a **signature** or **magic number**. PNGs start with `\x89PNG`, ZIP files with `PK`. We look for `%PDF-` in the first 1KB because PDF readers accept a few stray bytes before it.
+
+A file can start with `%PDF-` and still be broken (cut off halfway) or locked with a password. So the server then opens it with **PDF.js**, the same library the browser will use to draw it (`countPages()`). If PDF.js can't open it, the answer is "This PDF can’t be opened: it may be damaged or protected by a password…", now, rather than a blank page in the editor later.
 
 ## Storing files vs storing paths
 The PDF goes on disk, and the database stores only its file name (`pdf_file_path`). Databases are built for small facts you search and join; a folder is simpler and faster for large files that are only ever read whole. The file gets a **random name** (`randomUUID()`), never the name the browser sent. Two people uploading `plan.pdf` can't overwrite each other, and a name like `../../server.js` can never steer where the file is written. The API never sends that file name out either. The browser gets `pdf_url` (`/api/plans/7/pdf`), an address the API answers itself.

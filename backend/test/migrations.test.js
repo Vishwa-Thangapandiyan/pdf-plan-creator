@@ -28,7 +28,7 @@ describe('migrations: plans and plan_icons', () => {
 
   it('records the migration, and running it again applies nothing', async () => {
     const { rows } = await db.query('SELECT name FROM schema_migrations')
-    expect(rows.map((r) => r.name)).toEqual(['001_plans_and_icons.sql'])
+    expect(rows.map((r) => r.name)).toEqual(['001_plans_and_icons.sql', '002_plan_page_count.sql'])
     expect(await migrate(db, { log: () => {} })).toEqual([])
   })
 

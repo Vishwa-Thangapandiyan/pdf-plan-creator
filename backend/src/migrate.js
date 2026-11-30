@@ -29,7 +29,7 @@ export async function migrate(pool, { log = console.log } = {}) {
         await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [file])
         await client.query('COMMIT')
       } catch (err) {
-        await client.query('ROLLBACK')
+        await client.query('ROLLBACK').catch(() => {}) // keep the original error if this fails too
         throw new Error(`Migration ${file} failed, so nothing in it was applied: ${err.message}`, {
           cause: err,
         })

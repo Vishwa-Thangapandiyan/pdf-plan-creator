@@ -51,6 +51,7 @@ backend/            Express API (src/app.js builds the app, src/server.js starts
 frontend/           Vue 3 + Vite app (src/views/ are the screens, src/styles/ is the design template)
 e2e/                Playwright end-to-end tests, run from the root
 backend/migrations/ numbered SQL files that create and change the tables (npm run migrate)
+samples/            the sample plan PDF (and the script that builds it)
 db/init/            SQL that runs the first time the database volume is created
 compose.yaml        the Postgres container
 docs/               the spec, design, workflow, decisions (adr/) and how-it-works guides (learn/)

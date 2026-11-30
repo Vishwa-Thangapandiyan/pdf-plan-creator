@@ -66,9 +66,7 @@ Icon types: `kitchen_stove`, `parking`, `sofa`, `tv`, `fire_extinguisher`, `firs
 
 **Data.** The tables are defined in `backend/migrations/` (the source of truth; `docs/learn/03-database-postgres.md` explains them). Add a new numbered file for every change; a file that has run is never edited. Only accepted icons are stored; suggested icons live in the browser. `PUT /api/plans/:id` replaces a plan's icons in one transaction, so saving never duplicates.
 
-**API.** `POST /api/plans` (multipart: PDF + name; PDF only, max 20MB (`MAX_UPLOAD_MB`; the spec says 5MB, raised by Vishwa), checked by the `%PDF-` signature and size) · `GET /api/plans` · `GET /api/plans/:id` · `PUT /api/plans/:id` · `DELETE /api/plans/:id` (removes the file too) · Step 5: `POST /api/plans/:id/agent`. Errors are specific and human: "This file is 23.8MB — the limit is 20MB", "This isn't a PDF".
-
-Once the routes exist, they are the source of truth: replace the API paragraph with a pointer to them and to `docs/learn/API.md`.
+**API.** The routes are in `backend/src/routes/plans.js` (the source of truth), and `docs/learn/API.md` lists every route, field and error message; keep it in step with the code. Uploads are PDF only, checked by content and opened with PDF.js, up to `MAX_UPLOAD_MB` (20MB; the spec says 5MB, raised by Vishwa). Errors are specific and human, a sentence that says what to do. Step 5 adds `POST /api/plans/:id/agent`.
 
 ## Environment
 

@@ -8,6 +8,7 @@ A plan, as every route returns it:
 {
   "id": 7,
   "name": "Sai Residency",
+  "page_count": 2,
   "pdf_url": "/api/plans/7/pdf",
   "created_at": "2026-11-30T09:10:00.000Z",
   "updated_at": "2026-11-30T09:12:00.000Z",
@@ -15,7 +16,7 @@ A plan, as every route returns it:
 }
 ```
 
-Field names match the database columns (`backend/migrations/`). Times are ISO 8601 in UTC. Where the PDF is kept on the server is never sent; `pdf_url` is the address to load it from.
+Field names match the database columns (`backend/migrations/`). `page_count` is counted when the PDF is uploaded; it is `null` only for plans made before pages were counted. Times are ISO 8601 in UTC. Where the PDF is kept on the server is never sent; `pdf_url` is the address to load it from.
 
 ## GET /api/health
 Is the API up, and can it reach the database?
@@ -30,30 +31,33 @@ Create a plan from a PDF. The body is `multipart/form-data` (a form with a file)
 
 | Field | Required | Rule |
 |---|---|---|
-| `pdf` | yes | One file. It must be a PDF (checked by its content: `%PDF-` in the first 1KB, whatever its name says), not empty, and at most `MAX_UPLOAD_MB` (20MB by default; the spec says 5MB). Stored byte for byte, never changed. |
+| `pdf` | yes | One file. It must be a PDF (checked by its content: `%PDF-` in the first 1KB, whatever its name says) that PDF.js can open, not empty, and at most `MAX_UPLOAD_MB` (20MB by default; the spec says 5MB). Stored byte for byte, never changed. |
 | `name` | yes | Trimmed; 1 to 120 characters. Names don't have to be unique. |
 
 ```bash
 curl -F name="Sai Residency" -F pdf=@sai-residency.pdf localhost:3000/api/plans
 ```
 
-**201 Created**, with the new plan (no icons yet) and `Location: /api/plans/<id>`.
+**201 Created**, with the new plan (its `page_count`, no icons yet) and `Location: /api/plans/<id>`.
 
 | Status | `error` |
 |---|---|
 | 400 | `Choose a PDF to upload.` (no file, or the body isn't a form) |
 | 400 | `This isn’t a PDF, even though its name ends in .pdf. Open it in the program that made it and export or print it as a PDF.` |
 | 400 | `This isn’t a PDF. Choose a floor plan saved as a PDF.` (and its name doesn't end in .pdf) |
+| 400 | `This PDF can’t be opened: it may be damaged or protected by a password. Open it, save a fresh copy without a password, and upload that.` |
 | 400 | `This file is empty. Choose the PDF again.` |
 | 400 | `Give the plan a name.` (missing or blank) |
 | 400 | `Keep the name to 120 characters or fewer (this one has 134).` |
 | 400 | `Send one PDF, in the form field "pdf".` (two files, or the file in another field) |
+| 400 | `A form field is too long. Send the plan's "name" (up to 120 characters) and the "pdf".` |
+| 400 | `The form has too many fields. Send just "name" and "pdf".` |
 | 400 | `The upload was cut off or couldn’t be read. Try again.` |
 | 413 | `This file is 23.8MB — the limit is 20MB. Saving the PDF again at a lower image quality usually brings it under.` |
 | 500 | `Something went wrong on the server. Your work in the browser is unchanged; try again.` (the saved file is removed again) |
 
 ## POST /api/plans/sample
-Create a plan from the sample PDF (`samples/2bhk-sample.pdf`: a 2BHK house drawn to IS 962, ground and first floor, with room labels as real text). No body. Each call makes a new plan named `2BHK Residence (sample)` with its own copy of the file.
+Create a plan from the sample PDF (`samples/2bhk-sample.pdf`: a 2BHK house drawn to IS 962, ground and first floor, with room labels as real text). No body. Each call makes a new plan named `2BHK Residence (sample)` (`page_count` 2) with its own copy of the file.
 
 **201 Created**, as for an upload.
 
@@ -63,7 +67,7 @@ Every plan, the most recently saved first (the dashboard). Each entry is a plan 
 ```json
 [
   {
-    "id": 7, "name": "Sai Residency", "pdf_url": "/api/plans/7/pdf",
+    "id": 7, "name": "Sai Residency", "page_count": 2, "pdf_url": "/api/plans/7/pdf",
     "created_at": "...", "updated_at": "...",
     "icon_count": 4,
     "icon_counts": { "kitchen_stove": 1, "parking": 0, "sofa": 1, "tv": 0, "fire_extinguisher": 2, "first_aid": 0 }
@@ -78,7 +82,7 @@ One plan with all its icons, sorted by page (opening it in the editor):
 
 ```json
 {
-  "id": 7, "name": "Sai Residency", "pdf_url": "/api/plans/7/pdf",
+  "id": 7, "name": "Sai Residency", "page_count": 2, "pdf_url": "/api/plans/7/pdf",
   "created_at": "...", "updated_at": "...",
   "icons": [
     { "id": 31, "page_number": 1, "icon_type": "sofa", "position_x": 35.1234, "position_y": 45 }
@@ -118,7 +122,7 @@ Save a plan: its name and **all** its icons. The icons sent replace the ones sto
 | `name` | Trimmed; 1 to 120 characters |
 | `icons` | A list (it may be empty), at most 2,000 icons |
 | `icon_type` | One of `kitchen_stove`, `parking`, `sofa`, `tv`, `fire_extinguisher`, `first_aid` |
-| `page_number` | A whole number, 1 or more |
+| `page_number` | A whole number from 1 to the plan's `page_count` |
 | `position_x`, `position_y` | Numbers from 0 to 100 (stored to 4 decimal places) |
 
 **200**, with the saved plan as GET returns it (new icon ids, new `updated_at`).
@@ -131,8 +135,13 @@ Save a plan: its name and **all** its icons. The icons sent replace the ones sto
 | 400 | `A plan can hold up to 2,000 icons (this one has 2,001).` |
 | 400 | `Icon 2 isn't an icon.` |
 | 400 | `Icon 1 has an unknown icon type ("lamp"). Use one of: kitchen_stove, parking, sofa, tv, fire_extinguisher, first_aid.` |
+| 400 | `Icon 1 needs an icon_type: one of kitchen_stove, parking, sofa, tv, fire_extinguisher, first_aid.` |
+| 400 | `Icon 1 needs a page_number, counting pages from 1.` |
 | 400 | `Icon 2 needs a page_number that is a whole number from 1 (it is 0).` |
-| 400 | `Icon 1 is off the page: position_x must be a number from 0 to 100 (it is 140).` |
+| 400 | `Icon 2 is on page 3, but this plan has 2 pages.` |
+| 400 | `Icon 1 needs a position_y: a number from 0 to 100.` |
+| 400 | `Icon 1 needs a position_x that is a number from 0 to 100 (it is "40").` |
+| 400 | `Icon 1 is off the page: position_x must be from 0 to 100 (it is 140).` |
 | 404 | `There's no plan 7. It may have been deleted.` |
 
 ## DELETE /api/plans/:id
@@ -147,5 +156,7 @@ Delete the plan, its icons and its PDF file. **204 No Content**, with no body.
 |---|---|
 | 404 | `There's nothing at GET /api/nope.` |
 | 400 | `The request body isn't valid JSON.` |
+| 415 | `The request body's text encoding isn't supported. Send UTF-8.` |
+| 4xx | `The server couldn't read this request.` (any other unreadable request) |
 | 413 | `The request body is larger than the 1MB limit.` (JSON bodies; a save of 2,000 icons is about 200KB) |
 | 500 | `Something went wrong on the server. Your work in the browser is unchanged; try again.` |

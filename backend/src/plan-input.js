@@ -21,8 +21,9 @@ export function checkName(raw) {
 }
 
 // The body of PUT /api/plans/:id: { name, icons: [{ page_number, icon_type, position_x, position_y }] }.
+// `pageCount` is how many pages the plan's PDF has (null for plans made before it was counted).
 // Returns the cleaned-up version, or throws an HttpError naming the first problem.
-export function checkSave(body) {
+export function checkSave(body, { pageCount = null } = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw new HttpError(400, 'Send the plan as JSON: {"name": "...", "icons": [...]}.')
   }
@@ -31,42 +32,54 @@ export function checkSave(body) {
     throw new HttpError(400, 'Send the icons as a list, even if it is empty: "icons": [].')
   }
   if (body.icons.length > ICONS_MAX) {
+    const count = (n) => n.toLocaleString('en-IN')
     throw new HttpError(
       400,
-      `A plan can hold up to ${ICONS_MAX.toLocaleString('en-IN')} icons (this one has ${body.icons.length.toLocaleString('en-IN')}).`,
+      `A plan can hold up to ${count(ICONS_MAX)} icons (this one has ${count(body.icons.length)}).`,
     )
   }
-  return { name, icons: body.icons.map(checkIcon) }
+  return { name, icons: body.icons.map((icon, index) => checkIcon(icon, index, pageCount)) }
 }
 
+const INT_MAX = 2147483647 // the largest integer Postgres stores
+const TYPES_LIST = ICON_TYPES.join(', ')
+
 // People count from 1, so the messages say "Icon 1" for the first icon in the list.
-function checkIcon(icon, index) {
+function checkIcon(icon, index, pageCount) {
   const which = `Icon ${index + 1}`
-  if (!icon || typeof icon !== 'object') throw new HttpError(400, `${which} isn't an icon.`)
+  const fail = (message) => {
+    throw new HttpError(400, `${which} ${message}`)
+  }
+  if (!icon || typeof icon !== 'object' || Array.isArray(icon)) fail("isn't an icon.")
 
   const { page_number, icon_type, position_x, position_y } = icon
+  if (icon_type === undefined) fail(`needs an icon_type: one of ${TYPES_LIST}.`)
   if (!ICON_TYPES.includes(icon_type)) {
-    throw new HttpError(
-      400,
-      `${which} has an unknown icon type (${JSON.stringify(icon_type)}). Use one of: ${ICON_TYPES.join(', ')}.`,
+    fail(`has an unknown icon type (${JSON.stringify(icon_type)}). Use one of: ${TYPES_LIST}.`)
+  }
+
+  if (page_number === undefined) fail('needs a page_number, counting pages from 1.')
+  if (!Number.isInteger(page_number) || page_number < 1 || page_number > INT_MAX) {
+    fail(
+      `needs a page_number that is a whole number from 1 (it is ${JSON.stringify(page_number)}).`,
     )
   }
-  if (!Number.isInteger(page_number) || page_number < 1) {
-    throw new HttpError(
-      400,
-      `${which} needs a page_number that is a whole number from 1 (it is ${JSON.stringify(page_number)}).`,
+  if (pageCount !== null && page_number > pageCount) {
+    fail(
+      `is on page ${page_number}, but this plan has ${pageCount} ${pageCount === 1 ? 'page' : 'pages'}.`,
     )
   }
+
   for (const [field, value] of [
     ['position_x', position_x],
     ['position_y', position_y],
   ]) {
-    if (typeof value !== 'number' || !(value >= 0 && value <= 100)) {
-      throw new HttpError(
-        400,
-        `${which} is off the page: ${field} must be a number from 0 to 100 (it is ${JSON.stringify(value)}).`,
-      )
+    if (value === undefined) fail(`needs a ${field}: a number from 0 to 100.`)
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      fail(`needs a ${field} that is a number from 0 to 100 (it is ${JSON.stringify(value)}).`)
     }
+    if (value < 0 || value > 100)
+      fail(`is off the page: ${field} must be from 0 to 100 (it is ${value}).`)
   }
   return { page_number, icon_type, position_x, position_y }
 }
@@ -76,5 +89,5 @@ function checkIcon(icon, index) {
 export function planIdFrom(raw) {
   if (!/^[1-9]\d{0,9}$/.test(raw)) return null
   const id = Number(raw)
-  return id <= 2147483647 ? id : null // the largest integer Postgres stores
+  return id <= INT_MAX ? id : null
 }

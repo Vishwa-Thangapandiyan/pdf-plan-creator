@@ -5,9 +5,9 @@ You upload "Sai Residency" and put a sofa on page 1, a little left of centre. Po
 
 ```
 plans
- id | name          | pdf_file_path           | created_at       | updated_at
-----+---------------+-------------------------+------------------+-----------------
-  7 | Sai Residency | uploads/7-sai.pdf       | 2026-11-30 09:10 | 2026-11-30 09:12
+ id | name          | pdf_file_path                             | page_count | created_at       | updated_at
+----+---------------+-------------------------------------------+------------+------------------+-----------------
+  7 | Sai Residency | 3f2a8c1e-5b7d-4e0f-9a61-0c2d4e8b1f37.pdf  |          2 | 2026-11-30 09:10 | 2026-11-30 09:12
 
 plan_icons
  id | plan_id | page_number | icon_type | position_x | position_y | created_at | updated_at
@@ -15,7 +15,7 @@ plan_icons
  31 |       7 |           1 | sofa      |    35.1234 |    45.0000 | ...        | ...
 ```
 
-The PDF itself is a file on disk (Step 2's upload task). The table stores only **where** the file is. A database is good at small facts you look things up by; files are better for large blobs.
+The PDF itself is a file in `backend/uploads/`, saved under a random name (`docs/learn/04-file-uploads.md`). The table stores only that name. A database is good at small facts you look things up by; files are better for large blobs.
 
 ## Tables, rows, keys
 - A **table** is a list of rows that all have the same columns, like a spreadsheet tab with fixed headings and a type for each column.
@@ -31,6 +31,7 @@ erDiagram
         integer id PK
         text name "1 to 120 characters, not unique"
         text pdf_file_path
+        integer page_count "1 or more (002)"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -53,13 +54,13 @@ Each `CHECK` in `backend/migrations/001_plans_and_icons.sql` is a rule Postgres 
 - `page_number >= 1`: pages count from 1.
 - `char_length(btrim(name)) BETWEEN 1 AND 120`: no blank names ("   " counts as blank).
 
-The API will check the same things first, to give a friendly message. The database checks are the last line of defence: if a bug in the API slips past, the bad row is refused, not saved. `backend/test/migrations.test.js` tries each bad value and expects the refusal.
+The API checks the same things first (`backend/src/plan-input.js`), to give a friendly message such as "Icon 2 is off the page…". The database checks are the last line of defence: if a bug in the API slips past, the bad row is refused, not saved. `backend/test/migrations.test.js` tries each bad value and expects the refusal.
 
 ## Why NUMERIC(7,4) for positions
 A position is a percentage of the page (the coordinate rule in `AGENTS.md`), like 35.1234. `NUMERIC(7,4)` means up to 7 digits, 4 of them after the point, stored exactly. A `real` (floating point) column could read back 35.1233999. One gotcha: node-postgres hands NUMERIC back as the string `"35.1234"`, because some NUMERIC values are too precise for a JavaScript number. Ours never are, so `backend/src/db.js` tells it to turn them into numbers (`pg.types.setTypeParser`).
 
 ## Migrations: the history of the tables
-A **migration** is a numbered SQL file that changes the tables one step: `001_plans_and_icons.sql` creates them, and a later `002_...` might add a column. `npm run migrate --prefix backend` runs `backend/scripts/migrate.js`, which calls `migrate()` in `backend/src/migrate.js`:
+A **migration** is a numbered SQL file that changes the tables one step. `001_plans_and_icons.sql` creates them. `002_plan_page_count.sql` adds one column, `ALTER TABLE plans ADD COLUMN page_count integer`, so the API can refuse an icon on page 5 of a 2-page plan. That's how a table changes after it already holds data: a new file, never an edit to 001. Plans created before 002 ran have `page_count` NULL ("not counted"), and the API accepts any page for them. `npm run migrate --prefix backend` runs `backend/scripts/migrate.js`, which calls `migrate()` in `backend/src/migrate.js`:
 
 1. Make sure the table `schema_migrations` exists. It lists the files that have already run.
 2. Read `backend/migrations/`, sorted by name.
@@ -81,7 +82,7 @@ sequenceDiagram
 ```
 
 ## Transactions: all or nothing
-`BEGIN` ... `COMMIT` groups statements so they all take effect together, or, after `ROLLBACK`, none of them do. If the second `CREATE TABLE` in a migration had a typo, the first table is undone too, and the file isn't marked as run. You fix the file and run it again from a clean state, instead of finding half a migration in the database. A transaction needs every statement on the same connection, so `migrate()` borrows one connection with `pool.connect()` and gives it back with `client.release()`. Saving a plan (`PUT`) will use the same idea later in Step 2: delete the old icons and insert the new ones in one transaction, so a failed save never leaves a plan with no icons.
+`BEGIN` ... `COMMIT` groups statements so they all take effect together, or, after `ROLLBACK`, none of them do. If the second `CREATE TABLE` in a migration had a typo, the first table is undone too, and the file isn't marked as run. You fix the file and run it again from a clean state, instead of finding half a migration in the database. A transaction needs every statement on the same connection, so `migrate()` borrows one connection with `pool.connect()` and gives it back with `client.release()`. Saving a plan uses the same idea: `plans.save()` in `backend/src/plan-store.js` runs `BEGIN`, `UPDATE plans` (name and `updated_at`), `DELETE FROM plan_icons` for that plan, one `INSERT` for all the new icons, then `COMMIT`. If the insert fails, `ROLLBACK` brings the old icons back, so a failed save never leaves a plan with no icons. The test "is all or nothing" in `backend/test/plans-routes.test.js` proves it.
 
 ## SQL, not an ORM
 An **ORM** (Prisma, Sequelize) lets you write `Plan.create({...})` in JavaScript and generates the SQL for you. We write the SQL ourselves (`db.query('INSERT INTO plans ... VALUES ($1, $2)', [name, path])`). There are only two tables, so it's a small amount of SQL, and you see exactly what runs. `$1, $2` are **parameters**: the values travel separately from the SQL text, so a plan named `'); DROP TABLE plans; --` is stored as a strange name instead of being run as code (this attack is called SQL injection).
@@ -100,13 +101,13 @@ The tests use `plancreator_test`, never `plancreator`. `freshTestDatabase()` in 
 
 ## Check yourself
 1. Plan 7 has 11 icons and you delete the plan. What happens to the icons, and which line of SQL makes it happen?
-2. You need a new column `page_count` on `plans`. Do you edit `001_plans_and_icons.sql`? Why or why not?
+2. You need a new column `thumbnail_path` on `plans`. Do you edit `001_plans_and_icons.sql`? Why or why not?
 3. The API has a bug and sends `position_x = 140`. What happens?
 
 <details><summary>Answers</summary>
 
 1. They're deleted with it, because of `REFERENCES plans (id) ON DELETE CASCADE` on `plan_icons.plan_id`.
-2. No. 001 has already run on your database (and anyone else's), so editing it changes nothing there and the copies drift apart. Write `002_plan_page_count.sql` with `ALTER TABLE plans ADD COLUMN page_count integer`, and `npm run migrate` applies only that.
+2. No. 001 has already run on your database (and anyone else's), so editing it changes nothing there and the copies drift apart. Write `003_plan_thumbnail.sql` with `ALTER TABLE plans ADD COLUMN thumbnail_path text`, and `npm run migrate` applies only that, the same way 002 added `page_count`.
 3. Postgres refuses the row with an error naming `plan_icons_position_x_check`, so nothing off the page is stored.
 </details>
 

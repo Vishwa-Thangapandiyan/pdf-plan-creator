@@ -6,6 +6,7 @@
 // Run from the project root:  node samples/make-sample-pdf.mjs
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 
 const drawings = new URL('../docs/design/prototypes/shared/plans/', import.meta.url)
@@ -31,7 +32,7 @@ const browser = await chromium.launch(
 const page = await browser.newPage()
 await page.setContent(html)
 await page.pdf({
-  path: new URL('2bhk-sample.pdf', import.meta.url).pathname,
+  path: fileURLToPath(new URL('2bhk-sample.pdf', import.meta.url)),
   width: '297mm',
   height: '210mm',
   printBackground: true,

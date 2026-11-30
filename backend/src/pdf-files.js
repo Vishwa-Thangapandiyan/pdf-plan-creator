@@ -1,17 +1,19 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { HttpError } from './http-error.js'
 
-// Everything about the uploaded PDF files: checking that a file really is a PDF, and keeping
-// the files in the uploads folder. The database stores only each file's name.
+// Everything about the uploaded PDF files: checking that a file really is a PDF we can open,
+// and keeping the files in the uploads folder. The database stores only each file's name.
 
 const MB = 1024 * 1024
 export const formatMb = (bytes) => `${(bytes / MB).toFixed(1)}MB`
 
-// Throws an HttpError with a message the person can act on if this isn't a PDF we can keep.
+// Checks that this is a PDF we can keep, and returns how many pages it has.
+// Throws an HttpError with a message the person can act on if not.
 // `file` is what multer gives us: { originalname, size, buffer }.
-export function checkPdf(file) {
+export async function checkPdf(file) {
   if (!file) throw new HttpError(400, 'Choose a PDF to upload.')
   if (file.size === 0) throw new HttpError(400, 'This file is empty. Choose the PDF again.')
   // The file's name and type can say anything; its first bytes can't. Every PDF starts with
@@ -25,10 +27,33 @@ export function checkPdf(file) {
         : 'This isn’t a PDF. Choose a floor plan saved as a PDF.',
     )
   }
+  // It starts like a PDF; now open it the way the browser will (with PDF.js) and count its pages.
+  const pageCount = await countPages(file.buffer)
+  if (pageCount === null) {
+    throw new HttpError(
+      400,
+      'This PDF can’t be opened: it may be damaged or protected by a password. Open it, save a fresh copy without a password, and upload that.',
+    )
+  }
+  return pageCount
+}
+
+// How many pages the PDF has, or null if PDF.js can't open it.
+export async function countPages(buffer) {
+  // PDF.js takes over the bytes it's given, so hand it a copy and keep the original intact.
+  const task = getDocument({ data: new Uint8Array(buffer), verbosity: 0 })
+  try {
+    const pdf = await task.promise
+    return pdf.numPages
+  } catch {
+    return null
+  } finally {
+    await task.destroy()
+  }
 }
 
 // The message for a file over the limit. Multer stops reading at the limit, so the file's
-// full size comes from the request's Content-Length (the file plus a few hundred bytes).
+// full size comes from the request's Content-Length (the file plus a few hundred bytes of form).
 export function tooBigMessage(contentLength, maxUploadMb) {
   const limit = `${maxUploadMb}MB`
   const advice = 'Saving the PDF again at a lower image quality usually brings it under.'

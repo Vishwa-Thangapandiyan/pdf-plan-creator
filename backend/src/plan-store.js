@@ -30,16 +30,17 @@ export function createPlanStore(db) {
       return { ...planJson(rows[0]), icons: await iconsOf(db, id) }
     },
 
-    // The plan's stored row (with pdf_file_path), for serving its PDF. Null if there's no such plan.
-    async row(id) {
+    // The plan's row as stored, including what the API keeps to itself (pdf_file_path) and
+    // what a save is checked against (page_count). Null if there's no such plan.
+    async stored(id) {
       const { rows } = await db.query('SELECT * FROM plans WHERE id = $1', [id])
       return rows[0] ?? null
     },
 
-    async create({ name, pdfFileName }) {
+    async create({ name, pdfFileName, pageCount }) {
       const { rows } = await db.query(
-        'INSERT INTO plans (name, pdf_file_path) VALUES ($1, $2) RETURNING *',
-        [name, pdfFileName],
+        'INSERT INTO plans (name, pdf_file_path, page_count) VALUES ($1, $2, $3) RETURNING *',
+        [name, pdfFileName, pageCount],
       )
       return { ...planJson(rows[0]), icons: [] }
     },
@@ -77,7 +78,8 @@ export function createPlanStore(db) {
         await client.query('COMMIT')
         return saved
       } catch (err) {
-        await client.query('ROLLBACK')
+        // If even ROLLBACK fails (the connection dropped), report the error that started it.
+        await client.query('ROLLBACK').catch(() => {})
         throw err
       } finally {
         client.release()
@@ -110,6 +112,7 @@ function planJson(row) {
   return {
     id: row.id,
     name: row.name,
+    page_count: row.page_count,
     pdf_url: `/api/plans/${row.id}/pdf`,
     created_at: row.created_at,
     updated_at: row.updated_at,

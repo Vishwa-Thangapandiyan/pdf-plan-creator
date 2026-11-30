@@ -4,11 +4,11 @@ Each acceptance criterion from the spec (`docs/REQUIREMENTS.md` §9 and §11), a
 
 | # | Criterion (spec wording) | API tests (Step 2) | Playwright test | Step |
 |---|---|---|---|---|
-| 1 | A user can upload a valid PDF successfully. | `backend/test/plans-create.test.js`: "creates a plan from a PDF and a name, and keeps the PDF byte for byte", and the 12 refusals | to come | 4 |
+| 1 | A user can upload a valid PDF successfully. | `backend/test/plans-create.test.js`: "creates a plan from a PDF and a name, and keeps the PDF byte for byte", "counts the pages of the PDF", and every refusal | to come | 4 |
 | 2 | The PDF renders correctly in the browser. | `plans-routes.test.js`: "sends the original PDF, byte for byte" | to come | 3 |
 | 3 | At least six predefined icons are available. | `plans-routes.test.js`: "an unknown icon type" refusal lists the six; `migrations.test.js`: "accepts all six icon types" | to come | 3 |
 | 4 | Users can place, move, and delete icons. | `plans-routes.test.js`: "replaces the icons: moved, removed and added icons all come back as saved" | to come | 3 |
-| 5 | Multiple icons can be placed on the same page. | `plans-routes.test.js`: "lists plans … with their icon counts" (two extinguishers on page 2) | to come | 3 |
+| 5 | Multiple icons can be placed on the same page. | `plans-routes.test.js`: "keeps several icons on the same page" | to come | 3 |
 | 6 | Icon positions can be saved to the database. | `plans-routes.test.js`: "saves the name and the icons", "saving the same plan twice never duplicates its icons", "is all or nothing" | to come | 3 |
 | 7 | A saved plan can be viewed successfully. | `plans-routes.test.js`: "returns the plan with its icons, in page order, positions exactly as saved" | to come | 4 |
 | 8 | Saved icons appear in the same positions, including after browser refresh. | `plans-routes.test.js`: "returns the plan with its icons … positions exactly as saved"; `migrations.test.js`: "stores positions exactly, to 4 decimal places" | to come | 3 |

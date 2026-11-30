@@ -18,6 +18,9 @@ const BODY_ERRORS = {
 // Express recognises error handlers by their four arguments, so `next` stays even though it's unused.
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
+  // Part of the answer has already gone out (a PDF download the browser cancelled, say), so it's
+  // too late to send an error; Express's own handler closes the connection.
+  if (res.headersSent) return next(err)
   if (err instanceof HttpError) {
     return res.status(err.status).json({ error: err.message })
   }

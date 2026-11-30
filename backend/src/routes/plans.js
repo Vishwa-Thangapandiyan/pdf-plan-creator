@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { readFile } from 'node:fs/promises'
 import multer from 'multer'
 import { HttpError } from '../http-error.js'
-import { checkPdf, createPdfStore, tooBigMessage } from '../pdf-files.js'
+import { checkPdf, countPages, createPdfStore, tooBigMessage } from '../pdf-files.js'
 import { checkName, checkSave, planIdFrom } from '../plan-input.js'
 import { createPlanStore } from '../plan-store.js'
 
@@ -23,7 +23,13 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
   // can check it before anything is written to disk, and stops reading past the size limit.
   const readUpload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: Math.floor(maxUploadMb * 1024 * 1024), files: 1, fields: 10 },
+    // One file, a few small fields (the name is at most 120 characters, so 10KB is plenty).
+    limits: {
+      fileSize: Math.floor(maxUploadMb * 1024 * 1024),
+      files: 1,
+      fields: 10,
+      fieldSize: 10_000,
+    },
   }).single('pdf')
 
   // Runs multer and turns its errors into messages a person can act on.
@@ -33,9 +39,8 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
       if (err.code === 'LIMIT_FILE_SIZE') {
         return next(new HttpError(413, tooBigMessage(req.headers['content-length'], maxUploadMb)))
       }
-      if (err.code === 'LIMIT_UNEXPECTED_FILE' || err.code === 'LIMIT_FILE_COUNT') {
-        return next(new HttpError(400, 'Send one PDF, in the form field "pdf".'))
-      }
+      const message = UPLOAD_ERRORS[err.code]
+      if (message) return next(new HttpError(400, message))
       // Anything else here means the form itself was cut off or malformed.
       next(new HttpError(400, 'The upload was cut off or couldn’t be read. Try again.'))
     })
@@ -43,13 +48,15 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
 
   // Saves the PDF, then adds the plan. If the database refuses, the file is removed again,
   // so there's never a file without a plan.
-  async function createPlan(name, pdfBuffer) {
+  async function createPlan(name, pdfBuffer, pageCount) {
     const pdfFileName = await pdfs.save(pdfBuffer)
     try {
-      return await plans.create({ name, pdfFileName })
+      return await plans.create({ name, pdfFileName, pageCount })
     } catch (err) {
-      await pdfs.remove(pdfFileName)
-      throw err
+      await pdfs.remove(pdfFileName).catch((removeErr) => {
+        console.error(`Couldn't remove ${pdfFileName} after a failed upload:`, removeErr.message)
+      })
+      throw err // the database error is the one to report
     }
   }
 
@@ -68,17 +75,17 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
   // POST /api/plans: a form with the PDF (field "pdf") and the plan's name (field "name").
   // Checks both, saves the file exactly as sent, then adds the plan to the database.
   router.post('/plans', receivePdf, async (req, res) => {
-    checkPdf(req.file)
+    const pageCount = await checkPdf(req.file)
     const name = checkName(req.body?.name)
-
-    sendCreated(res, await createPlan(name, req.file.buffer))
+    sendCreated(res, await createPlan(name, req.file.buffer, pageCount))
   })
 
   // POST /api/plans/sample: a new plan from the sample PDF, for trying the app without a PDF
   // of your own. Each call makes a new plan with its own copy of the file, so deleting it
   // (or editing it) never affects the sample itself.
   router.post('/plans/sample', async (req, res) => {
-    sendCreated(res, await createPlan(SAMPLE_NAME, await readFile(SAMPLE_PDF)))
+    const pdf = await readFile(SAMPLE_PDF)
+    sendCreated(res, await createPlan(SAMPLE_NAME, pdf, await countPages(pdf)))
   })
 
   // GET /api/plans/:id: one plan with all its icons (opening it in the editor).
@@ -90,11 +97,12 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
 
   // GET /api/plans/:id/pdf: the plan's original PDF, byte for byte.
   router.get('/plans/:id/pdf', async (req, res, next) => {
-    const row = await plans.row(idOf(req))
+    const row = await plans.stored(idOf(req))
     if (!row) throw noSuchPlan(req.params.id)
     const options = { headers: { 'Content-Type': 'application/pdf' } }
     res.sendFile(pdfs.pathOf(row.pdf_file_path), options, (err) => {
-      if (!err) return
+      // No error, or the browser stopped the download partway (nothing left to answer).
+      if (!err || res.headersSent) return
       if (err.code === 'ENOENT') {
         const message = `The PDF for plan ${row.id} is missing from the server. Upload it again as a new plan.`
         return next(new HttpError(404, message))
@@ -106,8 +114,11 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
   // PUT /api/plans/:id: save the plan's name and all its icons (replacing the ones stored).
   router.put('/plans/:id', async (req, res) => {
     const id = idOf(req)
-    const plan = await plans.save(id, checkSave(req.body))
-    if (!plan) throw noSuchPlan(req.params.id)
+    const stored = await plans.stored(id)
+    if (!stored) throw noSuchPlan(req.params.id)
+    // Icons are checked against this plan's pages: an icon on page 5 of a 2-page plan is refused.
+    const plan = await plans.save(id, checkSave(req.body, { pageCount: stored.page_count }))
+    if (!plan) throw noSuchPlan(req.params.id) // deleted in the moment between the two queries
     res.json(plan)
   })
 
@@ -123,6 +134,18 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
   })
 
   return router
+}
+
+// multer's other refusals, in words. Anything not listed means the form was cut off or malformed.
+const UPLOAD_ERRORS = {
+  LIMIT_UNEXPECTED_FILE: 'Send one PDF, in the form field "pdf".',
+  LIMIT_FILE_COUNT: 'Send one PDF, in the form field "pdf".',
+  LIMIT_FIELD_VALUE:
+    'A form field is too long. Send the plan\'s "name" (up to 120 characters) and the "pdf".',
+  LIMIT_FIELD_KEY:
+    'A form field is too long. Send the plan\'s "name" (up to 120 characters) and the "pdf".',
+  LIMIT_FIELD_COUNT: 'The form has too many fields. Send just "name" and "pdf".',
+  LIMIT_PART_COUNT: 'The form has too many fields. Send just "name" and "pdf".',
 }
 
 function sendCreated(res, plan) {

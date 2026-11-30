@@ -34,7 +34,7 @@ describe('the plans routes', () => {
     for (const f of await readdir(uploadDir)) await rm(path.join(uploadDir, f))
   })
 
-  async function createPlan(name = 'Sai Residency', pdf = pdfBytes()) {
+  async function createPlan(name = 'Sai Residency', pdf = pdfBytes('', 2)) {
     const res = await request(app)
       .post('/api/plans')
       .field('name', name)
@@ -97,7 +97,7 @@ describe('the plans routes', () => {
 
   describe('GET /api/plans/:id/pdf', () => {
     it('sends the original PDF, byte for byte', async () => {
-      const pdf = pdfBytes('% the original\n')
+      const pdf = pdfBytes('the original', 2)
       const plan = await createPlan('With PDF', pdf)
       const res = await request(app)
         .get(plan.pdf_url)
@@ -157,6 +157,22 @@ describe('the plans routes', () => {
       expect(res.body.icons.map(({ id, ...rest }) => rest)).toEqual([moved, extinguisher])
     })
 
+    it('keeps several icons on the same page', async () => {
+      const plan = await createPlan()
+      const second = { ...sofa, position_x: 60, position_y: 30 }
+      await save(plan.id, { name: plan.name, icons: [sofa, second, { ...sofa, icon_type: 'tv' }] })
+      const res = await request(app).get(`/api/plans/${plan.id}`)
+      expect(res.body.icons.filter((i) => i.page_number === 1)).toHaveLength(3)
+    })
+
+    it('accepts any page for a plan made before pages were counted', async () => {
+      const plan = await createPlan()
+      await db.query('UPDATE plans SET page_count = NULL WHERE id = $1', [plan.id])
+      const res = await save(plan.id, { name: plan.name, icons: [{ ...sofa, page_number: 9 }] })
+      expect(res.status).toBe(200)
+      expect(res.body.page_count).toBeNull()
+    })
+
     it('saves an empty list, removing every icon', async () => {
       const plan = await createPlan()
       await save(plan.id, { name: plan.name, icons: [sofa] })
@@ -207,19 +223,44 @@ describe('the plans routes', () => {
           'Icon 1 needs a page_number that is a whole number from 1 (it is "1").',
         ],
         [
+          'a page the plan does not have',
+          { name: 'x', icons: [sofa, { ...stove, page_number: 3 }] },
+          'Icon 2 is on page 3, but this plan has 2 pages.',
+        ],
+        [
+          'a page number too big to store',
+          { name: 'x', icons: [{ ...sofa, page_number: 3_000_000_000 }] },
+          'Icon 1 needs a page_number that is a whole number from 1 (it is 3000000000).',
+        ],
+        [
+          'a missing page number',
+          { name: 'x', icons: [{ ...sofa, page_number: undefined }] },
+          'Icon 1 needs a page_number, counting pages from 1.',
+        ],
+        [
+          'a missing icon type',
+          { name: 'x', icons: [{ ...sofa, icon_type: undefined }] },
+          'Icon 1 needs an icon_type: one of kitchen_stove, parking, sofa, tv, fire_extinguisher, first_aid.',
+        ],
+        [
           'x off the page',
           { name: 'x', icons: [{ ...sofa, position_x: 140 }] },
-          'Icon 1 is off the page: position_x must be a number from 0 to 100 (it is 140).',
+          'Icon 1 is off the page: position_x must be from 0 to 100 (it is 140).',
         ],
         [
           'y below 0',
           { name: 'x', icons: [{ ...sofa, position_y: -1 }] },
-          'Icon 1 is off the page: position_y must be a number from 0 to 100 (it is -1).',
+          'Icon 1 is off the page: position_y must be from 0 to 100 (it is -1).',
         ],
         [
           'a missing position',
           { name: 'x', icons: [{ ...sofa, position_y: undefined }] },
-          'Icon 1 is off the page: position_y must be a number from 0 to 100 (it is undefined).',
+          'Icon 1 needs a position_y: a number from 0 to 100.',
+        ],
+        [
+          'a position sent as text',
+          { name: 'x', icons: [{ ...sofa, position_x: '40' }] },
+          'Icon 1 needs a position_x that is a number from 0 to 100 (it is "40").',
         ],
         [
           'too many icons',
@@ -263,7 +304,7 @@ describe('the plans routes', () => {
     it('creates a new plan with its own copy of the 2-page sample PDF', async () => {
       const res = await request(app).post('/api/plans/sample')
       expect(res.status).toBe(201)
-      expect(res.body).toMatchObject({ name: '2BHK Residence (sample)', icons: [] })
+      expect(res.body).toMatchObject({ name: '2BHK Residence (sample)', page_count: 2, icons: [] })
       expect(res.headers.location).toBe(`/api/plans/${res.body.id}`)
 
       const files = await readdir(uploadDir)

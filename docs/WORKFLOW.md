@@ -73,6 +73,15 @@ Every gate needs all of these. The specific checks for each step are listed unde
 
 **Gate 2 also needs:** every error message in the API tests matches the wording in FEATURES.md.
 
+*Gate 2 record (30 Nov 2026):* code review on two axes (standards, spec) found no blockers. Fixed:
+- plans now store their `page_count` (migration 002; PDF.js opens every upload, so a damaged or locked PDF is refused at upload), and a save refuses icons on pages the plan doesn't have or page numbers too big to store (was a 500);
+- plain messages for missing fields ("Icon 1 needs a position_y…") and for every multer limit;
+- a cancelled PDF download no longer logs a second error; a failed ROLLBACK or file removal no longer hides the original error;
+- AGENTS.md API paragraph replaced by a pointer; `docs/learn/03` traces the save transaction and migration 002; API.md lists every error, including 415 and the generic 4xx;
+- the last 5MB references (PRODUCT.md, the prototype, a comment) and the sample's name on the dashboard prototype.
+
+Accepted: FEATURES.md quotes only the upload messages, so the full wording check is against `docs/learn/API.md`, which the tests pin word for word. `noSuchPlan` repeats in four routes on purpose (one readable line each). The icon types and the 120-character limit live in both SQL and JS, each pointing at the other. Process note: the sample-plan commit didn't tick its own task, and moving API.md wasn't a task.
+
 ## Step 3: PDF editor (build, design skills on) · `step-3-editor`
 
 - [ ] `AppShell.vue` and shared components copied from `docs/design/prototypes/shared/` (tokens, components, icon sprite), per DESIGN.md §9
