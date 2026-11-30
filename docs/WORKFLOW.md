@@ -22,7 +22,7 @@ flowchart LR
 
 ## Now
 
-**Step 2: Backend API**, on branch `step-2-api`. Next task: create a plan from the sample PDF. Step 1 is merged and tagged `step-1`.
+**Step 2: Backend API**, on branch `step-2-api`. All six tasks are done; next is **Gate 2**: an independent code review, every API error message checked against FEATURES.md, Vishwa's teach-back from `docs/learn/02`, `03` and `04`, then his OK and the merge. Step 1 is merged and tagged `step-1`.
 
 ## Gates: what closes a step
 
@@ -67,9 +67,9 @@ Every gate needs all of these. The specific checks for each step are listed unde
 - [x] Migrations for `plans` and `plan_icons` (decimal positions with 0–100 checks, icon_type limited to the six)
 - [x] `POST /api/plans`: the PDF and the name together, checked by content and size; the original PDF is never modified
 - [x] List, get, update and delete routes with specific error messages; delete removes the file too
-- [ ] Create a plan from the sample PDF (first-run dashboard, FEATURES.md)
-- [ ] API tests for every route, including the failure cases, against `TEST_DATABASE_URL`
-- [ ] `docs/learn/02`, `03`, `04`; `docs/learn/API.md`; start `docs/ACCEPTANCE.md`
+- [x] Create a plan from the sample PDF (first-run dashboard, FEATURES.md)
+- [x] API tests for every route, including the failure cases, against `TEST_DATABASE_URL`
+- [x] `docs/learn/02`, `03`, `04`; `docs/learn/API.md`; start `docs/ACCEPTANCE.md`
 
 **Gate 2 also needs:** every error message in the API tests matches the wording in FEATURES.md.
 
@@ -114,7 +114,7 @@ Every gate needs all of these. The specific checks for each step are listed unde
 
 ## Step 6: Quality and delivery (alongside)
 
-- [ ] Sample plans in `samples/`: one free-to-use plan from online (licence noted) plus three drawn to IS 962 (text labels; scanned with no text; multi-page)
+- [ ] Sample plans in `samples/` (the 2-page `2bhk-sample.pdf` exists since Step 2): one free-to-use plan from online (licence noted) plus three drawn to IS 962 (text labels; scanned with no text; multi-page)
 - [ ] Playwright tests for every item on the spec's acceptance criteria list (built up step by step in `docs/ACCEPTANCE.md`)
 - [ ] Agent eval set (Vishwa): a box per room on each test plan, instructions with expected rooms; a placement passes inside the right box; a question about a room that doesn't exist passes. Results per model in `docs/evals/agent-scores.md`; re-run whenever the prompt, tools or model change
 - [ ] README, `docs/learn/API.md`, a short demo video
