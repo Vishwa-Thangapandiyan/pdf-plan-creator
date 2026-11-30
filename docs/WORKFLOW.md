@@ -22,7 +22,7 @@ flowchart LR
 
 ## Now
 
-**Step 1: Foundation**, on branch `step-1-foundation`. Template v1 is frozen (Gate 0 passed 29 Nov 2026).
+**Step 2: Backend API**, on branch `step-2-api`. Next task: the migrations for `plans` and `plan_icons`. Step 1 is merged and tagged `step-1`.
 
 ## Gates: what closes a step
 
@@ -52,13 +52,15 @@ Every gate needs all of these. The specific checks for each step are listed unde
 
 ## Step 1: Foundation (build) · branch `step-1-foundation`
 
-- [ ] `frontend/` (Vue 3 + Vite) and `backend/` (Express), each with its own `package.json`
-- [ ] Root README: nvm, `podman compose up -d`, copying `.env`, running both apps
-- [ ] Backend connects to Postgres from `DATABASE_URL`; `GET /api/health` reports the API and database status
-- [ ] Test runners wired up: Vitest in both apps, Supertest in the backend, Playwright at the root with one smoke test
-- [ ] `docs/learn/00-big-picture.md`, `01-how-the-web-works.md`; extend `11-dev-environment.md` with the npm scripts
+- [x] `frontend/` (Vue 3 + Vite) and `backend/` (Express), each with its own `package.json`
+- [x] Root README: nvm, `podman compose up -d`, copying `.env`, running both apps (checked on a fresh clone)
+- [x] Backend connects to Postgres from `DATABASE_URL`; `GET /api/health` reports the API and database status
+- [x] Test runners wired up: Vitest in both apps, Supertest in the backend, Playwright at the root with one smoke test
+- [x] `docs/learn/00-big-picture.md`, `01-how-the-web-works.md`; extend `11-dev-environment.md` with the npm scripts
 
 **Gate 1 also needs:** a fresh clone sets up from the README alone, and the health check is green.
+
+*Gate 1 record (29 Nov 2026):* fresh clone verified by an independent reviewer (17 tests green). Code review on two axes (standards, spec) found no blockers; fixed: pool timeouts so a stuck database can't fill the pool, a shutdown that can't hang or run twice, human messages for every body-reader error, PORT validated, backticks removed from UI copy, template styles copied byte-for-byte and excluded from Prettier, one Prettier config for the repo, frontend README rewritten, README waits for Postgres. Step 1 is not a UI step: its one screen is a placeholder that Step 4 replaces, so it got the anti-slop gate (0 FAIL) but no independent design critique. The template files were copied in Step 1 (needed by that screen), ahead of Step 3. Teach-back (30 Nov): the health check flow and 503 vs 500 explained; CORS was the gap (the request reaching Express doesn't mean the page may read the reply), so `docs/learn/01` now explains it with the bank example, a diagram and a console test. Vishwa's OK given; merged and tagged `step-1`.
 
 ## Step 2: Backend API (build, Vishwa reviews) · `step-2-api`
 

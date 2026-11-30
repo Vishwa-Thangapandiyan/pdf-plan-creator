@@ -9,7 +9,7 @@ podman compose up -d     # start Postgres in a container, in the background
 cp -n .env.example .env  # first time only: your local settings
 ```
 
-After that, the database is listening on `localhost:5432`, and the apps (from Step 1) read their settings from `.env`.
+After that, the database is listening on `localhost:5432`, and the apps read their settings from `.env`. Start the apps with `npm run dev --prefix backend` and `npm run dev --prefix frontend` (the full list is under "The npm scripts" below).
 
 ```mermaid
 flowchart LR
@@ -41,7 +41,7 @@ A **container** is a small, isolated box that runs one program with everything i
 Containers are throwaway, but your plans shouldn't be. The **volume** `plancreator-pgdata` is a storage area that survives the container being stopped or recreated. `db/init/01-test-database.sql` runs only the first time the volume is created. It makes a second database, `plancreator_test`, so automated tests never touch your real plans.
 
 ## Why `.env`
-Settings that change between machines (database address, API keys) go in `.env`, which git ignores, so keys never end up on GitHub. `.env.example` is the committed template with no real secrets. The backend reads `.env` when it starts.
+Settings that change between machines (database address, API keys) go in `.env`, which git ignores, so keys never end up on GitHub. `.env.example` is the committed template with no real secrets. The backend reads `.env` when it starts (`node --env-file=../.env`), and `backend/src/config.js` checks the settings it needs: without `DATABASE_URL` it stops at once and tells you to copy `.env.example`.
 
 ## Handy commands
 | You want to… | Run |
@@ -50,6 +50,23 @@ Settings that change between machines (database address, API keys) go in `.env`,
 | Open a SQL prompt | `podman exec -it plancreator-db psql -U plancreator` |
 | Stop the database | `podman compose down` |
 | Wipe the database completely (deletes all plans!) | `podman compose down -v` |
+
+## The npm scripts (from Step 1)
+Each `package.json` has a `scripts` section: short names for longer commands. `npm run <name>` runs one, and `npm test` is short for `npm run test`.
+
+| Where | Script | What it really runs | Why it's written that way |
+|---|---|---|---|
+| `backend/` | `dev` | `node --watch --env-file=../.env src/server.js` | `--env-file` loads `.env` (built into Node 24, so there's no dotenv package); `--watch` restarts the server when you save a file |
+| `backend/` | `start` | the same, without `--watch` | for running it normally |
+| `backend/` | `test` | `vitest run` | `vitest.config.js` loads `../.env` itself, so the tests find `TEST_DATABASE_URL` |
+| `frontend/` | `dev` | `vite` | the dev server on 5173, with instant reload and the `/api` proxy |
+| `frontend/` | `build` | `vite build` | the files a real server would host, in `frontend/dist/` |
+| `frontend/` | `test` | `vitest run` | unit tests in a fake browser (jsdom) |
+| `frontend/` | `lint` | oxlint, then eslint | catches mistakes such as unused variables and Vue misuse |
+| root | `test` | `test:unit` then `test:e2e` | everything in one command |
+| root | `test:e2e` | `playwright test` | starts both servers if they aren't running (`playwright.config.js`, `webServer`) |
+
+`--prefix backend` runs a script in another folder without `cd`-ing there: `npm run dev --prefix backend`.
 
 ## Plain-words glossary
 - **Image:** the recipe for a container (here, "Postgres 18 on Alpine Linux").

@@ -1,0 +1,3 @@
+# Copies of the frozen design template (docs/design/prototypes/shared/). Keep them byte-identical.
+src/styles/
+public/icons.svg
