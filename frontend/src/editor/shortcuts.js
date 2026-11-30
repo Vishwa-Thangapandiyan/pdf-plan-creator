@@ -16,7 +16,7 @@ const pressing = (target) => target?.closest?.('button, a[href], summary')
  * The action a key press asks for, or null when it's not a shortcut (or the person is typing,
  * or a dialog is open). Actions: help, undo, redo, zoom-in, zoom-out, fit, escape, delete,
  * place (Enter: the armed type at the centre of the view), nudge { dx, dy } in percent,
- * arm { type }, next-page, previous-page.
+ * arm { type }, next-page, previous-page, save (Ctrl+S), rename (F2).
  */
 export function shortcutFor(event) {
   if (isTyping(event.target) || event.target?.closest?.('dialog') || event.altKey) return null
@@ -26,11 +26,13 @@ export function shortcutFor(event) {
   if (ctrl) {
     if (key === 'z' || key === 'Z') return { action: event.shiftKey ? 'redo' : 'undo' }
     if (key === 'y') return { action: 'redo' }
+    if (key === 's' || key === 'S') return { action: 'save' }
     if (key === '=' || key === '+') return { action: 'zoom-in' }
     if (key === '-') return { action: 'zoom-out' }
     return null
   }
   if (key === '?') return { action: 'help' }
+  if (key === 'F2') return { action: 'rename' }
   if (event.shiftKey && event.code === 'Digit1') return { action: 'fit' }
   if (key === 'Escape') return { action: 'escape' }
   if (key === 'Delete' || key === 'Backspace') return { action: 'delete' }
@@ -58,6 +60,7 @@ export const SHEET = [
   { does: 'Move the selected icon 0.1% (with Shift, 1%)', keys: [['←'], ['→'], ['↑'], ['↓']] },
   { does: 'Choose an icon type (in the order listed)', keys: [['1'], ['…'], ['6']] },
   { does: 'Delete the selected icon', keys: [['Delete']] },
+  { does: 'Rename the plan', keys: [['F2']] },
   {
     does: 'Undo · redo',
     keys: [
@@ -77,5 +80,6 @@ export const SHEET = [
   },
   { does: 'Move around the page', keys: [['Space', 'drag']] },
   { does: 'Next · previous page', keys: [['PgDn'], ['PgUp']], separator: '·' },
+  { does: 'Save the plan', keys: [['Ctrl', 'S']] },
   { does: 'Show this list', keys: [['?']] },
 ]

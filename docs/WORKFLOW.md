@@ -118,7 +118,7 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 - [x] Dashboard register: thumbnail, name, pages, safety tally, dates ("29 Nov 2026"), View / Edit / ⋯; first-run (drop a PDF, or open the sample), loading and error states; dropping a PDF comes with the create flow, next
 - [x] Create flow: pick or drop a PDF → name pre-filled → upload with progress → editor opens; too-big and not-a-PDF errors
 - [x] Viewer: the editor read-only, with Edit plan and Back to plans
-- [ ] Save: status beside the title, the confirmation under Save, update without duplicates, save-failed, leave-without-saving, rename in place
+- [x] Save: status beside the title, the confirmation under Save, update without duplicates, save-failed, leave-without-saving, rename in place
 - [ ] Delete with confirmation
 - [ ] Check: icons are still in place after a browser refresh
 - [ ] `docs/learn/07`

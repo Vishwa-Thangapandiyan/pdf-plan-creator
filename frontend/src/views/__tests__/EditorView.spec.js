@@ -534,7 +534,13 @@ describe('EditorView: undo, redo and keyboard shortcuts', () => {
     expect(sheet().element.open).toBe(true)
     expect(sheet().get('h2').text()).toBe('Keyboard shortcuts')
     expect(sheet().text()).toContain('Move the selected icon 0.1% (with Shift, 1%)')
-    expect(sheet().findAll('tr').at(5).text()).toBe('Undo · redoCtrl+Z · Ctrl+Shift+Z')
+    const row = (does) =>
+      sheet()
+        .findAll('tr')
+        .find((tr) => tr.text().startsWith(does))
+        .text()
+    expect(row('Undo · redo')).toBe('Undo · redoCtrl+Z · Ctrl+Shift+Z')
+    expect(row('Save the plan')).toBe('Save the planCtrl+S')
     await sheet().get('button[aria-label="Close"]').trigger('click')
     expect(sheet().element.open).toBe(false)
     await wrapper.get('.linkbtn').trigger('click')
@@ -765,5 +771,178 @@ describe('EditorView: the viewer (mode view)', () => {
     expect(document.documentElement.dataset.mode).toBeUndefined()
     expect(layer(wrapper).props('editable')).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('EditorView: saving and renaming', () => {
+  const layer = (wrapper) => wrapper.findComponent({ name: 'IconLayer' })
+  const saveButton = (wrapper) => wrapper.get('#save')
+  const body = (fetchMock, call) => JSON.parse(fetchMock.mock.calls[call][1].body)
+
+  it('Save is off until something changes; the status says “Unsaved changes”', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.status').exists()).toBe(false)
+    layer(wrapper).vm.$emit('move', 'saved-1', { x: 1, y: 2 })
+    await flushPromises()
+    expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('.status').text()).toBe('Unsaved changes')
+  })
+
+  it('saves the name and every icon in one request, then says when', async () => {
+    const { wrapper, fetchMock } = await openEditor(
+      { status: 200, body: PLAN },
+      { status: 200, body: { ...PLAN, updated_at: new Date().toISOString() } },
+    )
+    layer(wrapper).vm.$emit('place', { type: 'tv', x: 10, y: 20 })
+    await flushPromises()
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+    const [url, options] = fetchMock.mock.calls[1]
+    expect([url, options.method]).toEqual(['/api/plans/7', 'PUT'])
+    expect(body(fetchMock, 1).name).toBe('Sai Residency')
+    expect(body(fetchMock, 1).icons).toHaveLength(4)
+    expect(body(fetchMock, 1).icons.at(-1)).toEqual({
+      page_number: 1,
+      icon_type: 'tv',
+      position_x: 10,
+      position_y: 20,
+    })
+    expect(wrapper.get('.status').text()).toMatch(/^Saved at \d\d:\d\d$/)
+    expect(wrapper.get('.confirm').text()).toContain('Plan saved · 4 icons on 2 pages')
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
+  })
+
+  it('Ctrl+S saves too', async () => {
+    const { wrapper, fetchMock } = await openEditor(
+      { status: 200, body: PLAN },
+      { status: 200, body: PLAN },
+    )
+    layer(wrapper).vm.$emit('move', 'saved-1', { x: 1, y: 2 })
+    await flushPromises()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }))
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('a failed save keeps the changes, says why, and Try again saves', async () => {
+    const { wrapper, fetchMock } = await openEditor(
+      { status: 200, body: PLAN },
+      new TypeError('Failed to fetch'),
+      { status: 200, body: PLAN },
+    )
+    layer(wrapper).vm.$emit('move', 'saved-1', { x: 1, y: 2 })
+    await flushPromises()
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.status').text()).toBe('Not saved')
+    const alert = wrapper.get('.confirm-failed')
+    expect(alert.text()).toContain('Couldn’t save: The server isn’t answering.')
+    expect(alert.text()).toContain('Your changes are still here.')
+    expect(layer(wrapper).props('icons')[0].position_x).toBe(1)
+    await alert.get('button').trigger('click')
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(wrapper.get('.status').text()).toMatch(/^Saved at/)
+  })
+
+  it('renames in the top bar (click or F2): Enter keeps the name, which is saved with the plan', async () => {
+    const { wrapper, fetchMock } = await openEditor(
+      { status: 200, body: PLAN },
+      { status: 200, body: PLAN },
+    )
+    await wrapper.get('button[aria-label="Rename plan: Sai Residency"]').trigger('click')
+    await wrapper.get('#rename').setValue('Sai Residency, final')
+    await wrapper.get('#rename').trigger('keydown', { key: 'Enter' })
+    expect(wrapper.get('h1').text()).toBe('Sai Residency, final')
+    expect(wrapper.get('.status').text()).toBe('Unsaved changes')
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(body(fetchMock, 1).name).toBe('Sai Residency, final')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2' }))
+    await flushPromises()
+    await wrapper.get('#rename').setValue('   ')
+    await wrapper.get('#rename').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.get('h1').text()).toBe('Sai Residency, final')
+  })
+})
+
+describe('EditorView: leaving with unsaved changes', () => {
+  async function inApp(...replies) {
+    const { createRouter, createMemoryHistory, RouterView } = await import('vue-router')
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: { template: '<p>Plans</p>' } },
+        { path: '/plans/:id/edit', component: EditorView, props: true },
+      ],
+    })
+    answer(...replies)
+    router.push('/plans/7/edit')
+    await router.isReady()
+    const wrapper = mount(RouterView, {
+      global: { plugins: [router], stubs: { IconLayer: true } },
+    })
+    await flushPromises()
+    return { wrapper, router }
+  }
+  const dialog = (wrapper) => wrapper.find('dialog[open]')
+  const changeSomething = async (wrapper) => {
+    wrapper.findComponent({ name: 'IconLayer' }).vm.$emit('move', 'saved-1', { x: 1, y: 2 })
+    await flushPromises()
+  }
+
+  it('leaves at once when nothing has changed', async () => {
+    const { router } = await inApp({ status: 200, body: PLAN })
+    await router.push('/')
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('asks first; Stay keeps the plan open', async () => {
+    const { wrapper, router } = await inApp({ status: 200, body: PLAN })
+    await changeSomething(wrapper)
+    await router.push('/')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/plans/7/edit')
+    expect(dialog(wrapper).text()).toContain('Leave without saving?')
+    expect(dialog(wrapper).text()).toContain('You’ve changed “Sai Residency”')
+    await dialog(wrapper)
+      .findAll('button')
+      .find((b) => b.text() === 'Stay')
+      .trigger('click')
+    expect(dialog(wrapper).exists()).toBe(false)
+    expect(router.currentRoute.value.path).toBe('/plans/7/edit')
+  })
+
+  it('Leave without saving goes, and nothing is saved', async () => {
+    const { wrapper, router } = await inApp({ status: 200, body: PLAN })
+    await changeSomething(wrapper)
+    await router.push('/')
+    await flushPromises()
+    const leave = dialog(wrapper)
+      .findAll('button')
+      .find((b) => b.text() === 'Leave without saving')
+    await leave.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('Save and leave saves first, then goes', async () => {
+    const { wrapper, router } = await inApp(
+      { status: 200, body: PLAN },
+      { status: 200, body: PLAN },
+    )
+    await changeSomething(wrapper)
+    await router.push('/')
+    await flushPromises()
+    await dialog(wrapper)
+      .findAll('button')
+      .find((b) => b.text() === 'Save and leave')
+      .trigger('click')
+    await flushPromises()
+    expect(fetch.mock.calls[1][1].method).toBe('PUT')
+    expect(router.currentRoute.value.path).toBe('/')
   })
 })
