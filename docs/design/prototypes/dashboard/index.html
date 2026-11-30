@@ -102,7 +102,7 @@ table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-
           <thead><tr><th scope="col"><span class="sr">Page 1</span></th><th scope="col">Plan</th><th scope="col" class="col-icons">Icons</th><th scope="col" class="col-created">Created</th><th scope="col" class="col-saved" aria-sort="descending">Last saved<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-down"/></svg></th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
           <tbody></tbody>
         </table>
-        <div class="foot-slot only-wide"><div class="slot"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-upload"/></svg><span><strong>Drop a floor plan PDF on this page</strong> to start a new plan. PDF only, up to 5MB.</span><button class="btn btn-quiet btn-sm" data-open="create">Choose a PDF</button></div></div>
+        <div class="foot-slot only-wide"><div class="slot"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-upload"/></svg><span><strong>Drop a floor plan PDF on this page</strong> to start a new plan. PDF only, up to 20MB.</span><button class="btn btn-quiet btn-sm" data-open="create">Choose a PDF</button></div></div>
       </section>
 
       <!-- empty (first run): the frame and title stay; the first action sits where the rows will be -->
@@ -112,7 +112,7 @@ table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-
           <div class="slot only-wide">
             <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-upload"/></svg>
             <strong>Drop a floor plan PDF on this page to start your first plan</strong>
-            <span>PDF only, up to 5MB. Plans with several pages (ground floor, first floor) are fine.</span>
+            <span>PDF only, up to 20MB. Plans with several pages (ground floor, first floor) are fine.</span>
             <button class="btn btn-secondary" data-open="create">Choose a PDF</button>
           </div>
           <p class="only-narrow-phone muted">Plans are created on a computer or tablet. Saved plans appear here.</p>
@@ -179,7 +179,7 @@ table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-
         <span><strong>site-plan-scan.pdf</strong><small class="num">7.2MB</small></span>
         <span></span>
       </div>
-      <p class="error-text" id="file-err"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><use href="../shared/icons.svg#i-alert"/></svg>This file is 7.2MB — the limit is 5MB. Saving the PDF again at a lower image quality usually brings it under.</p>
+      <p class="error-text" id="file-err"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><use href="../shared/icons.svg#i-alert"/></svg>This file is 23.8MB — the limit is 20MB. Saving the PDF again at a lower image quality usually brings it under.</p>
     </div>
     <div class="dialog-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" aria-describedby="file-err" autofocus>Choose another file</button></div>
   </form>

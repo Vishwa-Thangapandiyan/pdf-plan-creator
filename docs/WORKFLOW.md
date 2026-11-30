@@ -22,7 +22,7 @@ flowchart LR
 
 ## Now
 
-**Step 2: Backend API**, on branch `step-2-api`. Next task: `POST /api/plans` (upload a PDF with its name). Step 1 is merged and tagged `step-1`.
+**Step 2: Backend API**, on branch `step-2-api`. Next task: the list, get, update and delete routes. Step 1 is merged and tagged `step-1`.
 
 ## Gates: what closes a step
 
@@ -65,7 +65,7 @@ Every gate needs all of these. The specific checks for each step are listed unde
 ## Step 2: Backend API (build, Vishwa reviews) · `step-2-api`
 
 - [x] Migrations for `plans` and `plan_icons` (decimal positions with 0–100 checks, icon_type limited to the six)
-- [ ] `POST /api/plans`: the PDF and the name together, checked by content and size; the original PDF is never modified
+- [x] `POST /api/plans`: the PDF and the name together, checked by content and size; the original PDF is never modified
 - [ ] List, get, update and delete routes with specific error messages; delete removes the file too
 - [ ] Create a plan from the sample PDF (first-run dashboard, FEATURES.md)
 - [ ] API tests for every route, including the failure cases, against `TEST_DATABASE_URL`

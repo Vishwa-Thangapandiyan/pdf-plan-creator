@@ -5,7 +5,7 @@ import { createApp } from './app.js'
 // Start-up: read settings, open the database pool, build the app, listen on the port.
 const config = loadConfig()
 const db = createPool(config.databaseUrl)
-const app = createApp({ db })
+const app = createApp({ db, uploadDir: config.uploadDir, maxUploadMb: config.maxUploadMb })
 
 const server = app.listen(config.port, () => {
   console.log(`Plan Creator API on http://localhost:${config.port} (health: /api/health)`)
