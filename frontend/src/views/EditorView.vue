@@ -15,6 +15,7 @@ import { useIconHistory } from '@/editor/icon-history'
 import { nudged, shortcutFor } from '@/editor/shortcuts'
 import AppShell from '@/components/AppShell.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import SaveStatus from '@/components/SaveStatus.vue'
 import EditorPalette from '@/components/editor/EditorPalette.vue'
 import EditorCanvas from '@/components/editor/EditorCanvas.vue'
 import EditorSide from '@/components/editor/EditorSide.vue'
@@ -32,13 +33,15 @@ const error = ref('')
 const gone = ref(false) // a 404: the plan was deleted, so trying again can't help
 const page = ref(1)
 const zoom = ref(100)
-const tab = ref('agent')
+const tab = ref('legend') // the Agent tab opens first once the agent exists (Step 5)
 const selected = ref(null) // the selected icon's key
 const armed = ref(null) // the icon type a click on the plan places
 const history = useIconHistory() // the icons as edited, with undo (Save sends them, Step 4)
 const panelOpen = ref(window.matchMedia?.('(min-width: 1181px)').matches ?? true)
 
+let loading = 0 // each load's number, so a slow earlier answer can't replace a newer one
 async function load() {
+  const mine = ++loading
   plan.value = null
   error.value = ''
   gone.value = false
@@ -46,9 +49,12 @@ async function load() {
   selected.value = null
   armed.value = null
   try {
-    plan.value = await fetchPlan(id)
-    history.reset(plan.value.icons)
+    const loaded = await fetchPlan(id)
+    if (mine !== loading) return
+    plan.value = loaded
+    history.reset(loaded.icons)
   } catch (err) {
+    if (mine !== loading) return
     error.value = err.message
     gone.value = err.status === 404
     return
@@ -89,15 +95,23 @@ const pageIcons = computed(() => iconsOn(page.value))
 watch(page, () => (selected.value = null)) // the selection belongs to the page it's on
 
 // ---- editing: each change goes through the history, so it can be undone ----
-function place({ type, x, y, dropped }) {
+// `select`: a dropped icon, or one placed with Enter, is selected, ready to nudge with the arrow
+// keys. While placing with clicks, nothing is selected: the next click places another.
+function place({ type, x, y, select }) {
   const key = history.add({
     page_number: page.value,
     icon_type: type,
     position_x: x,
     position_y: y,
   })
-  // a dropped icon is selected, ready to adjust; while placing with clicks, the next click places another
-  if (dropped) selected.value = key
+  if (select) selected.value = key
+}
+// Enter on an icon type, or Enter while one is armed: one at the centre of the view, selected
+function placeAtCentre(type) {
+  const at = canvas.value?.viewCentre()
+  if (!at) return
+  armed.value = null
+  place({ type, ...at, select: true })
 }
 function move(key, at) {
   history.move(key, at)
@@ -107,17 +121,34 @@ function remove(key) {
   if (selected.value === key) selected.value = null
 }
 function undo() {
+  const before = history.icons.value
   history.undo()
-  forgetGone()
+  follow(before)
 }
 function redo() {
+  const before = history.icons.value
   history.redo()
-  forgetGone()
+  follow(before)
 }
-// undoing a placement takes the icon away, so it can't stay selected
-function forgetGone() {
-  if (!pageIcons.value.some((icon) => icon.key === selected.value)) selected.value = null
+// Undo and redo show what they changed: if it was on another page, go there. And an icon that
+// undo took away can't stay selected.
+function follow(before) {
+  const after = history.icons.value
+  const same = (a, b) => a.position_x === b.position_x && a.position_y === b.position_y
+  const changed =
+    after.find((icon) => !before.some((b) => b.key === icon.key && same(b, icon))) ??
+    before.find((icon) => !after.some((a) => a.key === icon.key))
+  if (changed && changed.page_number !== page.value) page.value = changed.page_number
+  if (!after.some((icon) => icon.key === selected.value)) selected.value = null
 }
+
+// Nothing is saved to the server until Save (Step 4), so say so, and warn before the tab closes.
+const unsaved = computed(() => history.canUndo.value)
+function warnBeforeLeaving(event) {
+  if (unsaved.value) event.preventDefault() // the browser asks "Leave site?"
+}
+onMounted(() => window.addEventListener('beforeunload', warnBeforeLeaving))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeLeaving))
 
 // ---- keyboard shortcuts (editor/shortcuts.js says which key does what) ----
 const canvas = useTemplateRef('canvas')
@@ -134,10 +165,7 @@ const ACTIONS = {
   // one step back at a time: stop placing first, then let go of the selected icon
   escape: () => (armed.value ? (armed.value = null) : (selected.value = null)),
   delete: () => !armed.value && chosen() && remove(selected.value),
-  place: () => {
-    const at = armed.value && canvas.value?.viewCentre()
-    if (at) place({ type: armed.value, ...at })
-  },
+  place: () => armed.value && placeAtCentre(armed.value),
   nudge: ({ dx, dy }) => {
     const icon = chosen()
     if (icon) move(icon.key, nudged({ x: icon.position_x, y: icon.position_y }, { dx, dy }))
@@ -146,7 +174,8 @@ const ACTIONS = {
   'next-page': () => page.value < pageCount.value && page.value++,
   'previous-page': () => page.value > 1 && page.value--,
 }
-// keys that also mean something to the browser, and are taken over only when they do something here
+// Keys that also mean something to the browser, always taken over in the editor (Ctrl+- at 25%
+// does nothing rather than shrink the whole screen). The others only when they act here.
 const TAKES_OVER = new Set([
   'undo',
   'redo',
@@ -199,6 +228,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <span v-else class="skeleton title-bar"><span class="sr">Opening the plan…</span></span>
     </template>
 
+    <template v-if="plan && unsaved" #status>
+      <SaveStatus class="edit-only" state="unsaved" />
+    </template>
+
     <template v-if="plan" #actions>
       <div class="tb-group edit-only">
         <button
@@ -245,9 +278,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         v-model:page="page"
         v-model:armed="armed"
         :pdf="pdf"
-        @shortcuts="showKeys = true"
         :page-count="pageCount"
         :icon-counts="iconCounts"
+        @shortcuts="showKeys = true"
+        @place-centre="placeAtCentre"
       />
       <EditorCanvas
         ref="canvas"
@@ -256,7 +290,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         v-model:selected="selected"
         v-model:armed="armed"
         :pdf="pdf"
-        @shortcuts="showKeys = true"
         :pdf-error="pdfError"
         :page-count="pageCount"
         :icons="pageIcons"

@@ -13,6 +13,16 @@ const { icons, pageCount, page } = defineProps({
 const tab = defineModel('tab', { type: String, required: true })
 const emit = defineEmits(['close'])
 
+// ← and → move between the tabs, as a tab list should (only one tab is in the Tab order)
+function nextTab(step) {
+  const shown = tabs.filter(
+    (t) => !t.editOnly || window.matchMedia?.('(min-width: 768px)').matches !== false,
+  )
+  const at = shown.findIndex((t) => t.id === tab.value)
+  tab.value = shown[(at + step + shown.length) % shown.length].id
+  document.getElementById(`tab-${tab.value}`)?.focus()
+}
+
 const tabs = [
   { id: 'agent', label: 'Agent', editOnly: true },
   { id: 'legend', label: 'Legend', editOnly: false },
@@ -32,7 +42,10 @@ const tabs = [
         role="tab"
         :aria-selected="tab === t.id"
         :aria-controls="`p-${t.id}`"
+        :tabindex="tab === t.id ? 0 : -1"
         @click="tab = t.id"
+        @keydown.left.prevent="nextTab(-1)"
+        @keydown.right.prevent="nextTab(1)"
       >
         {{ t.label }}
       </button>

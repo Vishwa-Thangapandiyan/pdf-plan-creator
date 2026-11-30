@@ -1,4 +1,5 @@
 import { ICON_TYPES } from '@/icon-types'
+import { keepOnPage } from '@/pdf/view-maths'
 
 // The editor's keyboard shortcuts, in one place: which key press means what. The editor
 // (EditorView.vue) carries the actions out, and the `?` sheet (KeyboardSheet.vue) lists them.
@@ -7,7 +8,8 @@ import { ICON_TYPES } from '@/icon-types'
 const TYPE_ORDER = Object.keys(ICON_TYPES) // 1–6 choose these, in the order the palette lists them
 const NUDGE = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
-const typing = (target) => target?.closest?.('input, textarea, select, [contenteditable]')
+/** True when the key press is going into a text field, so it isn't a shortcut. */
+export const isTyping = (target) => target?.closest?.('input, textarea, select, [contenteditable]')
 const pressing = (target) => target?.closest?.('button, a[href], summary')
 
 /**
@@ -17,7 +19,7 @@ const pressing = (target) => target?.closest?.('button, a[href], summary')
  * arm { type }, next-page, previous-page.
  */
 export function shortcutFor(event) {
-  if (typing(event.target) || event.target?.closest?.('dialog') || event.altKey) return null
+  if (isTyping(event.target) || event.target?.closest?.('dialog') || event.altKey) return null
   const ctrl = event.ctrlKey || event.metaKey // ⌘ on a Mac
   const key = event.key
 
@@ -46,8 +48,7 @@ export function shortcutFor(event) {
 
 /** Moves a position by a nudge, kept on the page and to 4 decimals (the stored precision). */
 export function nudged({ x, y }, { dx, dy }) {
-  const keep = (n) => Math.round(Math.min(100, Math.max(0, n)) * 10_000) / 10_000
-  return { x: keep(x + dx), y: keep(y + dy) }
+  return { x: keepOnPage(x + dx), y: keepOnPage(y + dy) }
 }
 
 /** The rows of the `?` sheet: what each shortcut does, and its keys. */

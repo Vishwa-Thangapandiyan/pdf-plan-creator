@@ -55,7 +55,7 @@ Scores of the work come from tools or from an independent reviewer (a fresh agen
 
 ## Decisions everything depends on
 
-**Coordinate rule.** An icon's position is its centre, as a percentage (0–100) of the PDF page's width and height, from the top-left. `page_number` starts at 1. To draw: `pixelX = x / 100 * renderedPageWidth`. Zoom and window size never change what is stored. The agent outputs the same format:
+**Coordinate rule.** An icon's position is its centre, as a percentage (0–100) of the PDF page's width and height as displayed (after any /Rotate), from the top-left. `page_number` starts at 1. To draw: `pixelX = x / 100 * renderedPageWidth`. Zoom and window size never change what is stored. The agent outputs the same format:
 
 ```json
 { "action": "place_icons",

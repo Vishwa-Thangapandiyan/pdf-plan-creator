@@ -225,12 +225,10 @@ test('the keyboard: place, nudge, undo and redo, and the shortcut sheet', async 
     'true',
   )
   await page.keyboard.press('Enter')
-  await page.keyboard.press('Escape')
   await expect(iconList(page).getByRole('listitem')).toHaveCount(1)
+  await expect(page.locator('.placing-hint')).toBeHidden() // placing stops; the new icon is selected
 
-  // select it with the keyboard, then nudge it 1% right
-  await iconList(page).getByRole('button').focus()
-  await page.keyboard.press('Enter')
+  // nudge it 1% right
   const before = (await readout.locator('.xy').textContent()).match(/[\d.]+/g).map(Number)
   await page.keyboard.press('Shift+ArrowRight')
   await expect
@@ -294,8 +292,11 @@ test('Check: icons placed by hand stay on the same spot through zoom and window 
     await page.mouse.click(at.x, at.y)
     await page.keyboard.press('Escape')
   }
-  const stored = async () =>
-    (await iconList(page).getByRole('button').allTextContents()).map((t) => t.trim())
+  // the stored values, in full: each icon's hidden button carries them
+  const stored = () =>
+    iconList(page)
+      .getByRole('button')
+      .evaluateAll((buttons) => buttons.map((b) => [b.dataset.x, b.dataset.y]))
   const placed = await stored()
   expect(placed).toHaveLength(2)
 
@@ -344,4 +345,61 @@ test('At least six predefined icons are available', async ({ page, request }) =>
   await expect(iconList(page).getByRole('listitem')).toHaveText(
     types.map((name) => new RegExp(`^\\s*${name}, `)),
   )
+})
+
+test('a dragged icon snaps into line with another, and Ctrl turns that off', async ({
+  page,
+  request,
+}) => {
+  const id = await samplePlan(request, [
+    { page_number: 1, icon_type: 'fire_extinguisher', position_x: 30, position_y: 40 },
+    { page_number: 1, icon_type: 'first_aid', position_x: 60, position_y: 70 },
+  ])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openEditor(page, id)
+  const box = await page.locator('.icon-layer').boundingBox()
+  const values = () =>
+    iconList(page)
+      .getByRole('button')
+      .evaluateAll((buttons) => buttons.map((b) => [Number(b.dataset.x), Number(b.dataset.y)]))
+
+  // drag the first aid to 3px off the extinguisher's line across: it lands exactly on 30%
+  const from = await screenPoint(page, 60, 70)
+  const near = { x: box.x + 0.3 * box.width + 3, y: from.y }
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(near.x, near.y, { steps: 6 })
+  await expect(page.locator('.icon-layer .guide-x')).toBeVisible()
+  await page.mouse.up()
+  await expect(page.locator('.icon-layer .guide')).toHaveCount(0)
+  expect((await values())[1][0]).toBe(30)
+
+  // with Ctrl held it stays where it's put
+  const again = await screenPoint(page, 30, 70)
+  await page.keyboard.down('Control')
+  await page.mouse.move(again.x, again.y)
+  await page.mouse.down()
+  await page.mouse.move(again.x + 3, again.y, { steps: 6 })
+  await page.mouse.up()
+  await page.keyboard.up('Control')
+  expect((await values())[1][0]).toBeGreaterThan(30.1)
+})
+
+test('moving around the page with Space+drag never places or selects an icon', async ({
+  page,
+  request,
+}) => {
+  const id = await samplePlan(request, [])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openEditor(page, id)
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await page.getByRole('button', { name: 'Sofa' }).click() // armed
+  const at = await screenPoint(page, 50, 50)
+  await page.mouse.move(at.x, at.y)
+  await page.keyboard.down('Space')
+  await page.mouse.down()
+  await page.mouse.move(at.x - 80, at.y - 40, { steps: 5 })
+  await page.keyboard.up('Space') // Space let go first…
+  await page.mouse.up() // …then the mouse: still the end of a pan, not a click on the plan
+  await expect(iconList(page)).toHaveCount(0)
 })

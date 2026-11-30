@@ -59,7 +59,10 @@ export function toPixels({ x, y }, { width, height }) {
  * rounded to 4 decimals, the precision the database keeps (NUMERIC(7,4)).
  */
 export function toPercent({ x, y }, { width, height }) {
-  const percent = (value, size) =>
-    Math.round(Math.min(100, Math.max(0, (value / size) * 100)) * 10_000) / 10_000
-  return { x: percent(x, width), y: percent(y, height) }
+  return { x: keepOnPage((x / width) * 100), y: keepOnPage((y / height) * 100) }
+}
+
+/** A percentage kept on the page (0–100) and rounded to the stored 4 decimals. */
+export function keepOnPage(percent) {
+  return Math.round(Math.min(100, Math.max(0, percent)) * 10_000) / 10_000
 }

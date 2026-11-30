@@ -1,5 +1,5 @@
 <script setup>
-import { ICON_TYPES, iconTypesIn } from '@/icon-types'
+import { ICON_DRAG_TYPE, ICON_TYPES, iconTypesIn } from '@/icon-types'
 import IconTile from '@/components/IconTile.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PdfPage from './PdfPage.vue'
@@ -15,13 +15,14 @@ const { pdf, pageCount, iconCounts } = defineProps({
 })
 const page = defineModel('page', { type: Number, required: true })
 const armed = defineModel('armed', { type: String, default: null })
-const emit = defineEmits(['shortcuts'])
+// place-centre: Enter on an icon type places one at the centre of the view (DESIGN.md §2.1)
+const emit = defineEmits(['shortcuts', 'place-centre'])
 
-// read by IconLayer.vue when the icon type is dropped on the plan
-const DRAG_TYPE = 'application/x-plan-icon-type'
+// IconLayer.vue reads this when the icon type is dropped on the plan. (Native drag and drop:
+// on a touch tablet, click-to-place does the same job.)
 function onDragStart(event, type) {
   armed.value = null
-  event.dataTransfer.setData(DRAG_TYPE, type)
+  event.dataTransfer.setData(ICON_DRAG_TYPE, type)
   event.dataTransfer.effectAllowed = 'copy'
 }
 
@@ -52,6 +53,7 @@ const countText = (n) => (n === 0 ? 'No icons yet' : n === 1 ? '1 icon' : `${n} 
         :aria-keyshortcuts="String(order.indexOf(type) + 1)"
         draggable="true"
         @click="armed = armed === type ? null : type"
+        @keydown.enter.prevent="emit('place-centre', type)"
         @dragstart="onDragStart($event, type)"
       >
         <IconTile :type="type" />

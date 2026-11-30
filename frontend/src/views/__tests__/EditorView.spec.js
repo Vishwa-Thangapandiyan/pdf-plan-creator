@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils'
+import { mount, flushPromises, RouterLinkStub, enableAutoUnmount } from '@vue/test-utils'
 import EditorView from '../EditorView.vue'
 import { openPdf, drawPage } from '@/pdf/pdf'
 
@@ -9,6 +9,9 @@ vi.mock('@/pdf/pdf', async (importOriginal) => {
   const real = await importOriginal()
   return { ...real, openPdf: vi.fn(), drawPage: vi.fn() }
 })
+
+// each test's editor is unmounted after it, so its window listeners don't hear the next test
+enableAutoUnmount(afterEach)
 
 function fakePdf(numPages = 2) {
   const page = { getViewport: ({ scale }) => ({ width: 842 * scale, height: 595 * scale }) }
@@ -157,15 +160,19 @@ describe('EditorView', () => {
     expect(toggle.attributes('aria-expanded')).toBe('true')
   })
 
-  it('switches between the Agent and Legend tabs', async () => {
+  it('opens on the Legend tab (the agent arrives in Step 5); the tabs switch by click or arrow key', async () => {
     const { wrapper } = await openEditor({ status: 200, body: PLAN })
-    const legendTab = wrapper.get('#tab-legend')
-    expect(wrapper.get('#tab-agent').attributes('aria-selected')).toBe('true')
-    expect(wrapper.get('#p-legend').attributes('hidden')).toBeDefined()
-    await legendTab.trigger('click')
-    expect(legendTab.attributes('aria-selected')).toBe('true')
+    const agentTab = wrapper.get('#tab-agent')
+    expect(wrapper.get('#tab-legend').attributes('aria-selected')).toBe('true')
     expect(wrapper.get('#p-agent').attributes('hidden')).toBeDefined()
-    expect(wrapper.get('#p-legend').attributes('hidden')).toBeUndefined()
+    await agentTab.trigger('click')
+    expect(agentTab.attributes('aria-selected')).toBe('true')
+    expect(wrapper.get('#p-legend').attributes('hidden')).toBeDefined()
+    expect(wrapper.get('#p-agent').attributes('hidden')).toBeUndefined()
+    await agentTab.trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper.get('#tab-legend').attributes('aria-selected')).toBe('true')
+    expect(wrapper.get('#tab-legend').attributes('tabindex')).toBe('0')
+    expect(agentTab.attributes('tabindex')).toBe('-1')
   })
 
   it('shows the layout in grey while the plan is opening', async () => {
@@ -329,7 +336,7 @@ describe('EditorView: placing, selecting, moving and deleting icons', () => {
 
   it('selects an icon dropped from the palette', async () => {
     const wrapper = await editing()
-    layer(wrapper).vm.$emit('place', { type: 'tv', x: 60, y: 30, dropped: true })
+    layer(wrapper).vm.$emit('place', { type: 'tv', x: 60, y: 30, select: true })
     await flushPromises()
     expect(readout(wrapper).text()).toContain('TV')
     expect(readout(wrapper).text()).toContain('60.00% across · 30.00% down')
@@ -449,7 +456,7 @@ describe('EditorView: undo, redo and keyboard shortcuts', () => {
 
   it('Ctrl+Z and Ctrl+Shift+Z undo and redo; an undone placement is no longer selected', async () => {
     const wrapper = await editing()
-    layer(wrapper).vm.$emit('place', { type: 'tv', x: 5, y: 5, dropped: true })
+    layer(wrapper).vm.$emit('place', { type: 'tv', x: 5, y: 5, select: true })
     await flushPromises()
     expect(layer(wrapper).props('selected')).toMatch(/^new-/)
     press('z', { ctrlKey: true })
@@ -595,5 +602,115 @@ describe('EditorView: below 768px, view only', () => {
     await flushPromises()
     expect(wrapper.find('.phone-note').exists()).toBe(false)
     expect(layer(wrapper).props('editable')).toBe(true)
+  })
+})
+
+describe('EditorView: Gate 3 fixes', () => {
+  const layer = (wrapper) => wrapper.findComponent({ name: 'IconLayer' })
+  const press = (key, extra = {}) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...extra }))
+  const box = { left: 0, top: 0, width: 800, height: 600 }
+  async function editing() {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    await flushPromises()
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(box)
+    return wrapper
+  }
+
+  it('Enter on an icon type places one at the centre of the view, selected for nudging', async () => {
+    const wrapper = await editing()
+    await wrapper.get('.item[data-type="parking"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(layer(wrapper).props('icons').at(-1)).toMatchObject({
+      icon_type: 'parking',
+      position_x: 50,
+      position_y: 50,
+    })
+    expect(wrapper.get('.readout .what').text()).toBe('Parking')
+    press('ArrowLeft', { shiftKey: true })
+    await flushPromises()
+    expect(wrapper.get('.readout .xy').text()).toBe('49.00% across · 50.00% down')
+  })
+
+  it('Enter while placing places one, selects it and stops placing', async () => {
+    const wrapper = await editing()
+    press('5')
+    press('Enter')
+    await flushPromises()
+    expect(layer(wrapper).props('armed')).toBeNull()
+    expect(wrapper.get('.readout .what').text()).toBe('TV')
+  })
+
+  it('says “a TV”, not “a tv”, while placing', async () => {
+    const wrapper = await editing()
+    press('5')
+    await flushPromises()
+    expect(wrapper.get('.placing-hint strong').text()).toBe('TV')
+  })
+
+  it('shows the position live in the readout while an icon is dragged', async () => {
+    const wrapper = await editing()
+    layer(wrapper).vm.$emit('select', 'saved-1')
+    layer(wrapper).vm.$emit('point', { x: 12.345, y: 67.8 })
+    await flushPromises()
+    expect(wrapper.get('.readout .xy').text()).toBe('12.35% across · 67.80% down')
+  })
+
+  it('says the changes are unsaved, and warns before the tab closes, until they are undone', async () => {
+    const wrapper = await editing()
+    const leaving = () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    expect(wrapper.find('.status').exists()).toBe(false)
+    expect(leaving()).toBe(false)
+    layer(wrapper).vm.$emit('move', 'saved-1', { x: 1, y: 1 })
+    await flushPromises()
+    expect(wrapper.get('.status').text()).toBe('Unsaved changes')
+    expect(leaving()).toBe(true)
+    press('z', { ctrlKey: true })
+    await flushPromises()
+    expect(wrapper.find('.status').exists()).toBe(false)
+  })
+
+  it('undo and redo go to the page they change', async () => {
+    const wrapper = await editing()
+    await wrapper.get('button[aria-label="Next page"]').trigger('click')
+    layer(wrapper).vm.$emit('move', 'saved-3', { x: 1, y: 1 }) // the first aid, on page 2
+    await wrapper.get('button[aria-label="Previous page"]').trigger('click')
+    press('z', { ctrlKey: true })
+    await flushPromises()
+    expect(wrapper.get('.pg').text()).toContain('2 of 2')
+  })
+
+  it('a page that can’t be drawn says so, and Try again draws it afresh', async () => {
+    drawPage.mockImplementation(() => ({
+      promise: Promise.reject(new Error('bad page')),
+      cancel: vi.fn(),
+    }))
+    const wrapper = await editing()
+    await new Promise((done) => setTimeout(done, 150)) // the plan draws after the 120ms pause
+    await flushPromises()
+    const alert = wrapper.get('main.canvas [role="alert"]')
+    expect(alert.text()).toContain('This page can’t be shown')
+    expect(alert.text()).toContain('it may be damaged')
+    drawPage.mockImplementation(() => ({ promise: Promise.resolve(), cancel: vi.fn() }))
+    await alert.get('button').trigger('click')
+    await new Promise((done) => setTimeout(done, 150))
+    await flushPromises()
+    expect(wrapper.find('main.canvas [role="alert"]').exists()).toBe(false)
+  })
+
+  it('lets go of Space when the window loses focus, so the page doesn’t stay in move mode', async () => {
+    const wrapper = await editing()
+    const well = wrapper.get('main.canvas')
+    await well.trigger('pointerenter')
+    press(' ', { code: 'Space' })
+    await flushPromises()
+    expect(well.classes()).toContain('pan')
+    window.dispatchEvent(new Event('blur'))
+    await flushPromises()
+    expect(well.classes()).not.toContain('pan')
   })
 })

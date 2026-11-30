@@ -11,6 +11,9 @@ export const ICON_TYPES = {
   parking: { label: 'Parking', symbol: 'park', kind: 'ink', group: 'home' },
 }
 
+/** The drag-and-drop data type that carries an icon type from the palette to the plan. */
+export const ICON_DRAG_TYPE = 'application/x-plan-icon-type'
+
 /** The icon type keys in one palette group, in order: 'safety' or 'home'. */
 export function iconTypesIn(group) {
   return Object.keys(ICON_TYPES).filter((type) => ICON_TYPES[type].group === group)

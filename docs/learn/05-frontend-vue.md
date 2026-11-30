@@ -1,6 +1,6 @@
 # 05 · The frontend (Vue)
 
-> ⏱ About 6 minutes · Code: `frontend/src/components/`, `frontend/src/views/EditorView.vue`
+> ⏱ About 5 minutes · Code: `frontend/src/components/`, `frontend/src/views/EditorView.vue`
 
 ## 🧭 In short
 

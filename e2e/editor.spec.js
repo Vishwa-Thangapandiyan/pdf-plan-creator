@@ -55,15 +55,15 @@ test('zoom with the buttons and Ctrl+scroll, move with Space+drag, and fit again
   page,
 }) => {
   await openEditor(page)
-  const sheet = page.locator('.canvas .page')
+  const pageBox = page.locator('.canvas .page')
   const zoom = page.getByLabel('Zoom level')
-  const fitted = (await sheet.boundingBox()).width
+  const fitted = (await pageBox.boundingBox()).width
 
   await page.getByRole('button', { name: 'Zoom in' }).click()
   await expect(zoom).toHaveText('125%')
-  expect((await sheet.boundingBox()).width).toBeCloseTo(fitted * 1.25, -1)
+  expect((await pageBox.boundingBox()).width).toBeCloseTo(fitted * 1.25, -1)
 
-  const well = page.locator('main.canvas')
+  const well = page.locator('main.canvas .scroller') // the part that scrolls
   const view = await well.boundingBox()
   const middle = { x: view.x + view.width / 2, y: view.y + view.height / 2 }
   await page.mouse.move(middle.x, middle.y)
@@ -84,7 +84,16 @@ test('zoom with the buttons and Ctrl+scroll, move with Space+drag, and fit again
   expect(after.left - before.left).toBeCloseTo(150, -1)
   expect(after.top - before.top).toBeCloseTo(100, -1)
 
+  // however far it's zoomed and moved, the page and zoom bar and the readout stay in view
+  const frame = await page.locator('main.canvas').boundingBox()
+  for (const overlay of ['.navzoom', '.readout']) {
+    const at = await page.locator(overlay).boundingBox()
+    expect(at.x).toBeGreaterThanOrEqual(frame.x)
+    expect(at.x + at.width).toBeLessThanOrEqual(frame.x + frame.width)
+    expect(at.y + at.height).toBeLessThanOrEqual(frame.y + frame.height)
+  }
+
   await page.getByRole('button', { name: 'Fit page to screen' }).click()
   await expect(zoom).toHaveText('100%')
-  expect((await sheet.boundingBox()).width).toBeCloseTo(fitted, 0)
+  expect((await pageBox.boundingBox()).width).toBeCloseTo(fitted, 0)
 })

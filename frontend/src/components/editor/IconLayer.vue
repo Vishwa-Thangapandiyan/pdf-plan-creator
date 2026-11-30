@@ -12,17 +12,18 @@ import {
 import 'konva/lib/shapes/Image'
 import 'konva/lib/shapes/Circle'
 import 'konva/lib/shapes/Rect'
-import { ICON_TYPES } from '@/icon-types'
+import { ICON_DRAG_TYPE, ICON_TYPES } from '@/icon-types'
 import { GLYPH, TILE, loadGlyphs } from '@/editor/glyphs'
 import { toPercent, toPixels } from '@/pdf/view-maths'
+import { snap } from '@/editor/snap'
 
 // The icons on one page, drawn by Konva on a transparent canvas laid exactly over the PDF page.
 // The stage is the same size as the drawn page, so the coordinate rule is one multiplication:
 // pixel = percent ÷ 100 × the page's size on screen (toPixels), and back again (toPercent) when
 // an icon is placed or moved. Icons keep one size on screen at every zoom, like map pins.
 //
-// What you can do here: click an icon to select it, drag it to move it, click the empty page to
-// let go of it. With an icon type armed (chosen in the palette), a ghost follows the pointer and
+// What you can do here: click an icon to select it, drag it to move it (it snaps into line with
+// other icons, with a guide; Ctrl/⌘ turns that off), click the empty page to let go of it. With an icon type armed (chosen in the palette), a ghost follows the pointer and
 // a click places it. An icon type dragged from the palette is placed where it's dropped.
 const {
   width,
@@ -60,9 +61,29 @@ const size = (type) => {
 }
 const interactive = computed(() => editable && !armed && !locked)
 
-// keeps a dragged icon's centre on the page
-function onPage(pos) {
-  return { x: Math.min(width, Math.max(0, pos.x)), y: Math.min(height, Math.max(0, pos.y)) }
+// While an icon is dragged: kept on the page, and snapped into line with the page's other icons.
+const guides = shallowRef(null) // { x, y } percent of the lines snapped to (either may be null)
+function dragBound(key, pos, event) {
+  const onPage = {
+    x: Math.min(width, Math.max(0, pos.x)),
+    y: Math.min(height, Math.max(0, pos.y)),
+  }
+  if (event?.ctrlKey || event?.metaKey) {
+    guides.value = null
+    return onPage
+  }
+  const others = icons
+    .filter((icon) => icon.key !== key)
+    .map((icon) => toPixels({ x: icon.position_x, y: icon.position_y }, { width, height }))
+  const snapped = snap(onPage, others)
+  guides.value =
+    snapped.guideX === null && snapped.guideY === null
+      ? null
+      : {
+          x: snapped.guideX === null ? null : (snapped.guideX / width) * 100,
+          y: snapped.guideY === null ? null : (snapped.guideY / height) * 100,
+        }
+  return { x: snapped.x, y: snapped.y }
 }
 
 const shapes = computed(() =>
@@ -76,7 +97,7 @@ const shapes = computed(() =>
         ...at,
         draggable: interactive.value,
         listening: interactive.value,
-        dragBoundFunc: onPage,
+        dragBoundFunc: (pos, event) => dragBound(icon.key, pos, event),
         name: icon.key,
       },
       image: image && { image, width: s, height: s, offsetX: s / 2, offsetY: s / 2 },
@@ -101,6 +122,7 @@ const shapes = computed(() =>
 // for every icon. Each icon's group is named with its key.
 const keyOf = (node) => node?.findAncestor?.('Group', true)?.name() || null
 function onPress(event) {
+  if (event.evt?.button > 0) return // a middle-button drag moves around the page instead
   const key = keyOf(event.target)
   if (key) emit('select', key)
 }
@@ -111,6 +133,7 @@ function onDragEnd(event) {
   const key = keyOf(event.target)
   if (key) emit('move', key, toPercent(event.target.position(), { width, height }))
   emit('point', null)
+  guides.value = null
 }
 function onStageClick(event) {
   if (event.target === event.target.getStage() && interactive.value) emit('select', null)
@@ -149,28 +172,30 @@ function onClick(event) {
   emit('place', { type: armed, ...percentAt(event) })
 }
 
-const DRAG_TYPE = 'application/x-plan-icon-type' // set by the palette (EditorPalette.vue)
 function onDragOver(event) {
-  if (!editable || !event.dataTransfer?.types.includes(DRAG_TYPE)) return
+  if (!editable || !event.dataTransfer?.types.includes(ICON_DRAG_TYPE)) return
   event.preventDefault() // allows the drop
   event.dataTransfer.dropEffect = 'copy'
 }
 function onDrop(event) {
-  const type = event.dataTransfer?.getData(DRAG_TYPE)
+  const type = event.dataTransfer?.getData(ICON_DRAG_TYPE)
   if (!editable || !ICON_TYPES[type]) return
   event.preventDefault()
-  emit('place', { type, ...percentAt(event), dropped: true })
+  emit('place', { type, ...percentAt(event), select: true })
 }
 
 const ghost = computed(() => (armed && hover.value && glyphs.value?.[armed]?.src) || null)
 const fmt = (n) => n.toFixed(2)
 
-// A canvas is one picture to a screen reader, so each icon is also a (visually hidden) button:
-// keyboard users Tab to an icon to select it, then use the readout or the keys.
+// A canvas is one picture to a screen reader, so each icon is also a (visually hidden) button.
+// Tabbing onto one selects it, so its blue ring shows where the keyboard is; then the arrow
+// keys nudge it and Delete removes it. data-x/data-y carry the stored values in full.
 const round = (n) => Math.round(n * 10) / 10
 const described = computed(() =>
   icons.map((icon) => ({
     key: icon.key,
+    x: icon.position_x,
+    y: icon.position_y,
     text: `${ICON_TYPES[icon.icon_type]?.label ?? icon.icon_type}, ${round(icon.position_x)}% across, ${round(icon.position_y)}% down`,
   })),
 )
@@ -203,6 +228,10 @@ const described = computed(() =>
       </VLayer>
     </VStage>
 
+    <template v-if="guides">
+      <span v-if="guides.x !== null" class="guide guide-x" :style="{ left: `${guides.x}%` }"></span>
+      <span v-if="guides.y !== null" class="guide guide-y" :style="{ top: `${guides.y}%` }"></span>
+    </template>
     <template v-if="ghost">
       <span class="guide guide-x" :style="{ left: `${hover.x}%` }"></span>
       <span class="guide guide-y" :style="{ top: `${hover.y}%` }"></span>
@@ -218,6 +247,9 @@ const described = computed(() =>
           v-if="editable"
           type="button"
           :aria-pressed="item.key === selected"
+          :data-x="item.x"
+          :data-y="item.y"
+          @focus="emit('select', item.key)"
           @click.stop="emit('select', item.key)"
         >
           {{ item.text }}

@@ -42,12 +42,12 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | Drag an icon onto the plan; see it immediately | Spec | 3 |
 | Move and delete icons | Spec | 3 |
 | Positions stored as % of the page, so zoom and window size never move an icon | Spec | 3 |
-| **Click-to-place:** click an icon type, then click the plan; it stays armed until Esc, with guide lines and the room under the cursor | Expected (from the critique) | 3 |
+| **Click-to-place:** click an icon type, then click the plan; it stays armed until Esc, with guide lines and the position under the cursor (the room name joins in Step 5, from the PDF text layer, ADR 0002) | Expected (from the critique) | 3 |
 | Keyboard: Enter places at the centre of the view, arrows nudge (Shift for further), Delete removes, Esc deselects | Expected | 3 |
 | Keyboard shortcuts sheet (`?`, or the link under the icon types); keys 1–6 choose an icon type | Expected | 3 |
 | Undo / redo (Ctrl+Z, Ctrl+Shift+Z), kept in the data | Expected | 3 |
 | Zoom (−, %, +, fit page, Ctrl+scroll) and pan (Space+drag) | Expected | 3 |
-| Selection readout: icon type, room, "34.52% across · 72.39% down", delete | Ours | 3 |
+| Selection readout: icon type, "34.52% across · 72.39% down", delete (the room joins in Step 5) | Ours | 3 |
 | **Page rulers**, 0–100 across and down on the page edges, marking the selected icon or the one being placed | Ours | 3 |
 | Alignment guides near other icons (Ctrl turns snapping off) | Expected | 3 |
 | Safety icons in IS 16451 colours; everyday icons as plain ink | Ours | 3 |

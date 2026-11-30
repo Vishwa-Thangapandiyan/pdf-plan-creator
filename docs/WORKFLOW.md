@@ -100,6 +100,19 @@ Teach-back (30 Nov): the dense `03` lost Vishwa (he has ADHD and reads best in s
 - [x] `docs/learn/05`, `06`, in the short shape
 - [x] Rewrite `docs/learn/10-agents-explained.md` in the short shape, ready for Step 5 (`00`, `01`, `11` stay as they are: their gates passed, and build-step docs are overviews now)
 
+*Gate 3 record (30 Nov 2026):* tests green: backend 90, frontend 151, e2e 13 (26/26 on a double run). Acceptance 2–5 have Playwright tests named after them; 6 and 8 need Save and moved to Step 4. Code review (standards and spec, independent) found no blockers. The design review is in `docs/design/reviews/step-3.md`: independent critique 28/40 and 6.7/10, before the fixes. Fixed:
+- controls that scrolled away when zoomed;
+- Enter-to-place now selects the new icon;
+- visible keyboard focus on icons;
+- an "Unsaved changes" status and a warning on close;
+- the editor opens on the Legend tab;
+- alignment guides with snapping;
+- the Space/pan edge cases;
+- page draw errors are shown;
+- undo goes to the page it changed.
+
+Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), URL state. Teach-back (overview, Vishwa's call) and Vishwa's OK are pending.
+
 ## Step 4: Screens and saving (build) · `step-4-screens`
 
 - [ ] Dashboard register: thumbnail, name, pages, safety tally, dates ("29 Nov 2026"), View / Edit / ⋯; first-run (drop a PDF, or open the sample), loading and error states; drop a PDF anywhere

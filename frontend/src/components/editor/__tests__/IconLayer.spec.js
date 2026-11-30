@@ -101,6 +101,13 @@ describe('IconLayer: selecting and moving', () => {
     expect(wrapper.emitted('select')).toEqual([['new-2'], [null]])
   })
 
+  it('ignores a middle-button press, which moves around the page instead', async () => {
+    const wrapper = await layer()
+    const sofa = { findAncestor: () => ({ name: () => 'new-2' }) }
+    wrapper.findComponent(Stage).vm.$emit('pointerdown', { target: sofa, evt: { button: 1 } })
+    expect(wrapper.emitted('select')).toBeUndefined()
+  })
+
   it('reports where a dragged icon ends up, in percent', async () => {
     const wrapper = await layer()
     const group = { position: () => ({ x: 200, y: 150 }), name: () => 'saved-1' }
@@ -123,6 +130,37 @@ describe('IconLayer: selecting and moving', () => {
     for (const props of [{ armed: 'tv' }, { locked: true }, { editable: false }]) {
       expect(configs(await layer(props), 'group')[0]).toMatchObject({ draggable: false })
     }
+  })
+})
+
+describe('IconLayer: alignment guides while dragging', () => {
+  // the sofa (new-2) is at (400, 600); drag the extinguisher near its line across
+  const bound = async (event) => {
+    const wrapper = await layer()
+    const fn = groups(wrapper)[0].props('config').dragBoundFunc
+    return { wrapper, at: fn({ x: 404, y: 300 }, event) }
+  }
+
+  it('snaps onto another icon’s line and shows a guide there', async () => {
+    const { wrapper, at } = await bound({})
+    expect(at).toEqual({ x: 400, y: 300 })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('.guide-x').attributes('style')).toBe('left: 50%;')
+    expect(wrapper.find('.guide-y').exists()).toBe(false)
+  })
+
+  it('doesn’t snap with Ctrl or ⌘ held', async () => {
+    expect((await bound({ ctrlKey: true })).at).toEqual({ x: 404, y: 300 })
+    expect((await bound({ metaKey: true })).at).toEqual({ x: 404, y: 300 })
+  })
+
+  it('takes the guides away when the drag ends', async () => {
+    const { wrapper } = await bound({})
+    const group = { position: () => ({ x: 400, y: 300 }), name: () => 'saved-1' }
+    group.findAncestor = () => group
+    wrapper.findComponent(Stage).vm.$emit('dragend', { target: group })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.guide').exists()).toBe(false)
   })
 })
 
@@ -174,7 +212,7 @@ describe('IconLayer: placing', () => {
     await wrapper.trigger('drop', drop('kitchen_stove'))
     await wrapper.trigger('drop', drop('lamp'))
     expect(wrapper.emitted('place')).toEqual([
-      [{ type: 'kitchen_stove', x: 100, y: 100, dropped: true }],
+      [{ type: 'kitchen_stove', x: 100, y: 100, select: true }],
     ])
   })
 })
@@ -188,8 +226,10 @@ describe('IconLayer: for keyboards and screen readers', () => {
       'Sofa, 50% across, 100% down',
     ])
     expect(buttons[0].attributes('aria-pressed')).toBe('true')
+    expect(buttons[0].attributes()).toMatchObject({ 'data-x': '35', 'data-y': '45' })
     await buttons[1].trigger('click')
-    expect(wrapper.emitted('select')).toEqual([['new-2']])
+    await buttons[0].trigger('focus') // Tabbing onto an icon selects it, so its ring shows
+    expect(wrapper.emitted('select')).toEqual([['new-2'], ['saved-1']])
   })
 
   it('lists icons as plain text when the page is view-only, and nothing on an empty page', async () => {
