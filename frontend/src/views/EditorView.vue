@@ -1,13 +1,24 @@
 <script setup>
-import { computed, markRaw, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import {
+  computed,
+  markRaw,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from 'vue'
 import { fetchPlan } from '@/api/plans'
 import { openPdf, pdfErrorText } from '@/pdf/pdf'
 import { useIconHistory } from '@/editor/icon-history'
+import { nudged, shortcutFor } from '@/editor/shortcuts'
 import AppShell from '@/components/AppShell.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import EditorPalette from '@/components/editor/EditorPalette.vue'
 import EditorCanvas from '@/components/editor/EditorCanvas.vue'
 import EditorSide from '@/components/editor/EditorSide.vue'
+import KeyboardSheet from '@/components/editor/KeyboardSheet.vue'
 import '@/styles/editor.css'
 
 // The editor (docs/DESIGN.md §2.1): icon types and pages on the left, the plan in the middle,
@@ -95,6 +106,73 @@ function remove(key) {
   history.remove(key)
   if (selected.value === key) selected.value = null
 }
+function undo() {
+  history.undo()
+  forgetGone()
+}
+function redo() {
+  history.redo()
+  forgetGone()
+}
+// undoing a placement takes the icon away, so it can't stay selected
+function forgetGone() {
+  if (!pageIcons.value.some((icon) => icon.key === selected.value)) selected.value = null
+}
+
+// ---- keyboard shortcuts (editor/shortcuts.js says which key does what) ----
+const canvas = useTemplateRef('canvas')
+const showKeys = ref(false)
+const chosen = () => pageIcons.value.find((icon) => icon.key === selected.value)
+
+const ACTIONS = {
+  help: () => (showKeys.value = true),
+  undo,
+  redo,
+  'zoom-in': () => canvas.value?.zoomIn(),
+  'zoom-out': () => canvas.value?.zoomOut(),
+  fit: () => canvas.value?.fit(),
+  // one step back at a time: stop placing first, then let go of the selected icon
+  escape: () => (armed.value ? (armed.value = null) : (selected.value = null)),
+  delete: () => !armed.value && chosen() && remove(selected.value),
+  place: () => {
+    const at = armed.value && canvas.value?.viewCentre()
+    if (at) place({ type: armed.value, ...at })
+  },
+  nudge: ({ dx, dy }) => {
+    const icon = chosen()
+    if (icon) move(icon.key, nudged({ x: icon.position_x, y: icon.position_y }, { dx, dy }))
+  },
+  arm: ({ type }) => (armed.value = armed.value === type ? null : type),
+  'next-page': () => page.value < pageCount.value && page.value++,
+  'previous-page': () => page.value > 1 && page.value--,
+}
+// keys that also mean something to the browser, and are taken over only when they do something here
+const TAKES_OVER = new Set([
+  'undo',
+  'redo',
+  'zoom-in',
+  'zoom-out',
+  'help',
+  'next-page',
+  'previous-page',
+])
+
+function onKeydown(event) {
+  if (!plan.value || !editing.value) return
+  const shortcut = shortcutFor(event)
+  if (!shortcut) return
+  const acts =
+    TAKES_OVER.has(shortcut.action) ||
+    (shortcut.action === 'nudge' && chosen()) ||
+    (shortcut.action === 'delete' && chosen() && !armed.value) ||
+    (shortcut.action === 'place' && armed.value)
+  if (acts) event.preventDefault() // so Ctrl+Z doesn't also undo in the page, arrows don't scroll
+  ACTIONS[shortcut.action](shortcut)
+}
+// Below 768px the editor is view-only (DESIGN.md §2.1), so its shortcuts are off there.
+const editing = ref(true)
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
@@ -111,10 +189,26 @@ function remove(key) {
 
     <template v-if="plan" #actions>
       <div class="tb-group edit-only">
-        <button type="button" class="iconbtn" aria-label="Undo" disabled>
+        <button
+          type="button"
+          class="iconbtn"
+          aria-label="Undo"
+          aria-keyshortcuts="Control+Z"
+          title="Undo · Ctrl+Z"
+          :disabled="!history.canUndo.value"
+          @click="undo"
+        >
           <AppIcon name="undo" />
         </button>
-        <button type="button" class="iconbtn" aria-label="Redo" disabled>
+        <button
+          type="button"
+          class="iconbtn"
+          aria-label="Redo"
+          aria-keyshortcuts="Control+Shift+Z"
+          title="Redo · Ctrl+Shift+Z"
+          :disabled="!history.canRedo.value"
+          @click="redo"
+        >
           <AppIcon name="redo" />
         </button>
         <span class="divider" aria-hidden="true"></span>
@@ -139,15 +233,18 @@ function remove(key) {
         v-model:page="page"
         v-model:armed="armed"
         :pdf="pdf"
+        @shortcuts="showKeys = true"
         :page-count="pageCount"
         :icon-counts="iconCounts"
       />
       <EditorCanvas
+        ref="canvas"
         v-model:page="page"
         v-model:zoom="zoom"
         v-model:selected="selected"
         v-model:armed="armed"
         :pdf="pdf"
+        @shortcuts="showKeys = true"
         :pdf-error="pdfError"
         :page-count="pageCount"
         :icons="pageIcons"
@@ -157,6 +254,7 @@ function remove(key) {
         @remove="remove"
       />
       <EditorSide v-model:tab="tab" @close="panelOpen = false" />
+      <KeyboardSheet v-model:open="showKeys" />
     </template>
 
     <!-- loading: the real layout with grey bars, not a spinner (DESIGN.md §9.4) -->

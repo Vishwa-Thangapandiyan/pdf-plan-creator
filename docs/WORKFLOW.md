@@ -93,7 +93,7 @@ Teach-back (30 Nov): the dense `03` lost Vishwa (he has ADHD and reads best in s
 - [x] Page rulers (0–100 across and down) marking the selected icon
 - [x] Icon set: the six SVGs from the sprite; fire extinguisher and first aid per IS 16451 (ADR 0004)
 - [x] Drag to place, or click an icon type then click the plan (armed until Esc); select, move, delete; the readout
-- [ ] Undo/redo (history in the data), keyboard shortcuts and the `?` shortcut sheet, arrow-key nudge
+- [x] Undo/redo (history in the data), keyboard shortcuts and the `?` shortcut sheet, arrow-key nudge
 - [ ] Legend tab: the whole-plan icon schedule and the coverage note
 - [ ] Below 768px the editor is view-only with its note
 - [ ] Check: place icons, zoom, resize the window; icons stay on the same spot of the plan

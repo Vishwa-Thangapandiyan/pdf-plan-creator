@@ -15,6 +15,7 @@ const { pdf, pageCount, iconCounts } = defineProps({
 })
 const page = defineModel('page', { type: Number, required: true })
 const armed = defineModel('armed', { type: String, default: null })
+const emit = defineEmits(['shortcuts'])
 
 // read by IconLayer.vue when the icon type is dropped on the plan
 const DRAG_TYPE = 'application/x-plan-icon-type'
@@ -24,6 +25,7 @@ function onDragStart(event, type) {
   event.dataTransfer.effectAllowed = 'copy'
 }
 
+const order = Object.keys(ICON_TYPES) // keys 1–6 choose these (editor/shortcuts.js)
 const groups = [
   { id: 'safety', label: 'Safety icons' },
   { id: 'home', label: 'Home and site' },
@@ -47,6 +49,7 @@ const countText = (n) => (n === 0 ? 'No icons yet' : n === 1 ? '1 icon' : `${n} 
         class="item"
         :data-type="type"
         :aria-pressed="armed === type"
+        :aria-keyshortcuts="String(order.indexOf(type) + 1)"
         draggable="true"
         @click="armed = armed === type ? null : type"
         @dragstart="onDragStart($event, type)"
@@ -57,6 +60,14 @@ const countText = (n) => (n === 0 ? 'No icons yet' : n === 1 ? '1 icon' : `${n} 
       </button>
       <p v-if="group.id === 'home'" class="hint">
         Drag onto the plan, or click one and then click the plan.
+        <button
+          type="button"
+          class="linkbtn"
+          aria-keyshortcuts="Shift+?"
+          @click="emit('shortcuts')"
+        >
+          Keyboard shortcuts
+        </button>
       </p>
     </section>
 

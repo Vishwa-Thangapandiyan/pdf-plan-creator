@@ -13,6 +13,7 @@ import {
   fitWidth,
   scrollToKeep,
   stepZoom,
+  toPercent,
   wheelZoom,
 } from '@/pdf/view-maths'
 
@@ -134,6 +135,25 @@ async function zoomTo(value, anchor) {
   well.value.scrollTop += scroll.top
 }
 
+/** The point at the centre of the view, in percent of the page (kept on the page). */
+function viewCentre() {
+  const view = well.value?.getBoundingClientRect()
+  const box = pageBox.value?.getBoundingClientRect()
+  if (!view || !box?.width) return null
+  return toPercent(
+    { x: view.left + view.width / 2 - box.left, y: view.top + view.height / 2 - box.top },
+    box,
+  )
+}
+
+// The editor's keyboard shortcuts (EditorView.vue) zoom and place through these.
+defineExpose({
+  zoomIn: () => zoomTo(stepZoom(zoom.value, 1)),
+  zoomOut: () => zoomTo(stepZoom(zoom.value, -1)),
+  fit: () => zoomTo(100),
+  viewCentre,
+})
+
 function onWheel(event) {
   if (!event.ctrlKey && !event.metaKey) return // a plain scroll moves around the page as usual
   event.preventDefault() // otherwise the browser zooms the whole screen
@@ -149,17 +169,6 @@ const typingIn = (target) => target?.closest?.('input, textarea, select, [conten
 
 function onKeydown(event) {
   if (typingIn(event.target)) return
-  if (event.key === 'Escape') {
-    // one step back at a time: stop placing first, then let go of the selected icon
-    if (armed.value) armed.value = null
-    else selected.value = null
-    return
-  }
-  if ((event.key === 'Delete' || event.key === 'Backspace') && chosen.value && !armed.value) {
-    event.preventDefault() // Backspace would otherwise go back a page in some browsers
-    emit('remove', chosen.value.key)
-    return
-  }
   if (event.code !== 'Space' || !hovering.value) return
   event.preventDefault() // otherwise Space scrolls the screen or presses the focused button
   spaceHeld.value = true

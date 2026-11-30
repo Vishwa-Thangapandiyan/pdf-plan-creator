@@ -19,8 +19,17 @@ beforeEach(() => {
   openPdf.mockImplementation(() => ({ promise: Promise.resolve(fakePdf()), destroy: vi.fn() }))
   drawPage.mockImplementation(() => ({ promise: Promise.resolve(), cancel: vi.fn() }))
   HTMLCanvasElement.prototype.getContext = () => ({ drawImage: vi.fn() })
+  // jsdom has no showModal (the shortcut sheet is a native <dialog>)
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   vi.clearAllMocks()
 })
@@ -407,5 +416,121 @@ describe('EditorView: placing, selecting, moving and deleting icons', () => {
     await flushPromises()
     expect(layer(wrapper).props('icons')).toHaveLength(2)
     input.remove()
+  })
+})
+
+describe('EditorView: undo, redo and keyboard shortcuts', () => {
+  const layer = (wrapper) => wrapper.findComponent({ name: 'IconLayer' })
+  const keys = (wrapper) =>
+    layer(wrapper)
+      .props('icons')
+      .map((i) => i.key)
+  const press = (key, extra = {}) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...extra }))
+  async function editing() {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    await flushPromises()
+    return wrapper
+  }
+  const button = (wrapper, name) => wrapper.get(`button[aria-label="${name}"]`)
+
+  it('undo and redo start disabled, then step through changes', async () => {
+    const wrapper = await editing()
+    expect(button(wrapper, 'Undo').attributes('disabled')).toBeDefined()
+    layer(wrapper).vm.$emit('move', 'saved-1', { x: 10, y: 10 })
+    await flushPromises()
+    await button(wrapper, 'Undo').trigger('click')
+    expect(layer(wrapper).props('icons')[0].position_x).toBe(35)
+    expect(button(wrapper, 'Undo').attributes('disabled')).toBeDefined()
+    await button(wrapper, 'Redo').trigger('click')
+    expect(layer(wrapper).props('icons')[0].position_x).toBe(10)
+    expect(button(wrapper, 'Redo').attributes('disabled')).toBeDefined()
+  })
+
+  it('Ctrl+Z and Ctrl+Shift+Z undo and redo; an undone placement is no longer selected', async () => {
+    const wrapper = await editing()
+    layer(wrapper).vm.$emit('place', { type: 'tv', x: 5, y: 5, dropped: true })
+    await flushPromises()
+    expect(layer(wrapper).props('selected')).toMatch(/^new-/)
+    press('z', { ctrlKey: true })
+    await flushPromises()
+    expect(keys(wrapper)).toEqual(['saved-1', 'saved-2'])
+    expect(layer(wrapper).props('selected')).toBeNull()
+    press('Z', { ctrlKey: true, shiftKey: true })
+    await flushPromises()
+    expect(keys(wrapper)).toHaveLength(3)
+  })
+
+  it('arrow keys nudge the selected icon 0.1%, with Shift 1%, and each nudge can be undone', async () => {
+    const wrapper = await editing()
+    layer(wrapper).vm.$emit('select', 'saved-1')
+    await flushPromises()
+    press('ArrowRight')
+    press('ArrowUp', { shiftKey: true })
+    await flushPromises()
+    expect(layer(wrapper).props('icons')[0]).toMatchObject({ position_x: 35.1, position_y: 44 })
+    expect(wrapper.get('.readout .xy').text()).toBe('35.10% across · 44.00% down')
+    press('z', { ctrlKey: true })
+    await flushPromises()
+    expect(layer(wrapper).props('icons')[0]).toMatchObject({ position_x: 35.1, position_y: 45 })
+  })
+
+  it('1–6 arm the icon types; Enter places the armed type at the centre of the view', async () => {
+    const wrapper = await editing()
+    press('2')
+    await flushPromises()
+    expect(layer(wrapper).props('armed')).toBe('first_aid')
+    // jsdom lays nothing out: give the view and the page the same 800 × 600 box
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 800,
+      height: 600,
+    })
+    press('Enter')
+    await flushPromises()
+    expect(layer(wrapper).props('icons').at(-1)).toMatchObject({
+      icon_type: 'first_aid',
+      position_x: 50,
+      position_y: 50,
+    })
+  })
+
+  it('PgDn and PgUp change the page; Ctrl+= and Ctrl+- zoom; Shift+1 fits', async () => {
+    const wrapper = await editing()
+    press('PageDown')
+    await flushPromises()
+    expect(wrapper.get('.pg').text()).toContain('2 of 2')
+    press('PageDown')
+    press('PageUp')
+    await flushPromises()
+    expect(wrapper.get('.pg').text()).toContain('1 of 2')
+    const zoom = () => wrapper.get('output[aria-label="Zoom level"]').text()
+    press('=', { ctrlKey: true })
+    await flushPromises()
+    expect(zoom()).toBe('125%')
+    press('-', { ctrlKey: true })
+    await flushPromises()
+    press('-', { ctrlKey: true })
+    await flushPromises()
+    expect(zoom()).toBe('75%')
+    press('!', { shiftKey: true, code: 'Digit1' })
+    await flushPromises()
+    expect(zoom()).toBe('100%')
+  })
+
+  it('? and the link under the icon types open the shortcut sheet', async () => {
+    const wrapper = await editing()
+    const sheet = () => wrapper.get('dialog')
+    press('?', { shiftKey: true })
+    await flushPromises()
+    expect(sheet().element.open).toBe(true)
+    expect(sheet().get('h2').text()).toBe('Keyboard shortcuts')
+    expect(sheet().text()).toContain('Move the selected icon 0.1% (with Shift, 1%)')
+    expect(sheet().findAll('tr').at(5).text()).toBe('Undo · redoCtrl+Z · Ctrl+Shift+Z')
+    await sheet().get('button[aria-label="Close"]').trigger('click')
+    expect(sheet().element.open).toBe(false)
+    await wrapper.get('.linkbtn').trigger('click')
+    expect(sheet().element.open).toBe(true)
   })
 })

@@ -208,3 +208,46 @@ test('Multiple icons can be placed on the same page', async ({ page, request }) 
     await expect.poll(() => colourAt(page, x, 30).then(isGreen)).toBe(true)
   await expect.poll(() => colourAt(page, 50, 75).then(isRed)).toBe(true)
 })
+
+test('the keyboard: place, nudge, undo and redo, and the shortcut sheet', async ({
+  page,
+  request,
+}) => {
+  const id = await samplePlan(request, [])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openEditor(page, id)
+  const readout = page.locator('.readout')
+
+  // 1 arms the fire extinguisher, Enter places one at the centre of the view
+  await page.keyboard.press('1')
+  await expect(page.getByRole('button', { name: 'Fire extinguisher' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(iconList(page).getByRole('listitem')).toHaveCount(1)
+
+  // select it with the keyboard, then nudge it 1% right
+  await iconList(page).getByRole('button').focus()
+  await page.keyboard.press('Enter')
+  const before = (await readout.locator('.xy').textContent()).match(/[\d.]+/g).map(Number)
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect
+    .poll(async () => (await readout.locator('.xy').textContent()).match(/[\d.]+/g).map(Number)[0])
+    .toBeCloseTo(before[0] + 1, 2)
+
+  // undo the nudge and the placement; redo brings the icon back
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await page.keyboard.press('Control+z')
+  await expect(iconList(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  await page.keyboard.press('Control+Shift+Z')
+  await expect(iconList(page).getByRole('listitem')).toHaveCount(1)
+
+  await page.keyboard.press('?')
+  const sheet = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
+  await expect(sheet).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+})
