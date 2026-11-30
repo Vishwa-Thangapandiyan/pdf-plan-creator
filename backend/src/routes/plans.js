@@ -1,9 +1,15 @@
 import { Router } from 'express'
+import { readFile } from 'node:fs/promises'
 import multer from 'multer'
 import { HttpError } from '../http-error.js'
 import { checkPdf, createPdfStore, tooBigMessage } from '../pdf-files.js'
 import { checkName, checkSave, planIdFrom } from '../plan-input.js'
 import { createPlanStore } from '../plan-store.js'
+
+// The sample plan behind "Or try it on a sample plan first": two pages drawn to IS 962,
+// built by samples/make-sample-pdf.mjs.
+const SAMPLE_PDF = new URL('../../../samples/2bhk-sample.pdf', import.meta.url)
+const SAMPLE_NAME = '2BHK Residence (sample)'
 
 // The plans API: every route, its fields and its errors are listed in docs/learn/API.md.
 // Each route checks its input (plan-input.js), then calls the store (plan-store.js, the SQL)
@@ -35,6 +41,18 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
     })
   }
 
+  // Saves the PDF, then adds the plan. If the database refuses, the file is removed again,
+  // so there's never a file without a plan.
+  async function createPlan(name, pdfBuffer) {
+    const pdfFileName = await pdfs.save(pdfBuffer)
+    try {
+      return await plans.create({ name, pdfFileName })
+    } catch (err) {
+      await pdfs.remove(pdfFileName)
+      throw err
+    }
+  }
+
   // The plan id from the address (/api/plans/7), or a 404 if there can't be such a plan.
   function idOf(req) {
     const id = planIdFrom(req.params.id)
@@ -53,15 +71,14 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
     checkPdf(req.file)
     const name = checkName(req.body?.name)
 
-    const pdfFileName = await pdfs.save(req.file.buffer)
-    let plan
-    try {
-      plan = await plans.create({ name, pdfFileName })
-    } catch (err) {
-      await pdfs.remove(pdfFileName) // no plan, so don't keep its file
-      throw err
-    }
-    res.status(201).location(`/api/plans/${plan.id}`).json(plan)
+    sendCreated(res, await createPlan(name, req.file.buffer))
+  })
+
+  // POST /api/plans/sample: a new plan from the sample PDF, for trying the app without a PDF
+  // of your own. Each call makes a new plan with its own copy of the file, so deleting it
+  // (or editing it) never affects the sample itself.
+  router.post('/plans/sample', async (req, res) => {
+    sendCreated(res, await createPlan(SAMPLE_NAME, await readFile(SAMPLE_PDF)))
   })
 
   // GET /api/plans/:id: one plan with all its icons (opening it in the editor).
@@ -106,6 +123,10 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
   })
 
   return router
+}
+
+function sendCreated(res, plan) {
+  res.status(201).location(`/api/plans/${plan.id}`).json(plan)
 }
 
 function noSuchPlan(id) {

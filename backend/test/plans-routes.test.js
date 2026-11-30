@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import request from 'supertest'
-import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createApp } from '../src/app.js'
@@ -254,6 +254,32 @@ describe('the plans routes', () => {
       const res = await request(app).get(`/api/plans/${plan.id}`)
       expect(res.body.name).toBe('Sai Residency')
       expect(res.body.icons).toHaveLength(2)
+    })
+  })
+
+  describe('POST /api/plans/sample', () => {
+    const samplePdf = () => readFile(new URL('../../samples/2bhk-sample.pdf', import.meta.url))
+
+    it('creates a new plan with its own copy of the 2-page sample PDF', async () => {
+      const res = await request(app).post('/api/plans/sample')
+      expect(res.status).toBe(201)
+      expect(res.body).toMatchObject({ name: '2BHK Residence (sample)', icons: [] })
+      expect(res.headers.location).toBe(`/api/plans/${res.body.id}`)
+
+      const files = await readdir(uploadDir)
+      expect(files).toHaveLength(1)
+      const copy = await readFile(path.join(uploadDir, files[0]))
+      expect(copy).toEqual(await samplePdf())
+      expect(copy.subarray(0, 5).toString()).toBe('%PDF-')
+    })
+
+    it('makes a separate plan each time, and deleting one leaves the sample intact', async () => {
+      const first = (await request(app).post('/api/plans/sample')).body
+      const second = (await request(app).post('/api/plans/sample')).body
+      expect(second.id).not.toBe(first.id)
+      await request(app).delete(`/api/plans/${first.id}`)
+      expect((await request(app).get(second.pdf_url)).status).toBe(200)
+      expect((await samplePdf()).length).toBeGreaterThan(0)
     })
   })
 

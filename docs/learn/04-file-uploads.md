@@ -61,6 +61,9 @@ The PDF goes on disk, and the database stores only its file name (`pdf_file_path
 ## The size limit
 The spec says 5MB. Real floor plans, especially scans, are often bigger, so the project allows **20MB**, set by `MAX_UPLOAD_MB` in `.env` (`backend/src/config.js`). Past the limit multer stops reading and raises `LIMIT_FILE_SIZE`. It never read the whole file, so it doesn't know the file's size. The request's `Content-Length` header does (the file plus a few hundred bytes of form), so the message can still name it: "This file is 23.8MB — the limit is 20MB." In Step 4 the browser will check the size before sending anything, so people see that message instantly instead of after a long upload.
 
+## The sample plan
+"Or try it on a sample plan first" sends `POST /api/plans/sample` with no body. The server copies `samples/2bhk-sample.pdf` into the uploads folder under a new random name and creates a plan for it, by the same `createPlan()` an upload uses. Each try gets its own copy, so deleting a sample plan never deletes the sample. The PDF is built from the design drawings by `node samples/make-sample-pdf.mjs`. Chromium prints the drawings to PDF and keeps the room labels as real text, which the agent will read in Step 5.
+
 ## Plain-words glossary
 - **multipart/form-data:** a request body made of parts (fields and files), split by a boundary line.
 - **multer:** the Express middleware that reads multipart bodies into `req.file` and `req.body`.

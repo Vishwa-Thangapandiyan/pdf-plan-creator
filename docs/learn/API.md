@@ -52,6 +52,11 @@ curl -F name="Sai Residency" -F pdf=@sai-residency.pdf localhost:3000/api/plans
 | 413 | `This file is 23.8MB — the limit is 20MB. Saving the PDF again at a lower image quality usually brings it under.` |
 | 500 | `Something went wrong on the server. Your work in the browser is unchanged; try again.` (the saved file is removed again) |
 
+## POST /api/plans/sample
+Create a plan from the sample PDF (`samples/2bhk-sample.pdf`: a 2BHK house drawn to IS 962, ground and first floor, with room labels as real text). No body. Each call makes a new plan named `2BHK Residence (sample)` with its own copy of the file.
+
+**201 Created**, as for an upload.
+
 ## GET /api/plans
 Every plan, the most recently saved first (the dashboard). Each entry is a plan without its icons, plus how many it has of each type:
 

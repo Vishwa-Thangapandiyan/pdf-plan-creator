@@ -532,7 +532,7 @@ if (mode === 'view') { document.title = '2BHK Ground Floor (viewing) · Plan Cre
 
 // ---- states (prototype switches) ----
 const status = $('#save-state'), confirm = $('#confirm'), save = $('#save');
-if (SAMPLE) { document.title = '2BHK Ground Floor (sample) · Plan Creator'; $('#title-text').textContent = '2BHK Ground Floor (sample)'; status.className = 'status edit-only'; status.textContent = 'Created just now'; }
+if (SAMPLE) { document.title = '2BHK Residence (sample) · Plan Creator'; $('#title-text').textContent = '2BHK Residence (sample)'; status.className = 'status edit-only'; status.textContent = 'Created just now'; }
 // rename: the title is a button (click or F2) that turns into an input
 const startRename = () => { $('#plan-name').outerHTML = `<label class="sr" for="rename">Plan name</label><input class="input rename" id="rename" value="${$('#title-text').textContent}" title="Enter to save · Esc to cancel">`; const r = $('#rename'); r.focus(); r.select(); };
 $('#title-btn')?.addEventListener('click', startRename);
