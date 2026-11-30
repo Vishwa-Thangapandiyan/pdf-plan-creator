@@ -2,10 +2,12 @@
 import { ICON_TYPES, iconTypesIn } from '@/icon-types'
 import IconTile from '@/components/IconTile.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import PdfPage from './PdfPage.vue'
 
 // The left panel: the icon types (safety, then home and site) and the plan's pages.
-// Placing icons is wired in a later task; the page list already switches pages.
-const { pageCount, iconCounts } = defineProps({
+// Placing icons is wired in a later task. Each page row shows the page itself, drawn small.
+const { pdf, pageCount, iconCounts } = defineProps({
+  pdf: Object, // the PDF.js document, or null while it opens
   pageCount: { type: Number, required: true },
   iconCounts: { type: Array, required: true }, // icons on each page: iconCounts[0] is page 1
 })
@@ -54,7 +56,9 @@ const countText = (n) => (n === 0 ? 'No icons yet' : n === 1 ? '1 icon' : `${n} 
         :aria-current="n === page ? 'page' : undefined"
         @click="page = n"
       >
-        <span class="thumb" aria-hidden="true"></span>
+        <span class="thumb" aria-hidden="true">
+          <PdfPage v-if="pdf" :pdf="pdf" :page-number="n" :width="62" />
+        </span>
         <span>
           <strong>Page {{ n }}</strong>
           <small class="num">{{ countText(iconCounts[n - 1] ?? 0) }}</small>
@@ -65,9 +69,10 @@ const countText = (n) => (n === 0 ? 'No icons yet' : n === 1 ? '1 icon' : `${n} 
 </template>
 
 <style scoped>
-/* until the page thumbnails are drawn (next task), the frame keeps their place */
+/* a page drawn 62px wide inside the 64×46 frame (1px edge each side); a tall page shows its top */
 span.thumb {
   width: 64px;
   height: 46px;
+  overflow: hidden;
 }
 </style>

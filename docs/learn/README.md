@@ -12,11 +12,12 @@ Everything Vishwa reads to understand the project is in this one folder. Read a 
 | `03-database-postgres.md` | Tables, migrations, all-or-nothing saves | 5 min |
 | `04-file-uploads.md` | How a PDF gets to the server safely | 5 min |
 | `05-frontend-vue.md` | Components, props, slots: how a screen is built | 5 min |
+| `06-pdf-and-canvas.md` | How the plan is drawn, zoomed and moved | 5 min |
 | `11-dev-environment.md` | nvm, Podman, `.env` | 5 min |
 | `10-agents-explained.md` | What an AI agent is, before Step 5 | 5 min |
 | `API.md` | Look-up list of every address and error. Search it; don't read it straight through | — |
 
-Coming with later steps: `06` PDF and canvas (Step 3), `07` design and motion (Step 4), `08` testing and `09` explain this project (Step 6).
+Coming with later steps: `07` design and motion (Step 4), `08` testing and `09` explain this project (Step 6).
 
 ---
 

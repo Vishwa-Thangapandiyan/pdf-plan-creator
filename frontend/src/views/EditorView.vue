@@ -1,6 +1,7 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, markRaw, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { fetchPlan } from '@/api/plans'
+import { openPdf, pdfErrorText } from '@/pdf/pdf'
 import AppShell from '@/components/AppShell.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import EditorPalette from '@/components/editor/EditorPalette.vue'
@@ -32,13 +33,36 @@ async function load() {
   } catch (err) {
     error.value = err.message
     gone.value = err.status === 404
+    return
   }
+  openDocument()
 }
 watch(() => id, load, { immediate: true })
 
-// Plans made before the API counted pages have page_count null; until PDF.js opens the file
-// (next task) they show one page.
-const pageCount = computed(() => plan.value?.page_count ?? 1)
+// The plan's PDF, opened by PDF.js. shallowRef + markRaw keep Vue from wrapping the PDF.js object
+// in its reactive proxy, which PDF.js's private fields don't survive.
+const pdf = shallowRef(null)
+const pdfError = ref('')
+let pdfTask = null
+
+async function openDocument() {
+  pdfTask?.destroy()
+  pdf.value = null
+  pdfError.value = ''
+  const task = openPdf(plan.value.pdf_url)
+  pdfTask = task
+  try {
+    const doc = await task.promise
+    if (pdfTask === task) pdf.value = markRaw(doc)
+  } catch (err) {
+    if (pdfTask === task) pdfError.value = pdfErrorText(err, plan.value.id)
+  }
+}
+onBeforeUnmount(() => pdfTask?.destroy())
+
+// The PDF itself knows its pages. Until it opens, the API's count stands in (null for plans made
+// before the API counted pages, so those show one page until then).
+const pageCount = computed(() => pdf.value?.numPages ?? plan.value?.page_count ?? 1)
 const iconCounts = computed(() =>
   Array.from(
     { length: pageCount.value },
@@ -85,12 +109,20 @@ const iconCounts = computed(() =>
     </template>
 
     <template v-if="plan">
-      <EditorPalette v-model:page="page" :page-count="pageCount" :icon-counts="iconCounts" />
+      <EditorPalette
+        v-model:page="page"
+        :pdf="pdf"
+        :page-count="pageCount"
+        :icon-counts="iconCounts"
+      />
       <EditorCanvas
         v-model:page="page"
         v-model:zoom="zoom"
+        :pdf="pdf"
+        :pdf-error="pdfError"
         :page-count="pageCount"
         :icons-on-page="iconCounts[page - 1]"
+        @retry="openDocument"
       />
       <EditorSide v-model:tab="tab" @close="panelOpen = false" />
     </template>

@@ -88,7 +88,7 @@ Teach-back (30 Nov): the dense `03` lost Vishwa (he has ADHD and reads best in s
 
 - [x] `AppShell.vue` and shared components copied from `docs/design/prototypes/shared/` (tokens, components, icon sprite), per DESIGN.md §9
 - [x] Layout per DESIGN.md §2.1: palette and pages left, plan centre, side panel (Agent and Legend tabs) that docks under the plan at 768–1180px, top bar, readout and page/zoom controls
-- [ ] PDF.js rendering, page thumbnails with icon counts, zoom (fit, +/−, Ctrl+scroll), pan (Space+drag)
+- [x] PDF.js rendering, page thumbnails with icon counts, zoom (fit, +/−, Ctrl+scroll), pan (Space+drag)
 - [ ] Konva layer sized to the rendered page; icons follow the coordinate rule; rotated pages are measured as displayed
 - [ ] Page rulers (0–100 across and down) marking the selected icon
 - [ ] Icon set: the six SVGs from the sprite; fire extinguisher and first aid per IS 16451 (ADR 0004)

@@ -1,13 +1,35 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils'
 import EditorView from '../EditorView.vue'
+import { openPdf, drawPage } from '@/pdf/pdf'
 
-afterEach(() => vi.unstubAllGlobals())
+// jsdom can't run PDF.js or draw on a canvas, so a stand-in PDF opens instantly and "draws"
+// nothing. The real drawing is checked in a browser: e2e/editor.spec.js.
+vi.mock('@/pdf/pdf', async (importOriginal) => {
+  const real = await importOriginal()
+  return { ...real, openPdf: vi.fn(), drawPage: vi.fn() }
+})
+
+function fakePdf(numPages = 2) {
+  const page = { getViewport: ({ scale }) => ({ width: 842 * scale, height: 595 * scale }) }
+  return { numPages, getPage: vi.fn(() => Promise.resolve(page)) }
+}
+
+beforeEach(() => {
+  openPdf.mockImplementation(() => ({ promise: Promise.resolve(fakePdf()), destroy: vi.fn() }))
+  drawPage.mockImplementation(() => ({ promise: Promise.resolve(), cancel: vi.fn() }))
+  HTMLCanvasElement.prototype.getContext = () => ({ drawImage: vi.fn() })
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.clearAllMocks()
+})
 
 const PLAN = {
   id: 7,
   name: 'Sai Residency',
   page_count: 2,
+  pdf_url: '/api/plans/7/pdf',
   icons: [
     { id: 1, page_number: 1, icon_type: 'sofa', position_x: 35, position_y: 45 },
     { id: 2, page_number: 1, icon_type: 'tv', position_x: 50, position_y: 72 },
@@ -183,9 +205,61 @@ describe('EditorView', () => {
     expect(wrapper.get('[role="alert"]').text()).toContain('The server isn’t answering.')
   })
 
-  it('shows one page for an old plan whose pages were never counted', async () => {
+  it('takes the page count from the PDF once it opens, also for an old uncounted plan', async () => {
+    openPdf.mockImplementation(() => ({ promise: Promise.resolve(fakePdf(3)), destroy: vi.fn() }))
     const { wrapper } = await openEditor({ status: 200, body: { ...PLAN, page_count: null } })
-    expect(wrapper.findAll('.page-row')).toHaveLength(1)
-    expect(wrapper.get('.navzoom .pg').text()).toBe('Page 1 of 1')
+    expect(wrapper.findAll('.page-row')).toHaveLength(3)
+    expect(wrapper.get('.navzoom .pg').text()).toBe('Page 1 of 3')
+  })
+
+  it('opens the plan’s PDF and draws the page and a thumbnail of each page', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    expect(openPdf).toHaveBeenCalledWith('/api/plans/7/pdf')
+    expect(wrapper.findAll('.page-row canvas')).toHaveLength(2)
+    expect(wrapper.find('.canvas .page canvas').exists()).toBe(true)
+    expect(wrapper.get('main.canvas').attributes('aria-busy')).toBe('false')
+  })
+
+  it('says the PDF is missing, and Try again opens it again', async () => {
+    const missing = Object.assign(new Error('Missing PDF'), {
+      name: 'ResponseException',
+      status: 404,
+    })
+    openPdf
+      .mockImplementationOnce(() => ({ promise: Promise.reject(missing), destroy: vi.fn() }))
+      .mockImplementationOnce(() => ({ promise: Promise.resolve(fakePdf()), destroy: vi.fn() }))
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    expect(wrapper.get('.canvas [role="alert"]').text()).toContain(
+      'The PDF for plan 7 is missing from the server. Upload it again as a new plan.',
+    )
+    await wrapper.get('.canvas [role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(openPdf).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('.canvas [role="alert"]').exists()).toBe(false)
+  })
+
+  it('zooms with Ctrl+scroll, and leaves a plain scroll alone', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const well = wrapper.get('main.canvas')
+    await well.trigger('wheel', { deltaY: -100 })
+    expect(wrapper.get('output').text()).toBe('100%')
+    await well.trigger('wheel', { deltaY: -100, ctrlKey: true })
+    expect(wrapper.get('output').text()).toBe('116%')
+  })
+
+  it('holding Space over the plan turns the pointer into a hand for dragging', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const well = wrapper.get('main.canvas')
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }))
+    await flushPromises()
+    expect(well.classes()).not.toContain('pan') // not over the plan: Space keeps its usual job
+    await well.trigger('pointerenter')
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }))
+    await flushPromises()
+    expect(well.classes()).toContain('pan')
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }))
+    await flushPromises()
+    expect(well.classes()).not.toContain('pan')
+    wrapper.unmount()
   })
 })

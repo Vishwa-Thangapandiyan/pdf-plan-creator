@@ -1,0 +1,99 @@
+# 06 · Drawing the PDF (PDF.js)
+
+> ⏱ About 5 minutes · Code: `frontend/src/pdf/`, `frontend/src/components/editor/PdfPage.vue`, `EditorCanvas.vue`
+
+## 🧭 In short
+
+- The browser can't put a PDF inside a page by itself, so **PDF.js** reads the file and **paints each page onto a `<canvas>`**.
+- **Zoom is a percentage of "fit"**: 100% always means the whole page fits the grey area, on any screen.
+- Zooming keeps **the spot under your pointer** in place, and **Space+drag** moves you around the page.
+
+---
+
+## 1 · How does a PDF get onto the screen?
+
+You open the sample plan. Four things happen:
+
+```mermaid
+flowchart LR
+    A["1 · download<br/>/api/plans/3/pdf"] --> B["2 · PDF.js reads it<br/>(in a worker)"]
+    B --> C["3 · get page 1<br/>and its size"]
+    C --> D["4 · paint it<br/>on a canvas"]
+```
+
+A **canvas** is a blank rectangle of pixels that code can paint on. PDF.js reads the lines and text of the page and paints them there. The code is `openPdf()` and `drawPage()` in `frontend/src/pdf/pdf.js`.
+
+---
+
+## 2 · What is the worker?
+
+Reading a big PDF takes work. If the browser did it in the same place it runs the page, buttons would freeze until it finished.
+
+So PDF.js does the reading in a **Web Worker**, a second thread running in the background. It's like a kitchen: the waiter (the page) keeps serving while the cook (the worker) prepares the dish. One line sets it up: `GlobalWorkerOptions.workerSrc = workerUrl`.
+
+---
+
+## 3 · Why does it stay sharp?
+
+Your screen may pack 2 real pixels into each "CSS pixel" (most phones and many laptops do). If we painted 800 pixels for an 800px-wide page, it would look blurry there.
+
+So **the canvas gets `devicePixelRatio` times more pixels** than its size on screen. For 800px wide on a 2× screen, that's 1600 pixels. Past about 16 million pixels it stops adding more, so a 400% zoom can't use up the browser's memory.
+
+---
+
+## 4 · What does "100%" mean?
+
+**100% = the whole page fits the grey area.** `fitWidth()` in `frontend/src/pdf/view-maths.js` works it out:
+
+- A wide page (landscape) is limited by the **width** of the grey area.
+- A tall page (portrait) is limited by its **height**.
+
+Resize the window and 100% stays "fits". Zoom 200% simply means twice that width. Only the picture changes. Icon positions are stored as percentages of the page, so zoom never changes them (`AGENTS.md`, the coordinate rule).
+
+---
+
+## 5 · How do zoom and moving around work?
+
+| You do | What happens |
+|---|---|
+| Click + or − | Next step: 25, 50, 75, 100, 125, 150, 200, 300, 400% |
+| Ctrl + scroll | Smooth zoom, centred on **the spot under your pointer** |
+| Hold Space + drag | Moves the page like pulling paper with your hand |
+| Click ⤢ | Back to 100% (fit) |
+
+**Keeping the spot under the pointer:** after zooming, the page is bigger, so the spot you were looking at has moved. `scrollToKeep()` works out how far, and the view scrolls by exactly that much.
+
+---
+
+## 6 · Why doesn't it flash white while zooming?
+
+Clearing a canvas turns it white. So `PdfPage.vue` paints the new size on a **hidden canvas first**, then copies it across in one go. Until then, the old picture is stretched for a moment. It also waits 120ms after the last zoom step before repainting, so a fast Ctrl+scroll paints once, not twenty times.
+
+---
+
+## 📖 Words
+
+| Word | Means |
+|---|---|
+| PDF.js | Mozilla's library that reads and paints PDFs (the one Firefox uses) |
+| Canvas | A rectangle of pixels code can paint on |
+| Web Worker | A background thread, so heavy work doesn't freeze the page |
+| devicePixelRatio | Real screen pixels per CSS pixel (1 on most monitors, 2 or 3 on phones) |
+| Fit | The size at which the whole page fits the grey area: zoom 100% |
+
+## ✅ Check yourself
+
+1. You make the window narrower. Does the zoom number change? Does the page get smaller?
+2. Why does PDF.js read the file in a worker?
+3. You zoom in with Ctrl+scroll over the kitchen. Why is the kitchen still under your pointer afterwards?
+
+<details><summary>Answers</summary>
+
+1. The number stays the same (it's a percentage of "fit"). The page gets smaller, because "fit" is now smaller.
+2. So the editor doesn't freeze while a big PDF is read.
+3. After zooming, `scrollToKeep()` scrolls the view by exactly how far that spot moved.
+</details>
+
+## 🧪 Try it (optional, 2 minutes)
+
+Open http://localhost:5173/plans/3/edit. Zoom to 300%, hold Space and drag around. Then open the browser's developer tools (F12) → Elements, find the `<canvas>` and compare its `width` attribute with its width on screen.

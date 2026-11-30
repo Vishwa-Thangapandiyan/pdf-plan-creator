@@ -5,7 +5,7 @@ Each acceptance criterion from the spec (`docs/REQUIREMENTS.md` §9 and §11), a
 | # | Criterion (spec wording) | API tests (Step 2) | Playwright test | Step |
 |---|---|---|---|---|
 | 1 | A user can upload a valid PDF successfully. | `backend/test/plans-create.test.js`: "creates a plan from a PDF and a name, and keeps the PDF byte for byte", "counts the pages of the PDF", and every refusal | to come | 4 |
-| 2 | The PDF renders correctly in the browser. | `plans-routes.test.js`: "sends the original PDF, byte for byte" | to come | 3 |
+| 2 | The PDF renders correctly in the browser. | `plans-routes.test.js`: "sends the original PDF, byte for byte" | `e2e/editor.spec.js`: "The PDF renders correctly in the browser" (both pages and their thumbnails drawn, page shape kept) | 3 |
 | 3 | At least six predefined icons are available. | `plans-routes.test.js`: "an unknown icon type" refusal lists the six; `migrations.test.js`: "accepts all six icon types" | to come | 3 |
 | 4 | Users can place, move, and delete icons. | `plans-routes.test.js`: "replaces the icons: moved, removed and added icons all come back as saved" | to come | 3 |
 | 5 | Multiple icons can be placed on the same page. | `plans-routes.test.js`: "keeps several icons on the same page" | to come | 3 |

@@ -1,0 +1,45 @@
+// The arithmetic behind zoom, kept apart from the screen so it can be tested on its own.
+
+export const ZOOM_MIN = 25
+export const ZOOM_MAX = 400
+export const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300, 400]
+
+/**
+ * The page width, in CSS pixels, at which the whole page fits the space available (zoom 100%).
+ * A wide page is limited by the width, a tall one by the height.
+ */
+export function fitWidth({ spaceWidth, spaceHeight, pageWidth, pageHeight }) {
+  const byWidth = spaceWidth
+  const byHeight = spaceHeight * (pageWidth / pageHeight)
+  return Math.max(80, Math.floor(Math.min(byWidth, byHeight)))
+}
+
+/** A zoom level rounded to a whole percent and kept within 25–400%. */
+export function clampZoom(zoom) {
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(zoom)))
+}
+
+/** The next button step above (+1) or below (−1) the current zoom, which may be between steps. */
+export function stepZoom(zoom, direction) {
+  if (direction > 0) return ZOOM_STEPS.find((step) => step > zoom) ?? ZOOM_MAX
+  return ZOOM_STEPS.findLast((step) => step < zoom) ?? ZOOM_MIN
+}
+
+/** Ctrl+scroll: each wheel notch scales by the same ratio, so zooming feels even at any level. */
+export function wheelZoom(zoom, deltaY) {
+  return clampZoom(zoom * Math.exp(-deltaY * 0.0015))
+}
+
+/**
+ * How far to scroll after a zoom so the point that was under `anchor` (the pointer, or the
+ * centre of the view) is still under it. `before` and `after` are the page's on-screen boxes
+ * ({ left, top, width, height }) before and after the zoom; the answer is added to the scroll.
+ */
+export function scrollToKeep(anchor, before, after) {
+  const fx = (anchor.x - before.left) / before.width
+  const fy = (anchor.y - before.top) / before.height
+  return {
+    left: after.left + fx * after.width - anchor.x,
+    top: after.top + fy * after.height - anchor.y,
+  }
+}
