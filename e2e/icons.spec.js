@@ -325,3 +325,23 @@ test('Check: icons placed by hand stay on the same spot through zoom and window 
   await page.getByRole('button', { name: 'Fit page to screen' }).click()
   await check()
 })
+
+test('At least six predefined icons are available', async ({ page, request }) => {
+  const id = await samplePlan(request, [])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openEditor(page, id)
+
+  const types = ['Fire extinguisher', 'First aid', 'Kitchen stove', 'Sofa', 'TV', 'Parking']
+  const palette = page.getByRole('complementary', { name: 'Icon types and pages' })
+  await expect(palette.locator('.item')).toHaveText(types)
+
+  // each one can be placed: keys 1–6 arm them in order, Enter places at the centre of the view
+  for (const [i] of types.entries()) {
+    await page.keyboard.press(String(i + 1))
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Escape')
+  }
+  await expect(iconList(page).getByRole('listitem')).toHaveText(
+    types.map((name) => new RegExp(`^\\s*${name}, `)),
+  )
+})
