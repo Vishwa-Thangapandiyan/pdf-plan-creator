@@ -13,9 +13,11 @@ const MAX_PIXELS = 16_000_000
 /**
  * Starts opening the PDF at `url`. Await `.promise` for the document; call `.destroy()` when the
  * editor closes or opens another plan, to free the worker.
+ * `firstPageOnly`: for a thumbnail, fetch only the parts of the file page 1 needs (the server
+ * answers range requests), rather than the whole PDF, which may be 20MB.
  */
-export function openPdf(url) {
-  return getDocument({ url })
+export function openPdf(url, { firstPageOnly = false } = {}) {
+  return getDocument(firstPageOnly ? { url, disableAutoFetch: true, disableStream: true } : { url })
 }
 
 /**

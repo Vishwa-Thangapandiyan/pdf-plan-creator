@@ -1,0 +1,65 @@
+/* Copied byte-for-byte from docs/design/prototypes/dashboard/index.html <style> (template v1). Edit the prototype first. */
+/* Dashboard: one white panel holding the drawing register. The panel is as long as its rows
+   (no blank band under a short list); the grey frame shows below it. */
+.body--single{align-content:start}
+.library{position:relative}
+.library-head{display:flex;align-items:baseline;gap:var(--s-3);padding:var(--s-5) var(--s-6) var(--s-3)}
+.library-head h2{font-size:var(--fs-title);font-weight:var(--fw-semibold)}
+.library-head .meta{color:var(--muted)}
+/* the drawing register: one ruled row per plan, styled like the icon schedule */
+table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.register th{font-size:var(--fs-small);font-weight:var(--fw-medium);color:var(--muted);text-align:left;padding:0 var(--s-3) 8px;white-space:nowrap}
+.register th svg{vertical-align:-2px;margin-left:2px}
+.register td{padding:var(--s-3);border-top:1px solid var(--rule);vertical-align:middle}
+.register th:first-child,.register td:first-child{padding-left:var(--s-6);width:132px}
+.register th:last-child,.register td:last-child{padding-right:var(--s-6);text-align:right;white-space:nowrap;width:1%}
+.register .col-icons{width:230px}.register .col-created,.register .col-saved{width:150px}
+.register .thumb{width:96px;height:68px}
+.register .name a{color:var(--text);font-weight:var(--fw-semibold);text-decoration:none}
+.register .name a:hover{text-decoration:underline;text-underline-offset:3px}
+.register .name small{display:block;color:var(--muted);font-size:var(--fs-meta)}
+.register .name .input{height:36px;max-width:340px;font-weight:var(--fw-semibold)}
+.register .date{color:var(--muted);white-space:nowrap}
+.register .date strong{color:var(--text);font-weight:var(--fw-regular)}
+.register .actions{display:inline-flex;gap:var(--s-1);align-items:center;position:relative}
+.tally{display:flex;align-items:center;gap:var(--s-3);white-space:nowrap}
+.tally span{display:inline-flex;align-items:center;gap:6px}
+.tally .tile{width:20px;height:20px}
+.tally .none{color:var(--muted)}
+.tally .none .tile{background:var(--control)}
+.tally .total{color:var(--muted)}
+.menu{right:0;top:38px;text-align:left}
+.sk{height:12px;display:block}
+/* the register's last line: where a new plan will land */
+.foot-slot{padding:var(--s-4) var(--s-6) var(--s-5);border-top:1px solid var(--rule)}
+/* first run: the frame and title stay, the first action sits where the rows will be */
+.first{padding:0 var(--s-6) var(--s-6);display:flex;flex-direction:column;gap:var(--s-5)}
+.first .slot{flex-direction:column;align-items:flex-start;gap:var(--s-2);padding:var(--s-2) 0 var(--s-3)}
+.first .slot strong{font-size:var(--fs-title)}
+.first .slot .btn{margin:var(--s-2) 0 0}
+.sample{display:grid;grid-template-columns:96px 1fr auto;gap:var(--s-4);align-items:center;padding-top:var(--s-5);border-top:1px solid var(--rule)}
+.sample .thumb{width:96px;height:68px}
+.sample strong{display:block;font-weight:var(--fw-semibold)}
+.sample small{display:block;color:var(--muted);font-size:var(--fs-meta)}
+/* a PDF dragged over the page: the whole panel becomes the drop target */
+.drop-over{position:absolute;inset:-1px;z-index:var(--z-overlay);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-2);border:2px dashed var(--ink-blue);border-radius:var(--r-panel);background:rgba(232,238,247,.94);color:var(--ink-blue);text-align:center}
+.drop-over strong{font-size:var(--fs-display);font-weight:var(--fw-semibold);color:var(--text)}
+.upload{display:flex;flex-direction:column;gap:6px}
+.upload .row{display:flex;justify-content:space-between;font-size:var(--fs-meta);color:var(--muted)}
+@media (min-width:768px) and (max-width:1180px){ .register .col-icons{width:auto} .tally .total{display:none} .register .name{min-width:180px} }
+@media (max-width:1023px){ .register .col-created{display:none} }
+@media (max-width:767px){
+  .body--single{padding:0}
+  .library{border-radius:0;border-width:1px 0 0}
+  .library-head{padding:var(--s-4) var(--s-4) var(--s-2)}
+  .register thead,.register .col-created,.register .col-saved,.register .col-icons,.register .edit{display:none}
+  .register td:first-child{padding-left:var(--s-4);width:96px}
+  .register .thumb{width:80px;height:57px}
+  .register td:last-child{padding-right:var(--s-4)}
+  .register td.name small.phone{display:block}
+  .first{padding:0 var(--s-4) var(--s-4)}
+  .sample{grid-template-columns:80px 1fr}.sample .thumb{width:80px;height:57px}.sample .btn{grid-column:1 / -1}
+}
+.register .name small.phone{display:none}
+.only-narrow-phone{display:none}
+@media (max-width:767px){.only-narrow-phone{display:block}}
