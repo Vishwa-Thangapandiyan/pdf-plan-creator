@@ -22,7 +22,7 @@ flowchart LR
 
 ## Now
 
-**Step 3: PDF editor**, on branch `step-3-editor`. Next is the first unticked task below. Step 2 is merged and tagged `step-2`.
+**Step 4: Screens and saving**, on branch `step-4-screens`. Next is the first unticked task below. Step 3 is merged and tagged `step-3`.
 
 ## Gates: what closes a step
 
@@ -111,7 +111,7 @@ Teach-back (30 Nov): the dense `03` lost Vishwa (he has ADHD and reads best in s
 - page draw errors are shown;
 - undo goes to the page it changed.
 
-Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), URL state. Teach-back (overview, Vishwa's call) and Vishwa's OK are pending.
+Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), URL state. Teach-back (overview, Vishwa's call): he answered that zoom doesn't change the stored number; which library draws what (PDF.js the plan, Konva the icons) was new to him, and that's the first line of `docs/learn/06`, so no edit is needed. Vishwa's OK given; merged and tagged `step-3`.
 
 ## Step 4: Screens and saving (build) · `step-4-screens`
 
