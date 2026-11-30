@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wa
 import AppIcon from '@/components/AppIcon.vue'
 import PdfPage from './PdfPage.vue'
 import IconLayer from './IconLayer.vue'
+import PageRulers from './PageRulers.vue'
 import { pageSize } from '@/pdf/pdf'
 import {
   ZOOM_MAX,
@@ -23,11 +24,13 @@ const {
   pdfError = '',
   pageCount,
   icons,
+  mark = null,
 } = defineProps({
   pdf: Object, // the PDF.js document, or null while it opens
   pdfError: String,
   pageCount: { type: Number, required: true },
   icons: { type: Array, required: true }, // the icons on this page
+  mark: Object, // { x, y } percent to mark on the rulers: the selected icon, or null
 })
 const page = defineModel('page', { type: Number, required: true })
 const zoom = defineModel('zoom', { type: Number, required: true })
@@ -193,6 +196,7 @@ function onPointerup() {
         class="page"
         :style="{ width: `${shownWidth}px`, maxWidth: 'none' }"
       >
+        <PageRulers :mark="mark" />
         <PdfPage
           :pdf="pdf"
           :page-number="page"
