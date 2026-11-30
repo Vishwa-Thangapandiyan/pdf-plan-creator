@@ -4,7 +4,7 @@ Each acceptance criterion from the spec (`docs/REQUIREMENTS.md` §9 and §11), a
 
 | # | Criterion (spec wording) | API tests (Step 2) | Playwright test | Step |
 |---|---|---|---|---|
-| 1 | A user can upload a valid PDF successfully. | `backend/test/plans-create.test.js`: "creates a plan from a PDF and a name, and keeps the PDF byte for byte", "counts the pages of the PDF", and every refusal | to come | 4 |
+| 1 | A user can upload a valid PDF successfully. | `backend/test/plans-create.test.js`: "creates a plan from a PDF and a name, and keeps the PDF byte for byte", "counts the pages of the PDF", and every refusal | `e2e/dashboard.spec.js`: "A user can upload a valid PDF successfully" (pick → name → upload → the editor opens with the PDF drawn; on the dashboard first) | 4 |
 | 2 | The PDF renders correctly in the browser. | `plans-routes.test.js`: "sends the original PDF, byte for byte" | `e2e/editor.spec.js`: "The PDF renders correctly in the browser" (both pages and their thumbnails drawn, page shape kept) | 3 |
 | 3 | At least six predefined icons are available. | `plans-routes.test.js`: "an unknown icon type" refusal lists the six; `migrations.test.js`: "accepts all six icon types" | `e2e/icons.spec.js`: "At least six predefined icons are available" (the palette lists six, and each can be placed and drawn) | 3 |
 | 4 | Users can place, move, and delete icons. | `plans-routes.test.js`: "replaces the icons: moved, removed and added icons all come back as saved" | `e2e/icons.spec.js`: "Users can place, move, and delete icons" (click to place, drag to move, delete; colour checked at each spot) | 3 |

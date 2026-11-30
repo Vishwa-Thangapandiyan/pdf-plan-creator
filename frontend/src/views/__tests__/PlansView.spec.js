@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mount, flushPromises, RouterLinkStub, enableAutoUnmount } from '@vue/test-utils'
 
@@ -16,6 +16,14 @@ vi.mock('vue-router', async (original) => ({ ...(await original()), useRouter: (
 import PlansView from '../PlansView.vue'
 
 enableAutoUnmount(afterEach)
+beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
+})
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.clearAllMocks()
@@ -211,5 +219,66 @@ describe('PlansView: the ⋯ menu and rename', () => {
     await flushPromises()
     expect(wrapper.get('#rn-help').text()).toBe('Give the plan a name.')
     expect(wrapper.get('#rn').attributes('aria-invalid')).toBe('true')
+  })
+})
+
+describe('PlansView: starting a new plan', () => {
+  it('Create new plan, Choose a PDF and the drop line all open the file picker', async () => {
+    const { wrapper } = await dashboard({ status: 200, body: PLANS })
+    const picker = wrapper.get('input[type="file"]')
+    const click = vi.spyOn(picker.element, 'click').mockImplementation(() => {})
+    expect(picker.attributes('accept')).toBe('application/pdf,.pdf')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Create new plan')
+      .trigger('click')
+    await wrapper.get('.foot-slot button').trigger('click')
+    expect(click).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('.foot-slot').text()).toContain('PDF only, up to 20MB.')
+  })
+
+  it('a picked PDF opens the New plan dialog with it', async () => {
+    const { wrapper } = await dashboard({ status: 200, body: PLANS })
+    const file = new File(['%PDF-1.7'], 'ground-floor-2bhk.pdf')
+    const picker = wrapper.get('input[type="file"]')
+    Object.defineProperty(picker.element, 'files', { value: [file] })
+    await picker.trigger('change')
+    const dialog = wrapper.findComponent({ name: 'CreatePlanDialog' })
+    expect(dialog.props()).toMatchObject({ open: true, file })
+  })
+
+  it('a PDF dragged over the page turns the panel into the drop target; dropping it starts a plan', async () => {
+    const { wrapper } = await dashboard({ status: 200, body: PLANS })
+    const file = new File(['%PDF-1.7'], 'plan.pdf')
+    const drag = (type) => {
+      const event = new Event(type, { cancelable: true })
+      event.dataTransfer = { types: ['Files'], files: [file] }
+      window.dispatchEvent(event)
+      return event
+    }
+    expect(drag('dragover').defaultPrevented).toBe(true)
+    await flushPromises()
+    expect(wrapper.get('.drop-over').text()).toContain('Drop to start a new plan')
+    drag('drop')
+    await flushPromises()
+    expect(wrapper.find('.drop-over').exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'CreatePlanDialog' }).props('file')).toBe(file)
+  })
+
+  it('ignores things dragged over the page that aren’t files', async () => {
+    const { wrapper } = await dashboard({ status: 200, body: PLANS })
+    const event = new Event('dragover', { cancelable: true })
+    event.dataTransfer = { types: ['text/plain'] }
+    window.dispatchEvent(event)
+    await flushPromises()
+    expect(wrapper.find('.drop-over').exists()).toBe(false)
+  })
+
+  it('first run: the drop slot sits where the rows will be', async () => {
+    const { wrapper } = await dashboard({ status: 200, body: [] })
+    expect(wrapper.get('.first .slot').text()).toContain(
+      'Drop a floor plan PDF on this page to start your first plan',
+    )
+    expect(wrapper.get('.sample strong').text()).toBe('Or try it on a sample plan first')
   })
 })

@@ -1,11 +1,21 @@
 <script setup>
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useTemplateRef,
+} from 'vue'
 import { useRouter } from 'vue-router'
 import { createSamplePlan, listPlans, renamePlan } from '@/api/plans'
 import { count, formatDate, savedWhen } from '@/format'
 import AppShell from '@/components/AppShell.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import IconTile from '@/components/IconTile.vue'
+import CreatePlanDialog from '@/create/CreatePlanDialog.vue'
+import { MAX_UPLOAD_MB } from '@/create/pdf-file'
 import '@/styles/dashboard.css'
 
 // The dashboard (DESIGN.md §2, prototypes/dashboard/): the drawing register of saved plans, one
@@ -81,6 +91,55 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
 })
 
+// ---- a new plan: pick a PDF (or drop one anywhere on the page), name it, upload it ----
+const picker = useTemplateRef('picker')
+const creating = ref(false)
+const newFile = ref(null)
+function choosePdf() {
+  picker.value.value = '' // so choosing the same file again still counts as a change
+  picker.value.click()
+}
+function onPicked(event) {
+  const [file] = event.target.files
+  if (file) startCreate(file)
+}
+function startCreate(file) {
+  newFile.value = file
+  creating.value = true
+}
+function onCreated(plan) {
+  router.push({ name: 'editor', params: { id: plan.id } })
+}
+
+// A PDF dragged over the window: the whole panel becomes the drop target.
+const dropping = ref(false)
+const carriesFiles = (event) => event.dataTransfer?.types?.includes('Files')
+function onDragOver(event) {
+  if (!carriesFiles(event)) return
+  event.preventDefault() // allows the drop (otherwise the browser opens the PDF itself)
+  dropping.value = true
+}
+function onDragLeave(event) {
+  if (!event.relatedTarget) dropping.value = false // left the window
+}
+function onDrop(event) {
+  if (!carriesFiles(event)) return
+  event.preventDefault()
+  dropping.value = false
+  const [file] = event.dataTransfer.files
+  if (file && !creating.value) startCreate(file)
+}
+onMounted(() => {
+  window.addEventListener('dragover', onDragOver)
+  window.addEventListener('dragleave', onDragLeave)
+  window.addEventListener('drop', onDrop)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('dragover', onDragOver)
+  window.removeEventListener('dragleave', onDragLeave)
+  window.removeEventListener('drop', onDrop)
+})
+
 // ---- rename in place: the name becomes a field; Enter saves, Esc cancels ----
 const renaming = ref(null) // { id, name, error, saving }
 function startRename(plan) {
@@ -111,6 +170,12 @@ async function finishRename() {
 
 <template>
   <AppShell title="Plans">
+    <template #actions>
+      <button type="button" class="btn btn-primary only-wide" @click="choosePdf">
+        <AppIcon name="plus" :size="16" />Create new plan
+      </button>
+    </template>
+
     <main class="panel library" aria-labelledby="lib-title" :aria-busy="!plans && !error">
       <!-- error: inside the panel that failed, frame and title kept -->
       <section v-if="error">
@@ -151,13 +216,22 @@ async function finishRename() {
           <span class="meta">None yet</span>
         </div>
         <div class="first">
+          <div class="slot only-wide">
+            <AppIcon name="upload" :size="24" />
+            <strong>Drop a floor plan PDF on this page to start your first plan</strong>
+            <span>
+              PDF only, up to {{ MAX_UPLOAD_MB }}MB. Plans with several pages (ground floor, first
+              floor) are fine.
+            </span>
+            <button type="button" class="btn btn-secondary" @click="choosePdf">Choose a PDF</button>
+          </div>
           <p class="only-narrow-phone muted">
             Plans are created on a computer or tablet. Saved plans appear here.
           </p>
           <div class="sample">
             <img class="thumb" :src="sampleImage" alt="" />
             <span>
-              <strong>Try it on a sample plan</strong>
+              <strong>Or try it on a sample plan first</strong>
               <small class="num">2BHK Residence · 2 pages drawn to IS 962 · no icons yet</small>
             </span>
             <button
@@ -273,8 +347,42 @@ async function finishRename() {
             </tr>
           </tbody>
         </table>
+        <div class="foot-slot only-wide">
+          <div class="slot">
+            <AppIcon name="upload" :size="20" />
+            <span>
+              <strong>Drop a floor plan PDF on this page</strong> to start a new plan. PDF only, up
+              to {{ MAX_UPLOAD_MB }}MB.
+            </span>
+            <button type="button" class="btn btn-quiet btn-sm" @click="choosePdf">
+              Choose a PDF
+            </button>
+          </div>
+        </div>
       </section>
+
+      <div v-if="dropping" class="drop-over" aria-hidden="true">
+        <AppIcon name="upload" :size="28" />
+        <strong>Drop to start a new plan</strong>
+        <span>PDF only, up to {{ MAX_UPLOAD_MB }}MB</span>
+      </div>
     </main>
+
+    <input
+      ref="picker"
+      type="file"
+      accept="application/pdf,.pdf"
+      class="sr"
+      tabindex="-1"
+      aria-hidden="true"
+      @change="onPicked"
+    />
+    <CreatePlanDialog
+      v-model:open="creating"
+      :file="newFile"
+      @choose="choosePdf"
+      @created="onCreated"
+    />
   </AppShell>
 </template>
 

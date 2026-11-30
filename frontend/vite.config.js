@@ -1,10 +1,17 @@
 import { fileURLToPath, URL } from 'node:url'
 
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // The upload limit is one setting, MAX_UPLOAD_MB in the project's .env, read by the server too.
+  // Only that one value is passed to the browser code; nothing else from .env is.
+  define: {
+    'import.meta.env.MAX_UPLOAD_MB': JSON.stringify(
+      loadEnv(mode, fileURLToPath(new URL('..', import.meta.url)), '').MAX_UPLOAD_MB || '20',
+    ),
+  },
   plugins: [vue()], // for component inspection use the Vue DevTools browser extension
   resolve: {
     alias: {
@@ -29,4 +36,4 @@ export default defineConfig({
       '/api': 'http://localhost:3000',
     },
   },
-})
+}))

@@ -72,3 +72,32 @@ async function request(url, options, fetchImpl) {
   }
   return body
 }
+
+/**
+ * Uploads a new plan: the PDF and its name. Unlike fetch, XMLHttpRequest reports how much of the
+ * file has gone, so the bar can show the true ratio ("0.7 of 1.2MB").
+ * Returns { promise, cancel }: the promise gives the new plan, or rejects with the API's sentence
+ * (`status` as above); after cancel() it rejects with `cancelled: true`.
+ * `onProgress(sentBytes, totalBytes)` is called as the upload goes.
+ */
+export function uploadPlan({ name, file, onProgress = () => {} }, Xhr = XMLHttpRequest) {
+  const xhr = new Xhr()
+  const promise = new Promise((resolve, reject) => {
+    xhr.open('POST', '/api/plans')
+    xhr.responseType = 'json'
+    xhr.upload.onprogress = (event) => onProgress(event.loaded, event.total)
+    xhr.onload = () => {
+      if (xhr.status === 201) return resolve(xhr.response)
+      const message = xhr.response?.error ?? `The server answered ${xhr.status}. Try again.`
+      reject(Object.assign(new Error(message), { status: xhr.status }))
+    }
+    xhr.onerror = () => reject(Object.assign(new Error(OFFLINE), { status: 0 }))
+    xhr.onabort = () =>
+      reject(Object.assign(new Error('Upload cancelled.'), { status: 0, cancelled: true }))
+    const form = new FormData()
+    form.append('name', name)
+    form.append('pdf', file)
+    xhr.send(form)
+  })
+  return { promise, cancel: () => xhr.abort() }
+}
