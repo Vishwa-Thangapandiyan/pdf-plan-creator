@@ -95,7 +95,7 @@ Teach-back (30 Nov): the dense `03` lost Vishwa (he has ADHD and reads best in s
 - [x] Drag to place, or click an icon type then click the plan (armed until Esc); select, move, delete; the readout
 - [x] Undo/redo (history in the data), keyboard shortcuts and the `?` shortcut sheet, arrow-key nudge
 - [x] Legend tab: the whole-plan icon schedule and the coverage note
-- [ ] Below 768px the editor is view-only with its note
+- [x] Below 768px the editor is view-only with its note
 - [ ] Check: place icons, zoom, resize the window; icons stay on the same spot of the plan
 - [ ] `docs/learn/05`, `06`, in the short shape
 - [ ] Rewrite `docs/learn/10-agents-explained.md` in the short shape, ready for Step 5 (`00`, `01`, `11` stay as they are: their gates passed, and build-step docs are overviews now)

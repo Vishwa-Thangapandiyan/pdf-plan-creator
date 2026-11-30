@@ -534,3 +534,66 @@ describe('EditorView: undo, redo and keyboard shortcuts', () => {
     expect(sheet().element.open).toBe(true)
   })
 })
+
+describe('EditorView: below 768px, view only', () => {
+  // a phone-sized screen: matchMedia answers yes to the phone query
+  function onPhone() {
+    let changed = null
+    vi.stubGlobal('matchMedia', (query) => ({
+      matches: query.includes('max-width: 767px'),
+      addEventListener: (_, fn) => (changed = fn),
+      removeEventListener: () => {},
+    }))
+    return { rotate: (matches) => changed({ matches }) }
+  }
+  const layer = (wrapper) => wrapper.findComponent({ name: 'IconLayer' })
+  const press = (key, extra = {}) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...extra }))
+
+  it('says it is view only, offers the pages as buttons, and shows icons small and fixed', async () => {
+    onPhone()
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    await flushPromises()
+    expect(wrapper.get('.phone-note').text()).toBe(
+      'View only on a phone. To edit, open this plan on a tablet or computer.',
+    )
+    const pages = wrapper.findAll('.phone-pages button')
+    expect(pages.map((b) => b.text())).toEqual(['Page 1', 'Page 2'])
+    expect(pages[0].attributes('aria-current')).toBe('page')
+    await pages[1].trigger('click')
+    expect(wrapper.get('.pg').text()).toContain('2 of 2')
+    expect(layer(wrapper).props()).toMatchObject({ editable: false, compact: true })
+  })
+
+  it('ignores the editing shortcuts', async () => {
+    onPhone()
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    await flushPromises()
+    press('1')
+    press('z', { ctrlKey: true })
+    await flushPromises()
+    expect(layer(wrapper).props('armed')).toBeNull()
+  })
+
+  it('turning a tablet to a phone width stops placing and lets go of the selection', async () => {
+    const screen = onPhone()
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    await flushPromises()
+    screen.rotate(false) // wide again: editing
+    await flushPromises()
+    expect(wrapper.find('.phone-note').exists()).toBe(false)
+    press('1')
+    layer(wrapper).vm.$emit('select', 'saved-1')
+    await flushPromises()
+    screen.rotate(true)
+    await flushPromises()
+    expect(layer(wrapper).props()).toMatchObject({ armed: null, selected: null, editable: false })
+  })
+
+  it('edits as usual on a wider screen', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    await flushPromises()
+    expect(wrapper.find('.phone-note').exists()).toBe(false)
+    expect(layer(wrapper).props('editable')).toBe(true)
+  })
+})

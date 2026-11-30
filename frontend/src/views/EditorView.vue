@@ -169,8 +169,20 @@ function onKeydown(event) {
   if (acts) event.preventDefault() // so Ctrl+Z doesn't also undo in the page, arrows don't scroll
   ACTIONS[shortcut.action](shortcut)
 }
-// Below 768px the editor is view-only (DESIGN.md §2.1), so its shortcuts are off there.
-const editing = ref(true)
+// Below 768px the editor is view-only (DESIGN.md §2.1): a phone is too small to place icons
+// precisely, so the plan, its icons and the schedule show, and the tools and shortcuts don't.
+const phoneQuery = window.matchMedia?.('(max-width: 767px)')
+const editing = ref(!phoneQuery?.matches)
+function onPhoneChange(event) {
+  editing.value = !event.matches
+  if (event.matches) {
+    armed.value = null
+    selected.value = null
+    zoom.value = 100 // a phone has no zoom controls, so it shows the whole page
+  }
+}
+onMounted(() => phoneQuery?.addEventListener('change', onPhoneChange))
+onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhoneChange))
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
@@ -248,6 +260,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :pdf-error="pdfError"
         :page-count="pageCount"
         :icons="pageIcons"
+        :editable="editing"
         @retry="openDocument"
         @place="place"
         @move="move"

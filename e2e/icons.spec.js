@@ -251,3 +251,27 @@ test('the keyboard: place, nudge, undo and redo, and the shortcut sheet', async 
   await page.keyboard.press('Escape')
   await expect(sheet).toBeHidden()
 })
+
+test('on a phone the editor is view only', async ({ page, request }) => {
+  const id = await samplePlan(request, [
+    { page_number: 1, icon_type: 'fire_extinguisher', position_x: 30, position_y: 40 },
+  ])
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openEditor(page, id)
+
+  await expect(page.getByText('View only on a phone.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Fire extinguisher' })).toBeHidden() // no palette
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden()
+  await expect.poll(() => colourAt(page, 30, 40, -6, -6).then(isRed)).toBe(true) // the icon shows
+
+  // pressing the icon or a shortcut changes nothing
+  const at = await screenPoint(page, 30, 40)
+  await page.mouse.click(at.x, at.y)
+  await page.keyboard.press('1')
+  await expect(page.locator('.readout')).toBeHidden()
+  await expect(iconList(page).getByRole('button')).toHaveCount(0)
+
+  // the page body fits the screen: no sideways scrolling
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await expect(page.getByRole('heading', { name: 'Icon schedule' })).toBeVisible()
+})

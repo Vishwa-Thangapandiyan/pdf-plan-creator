@@ -31,6 +31,7 @@ const {
   selected = null,
   armed = null,
   editable = true,
+  compact = false,
   locked = false,
 } = defineProps({
   width: { type: Number, required: true }, // the page as drawn, CSS pixels
@@ -39,6 +40,7 @@ const {
   selected: String, // the selected icon's key
   armed: String, // the icon type a click places, or null
   editable: { type: Boolean, default: true }, // false: view only (phones, the viewer)
+  compact: Boolean, // smaller icons, for a phone's small page (18px tiles, as the prototype)
   locked: Boolean, // true while Space is held to move around the page: icons stay put
 })
 const emit = defineEmits(['select', 'place', 'move', 'point'])
@@ -51,7 +53,11 @@ onMounted(
       .catch(() => {}), // without the pictures, each icon is drawn as a plain dot (below)
 )
 
-const size = (type) => (ICON_TYPES[type]?.kind === 'ink' ? GLYPH : TILE)
+const size = (type) => {
+  const ink = ICON_TYPES[type]?.kind === 'ink'
+  if (compact) return ink ? 20 : 18
+  return ink ? GLYPH : TILE
+}
 const interactive = computed(() => editable && !armed && !locked)
 
 // keeps a dragged icon's centre on the page

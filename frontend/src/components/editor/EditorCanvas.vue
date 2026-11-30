@@ -26,11 +26,13 @@ const {
   pdfError = '',
   pageCount,
   icons,
+  editable = true,
 } = defineProps({
   pdf: Object, // the PDF.js document, or null while it opens
   pdfError: String,
   pageCount: { type: Number, required: true },
   icons: { type: Array, required: true }, // the icons on this page
+  editable: { type: Boolean, default: true }, // false below 768px: view only
 })
 const page = defineModel('page', { type: Number, required: true })
 const zoom = defineModel('zoom', { type: Number, required: true })
@@ -217,6 +219,23 @@ function onPointerup() {
     @pointercancel="onPointerup"
   >
     <div ref="stage" class="stage">
+      <template v-if="!pdfError && !editable">
+        <p class="phone-note">
+          View only on a phone. To edit, open this plan on a tablet or computer.
+        </p>
+        <div v-if="pageCount > 1" class="phone-pages" role="group" aria-label="Pages">
+          <button
+            v-for="n in pageCount"
+            :key="n"
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :aria-current="n === page ? 'page' : undefined"
+            @click="page = n"
+          >
+            Page {{ n }}
+          </button>
+        </div>
+      </template>
       <div v-if="pdfError" class="state" role="alert">
         <h2>This page can’t be shown</h2>
         <p>{{ pdfError }}</p>
@@ -246,6 +265,8 @@ function onPointerup() {
           :icons="icons"
           :selected="selected"
           :armed="armed"
+          :editable="editable"
+          :compact="!editable"
           :locked="spaceHeld || !!panning"
           @select="selected = $event"
           @place="emit('place', $event)"
@@ -351,6 +372,12 @@ function onPointerup() {
 .stage {
   width: max-content;
   min-width: 100%;
+}
+/* a phone doesn't zoom, and its note must wrap to the screen */
+@media (max-width: 767px) {
+  .stage {
+    width: auto;
+  }
 }
 .canvas.pan,
 .canvas.pan .page {
