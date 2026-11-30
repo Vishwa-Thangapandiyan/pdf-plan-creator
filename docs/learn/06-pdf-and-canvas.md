@@ -1,12 +1,12 @@
 # 06 · Drawing the PDF (PDF.js)
 
-> ⏱ About 5 minutes · Code: `frontend/src/pdf/`, `frontend/src/components/editor/PdfPage.vue`, `EditorCanvas.vue`
+> ⏱ About 5 minutes · Code: `frontend/src/pdf/`, `frontend/src/components/editor/PdfPage.vue`, `EditorCanvas.vue`, `IconLayer.vue`
 
 ## 🧭 In short
 
 - The browser can't put a PDF inside a page by itself, so **PDF.js** reads the file and **paints each page onto a `<canvas>`**.
 - **Zoom is a percentage of "fit"**: 100% always means the whole page fits the grey area, on any screen.
-- Zooming keeps **the spot under your pointer** in place, and **Space+drag** moves you around the page.
+- Icons are drawn by **Konva** on a see-through layer over the page, at **percent × page size**, so zoom never moves them off their spot.
 
 ---
 
@@ -65,9 +65,22 @@ Resize the window and 100% stays "fits". Zoom 200% simply means twice that width
 
 ---
 
-## 6 · Why doesn't it flash white while zooming?
+## 6 · How do icons land on the right spot?
 
-Clearing a canvas turns it white. So `PdfPage.vue` paints the new size on a **hidden canvas first**, then copies it across in one go. Until then, the old picture is stretched for a moment. It also waits 120ms after the last zoom step before repainting, so a fast Ctrl+scroll paints once, not twenty times.
+Icons aren't painted into the PDF. **Konva** draws them on a second, see-through canvas laid exactly over the page, the same size as the page on screen (`IconLayer.vue`).
+
+Each icon is stored as a percentage of the page, so drawing it is one multiplication:
+
+```
+pixelX = position_x / 100 × page width on screen      (toPixels() in view-maths.js)
+```
+
+Zoom to 200% and the page width doubles, so the pixel doubles too: **the icon stays on the same spot of the plan, and the stored number never changes.** A page saved rotated is measured the way it's shown, so "across" always means across your screen.
+
+<details><summary>More: why zooming doesn't flash white</summary>
+
+Clearing a canvas turns it white. So `PdfPage.vue` paints the new size on a hidden canvas first, then copies it across in one go. It also waits 120ms after the last zoom step, so a fast Ctrl+scroll paints once, not twenty times.
+</details>
 
 ---
 
@@ -80,18 +93,19 @@ Clearing a canvas turns it white. So `PdfPage.vue` paints the new size on a **hi
 | Web Worker | A background thread, so heavy work doesn't freeze the page |
 | devicePixelRatio | Real screen pixels per CSS pixel (1 on most monitors, 2 or 3 on phones) |
 | Fit | The size at which the whole page fits the grey area: zoom 100% |
+| Konva | A library for drawing shapes and pictures on a canvas; it draws the icons |
 
 ## ✅ Check yourself
 
 1. You make the window narrower. Does the zoom number change? Does the page get smaller?
 2. Why does PDF.js read the file in a worker?
-3. You zoom in with Ctrl+scroll over the kitchen. Why is the kitchen still under your pointer afterwards?
+3. An icon is stored at `position_x: 50`. You zoom to 200%. What number is stored now?
 
 <details><summary>Answers</summary>
 
 1. The number stays the same (it's a percentage of "fit"). The page gets smaller, because "fit" is now smaller.
 2. So the editor doesn't freeze while a big PDF is read.
-3. After zooming, `scrollToKeep()` scrolls the view by exactly how far that spot moved.
+3. Still 50. Only the pixel it's drawn at changes (twice as far from the left edge).
 </details>
 
 ## 🧪 Try it (optional, 2 minutes)

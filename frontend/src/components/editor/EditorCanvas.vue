@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PdfPage from './PdfPage.vue'
+import IconLayer from './IconLayer.vue'
 import { pageSize } from '@/pdf/pdf'
 import {
   ZOOM_MAX,
@@ -21,12 +22,12 @@ const {
   pdf,
   pdfError = '',
   pageCount,
-  iconsOnPage,
+  icons,
 } = defineProps({
   pdf: Object, // the PDF.js document, or null while it opens
   pdfError: String,
   pageCount: { type: Number, required: true },
-  iconsOnPage: { type: Number, required: true },
+  icons: { type: Array, required: true }, // the icons on this page
 })
 const page = defineModel('page', { type: Number, required: true })
 const zoom = defineModel('zoom', { type: Number, required: true })
@@ -78,6 +79,10 @@ const shownWidth = computed(() => {
   })
   return Math.round((fit * zoom.value) / 100)
 })
+// the same rounding PdfPage uses for the canvas, so the icon layer covers the page exactly
+const shownHeight = computed(() =>
+  dims.value ? Math.round((shownWidth.value * dims.value.height) / dims.value.width) : 0,
+)
 
 let observer = null
 onMounted(() => {
@@ -197,6 +202,7 @@ function onPointerup() {
           :aria-label="`Page ${page} of the plan`"
           @drawn="drawn = true"
         />
+        <IconLayer :width="shownWidth" :height="shownHeight" :icons="icons" />
       </div>
       <div v-else class="page-loading" role="status">
         Opening page {{ page }} of {{ pageCount }}…
@@ -204,8 +210,8 @@ function onPointerup() {
     </div>
 
     <div class="overlay readout" role="status" aria-live="polite">
-      <span v-if="iconsOnPage" class="idle num">
-        {{ iconsOnPage === 1 ? '1 icon' : `${iconsOnPage} icons` }} on this page · click one to
+      <span v-if="icons.length" class="idle num">
+        {{ icons.length === 1 ? '1 icon' : `${icons.length} icons` }} on this page · click one to
         select it
       </span>
       <span v-else class="idle">No icons on this page yet · choose an icon type on the left</span>

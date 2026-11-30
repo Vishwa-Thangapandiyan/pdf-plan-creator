@@ -2,6 +2,8 @@
 
 Everything Vishwa reads to understand the project is in this one folder. Read a file when its step comes up, or come back to one whenever you need it.
 
+**How deep to go (Vishwa's call, 30 Nov 2026):** the main learning is the **AI agent** (Step 5, `10-agents-explained.md`). Docs for the build steps (Vue, PDF, the API, the database) are **overviews**: know what each part does and why, not every line. Skim them; go deep on the agent.
+
 ## 📚 Start here
 
 | Read | What you'll understand | Time |

@@ -63,12 +63,11 @@ onBeforeUnmount(() => pdfTask?.destroy())
 // The PDF itself knows its pages. Until it opens, the API's count stands in (null for plans made
 // before the API counted pages, so those show one page until then).
 const pageCount = computed(() => pdf.value?.numPages ?? plan.value?.page_count ?? 1)
+const iconsOn = (number) => plan.value?.icons.filter((icon) => icon.page_number === number) ?? []
 const iconCounts = computed(() =>
-  Array.from(
-    { length: pageCount.value },
-    (_, i) => plan.value?.icons.filter((icon) => icon.page_number === i + 1).length ?? 0,
-  ),
+  Array.from({ length: pageCount.value }, (_, i) => iconsOn(i + 1).length),
 )
+const pageIcons = computed(() => iconsOn(page.value))
 </script>
 
 <template>
@@ -121,7 +120,7 @@ const iconCounts = computed(() =>
         :pdf="pdf"
         :pdf-error="pdfError"
         :page-count="pageCount"
-        :icons-on-page="iconCounts[page - 1]"
+        :icons="pageIcons"
         @retry="openDocument"
       />
       <EditorSide v-model:tab="tab" @close="panelOpen = false" />

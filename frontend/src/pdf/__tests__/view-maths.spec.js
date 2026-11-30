@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { fitWidth, clampZoom, stepZoom, wheelZoom, scrollToKeep } from '../view-maths'
+import {
+  fitWidth,
+  clampZoom,
+  stepZoom,
+  wheelZoom,
+  scrollToKeep,
+  toPixels,
+  toPercent,
+} from '../view-maths'
 
 describe('fitWidth', () => {
   it('a wide (landscape A4) page in a wide space is limited by the width', () => {
@@ -56,5 +64,46 @@ describe('scrollToKeep', () => {
   it('needs no scroll when nothing changed', () => {
     const box = { left: 10, top: 10, width: 400, height: 300 }
     expect(scrollToKeep({ x: 50, y: 60 }, box, box)).toEqual({ left: 0, top: 0 })
+  })
+})
+
+describe('the coordinate rule', () => {
+  const page = { width: 800, height: 600 }
+
+  it('turns percent of the page into pixels on the drawn page', () => {
+    expect(toPixels({ x: 35, y: 45 }, page)).toEqual({ x: 280, y: 270 })
+    expect(toPixels({ x: 0, y: 100 }, page)).toEqual({ x: 0, y: 600 })
+  })
+
+  it('puts an icon on the same spot of the plan at any zoom', () => {
+    const icon = { x: 35.1234, y: 45 }
+    const small = toPixels(icon, page)
+    const zoomed = toPixels(icon, { width: 2400, height: 1800 }) // 300%
+    expect(zoomed.x / 2400).toBeCloseTo(small.x / 800, 10)
+    expect(zoomed.y / 1800).toBeCloseTo(small.y / 600, 10)
+  })
+
+  it('measures a rotated page as displayed: across is across the screen', () => {
+    // an A4 page stored landscape with /Rotate 90 is displayed portrait, 595 × 842
+    expect(toPixels({ x: 50, y: 25 }, { width: 595, height: 842 })).toEqual({ x: 297.5, y: 210.5 })
+  })
+
+  it('turns a point on the drawn page back into percent, to 4 decimals', () => {
+    expect(toPercent({ x: 280, y: 270 }, page)).toEqual({ x: 35, y: 45 })
+    expect(toPercent({ x: 100, y: 100 }, { width: 300, height: 700 })).toEqual({
+      x: 33.3333,
+      y: 14.2857,
+    })
+  })
+
+  it('keeps a point dropped past the edge on the page', () => {
+    expect(toPercent({ x: -20, y: 650 }, page)).toEqual({ x: 0, y: 100 })
+  })
+
+  it('goes there and back without drift', () => {
+    const icon = { x: 12.3456, y: 98.7654 }
+    expect(
+      toPercent(toPixels(icon, { width: 1234, height: 873 }), { width: 1234, height: 873 }),
+    ).toEqual(icon)
   })
 })

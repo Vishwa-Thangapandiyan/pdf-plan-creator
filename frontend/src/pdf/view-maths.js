@@ -43,3 +43,23 @@ export function scrollToKeep(anchor, before, after) {
     top: after.top + fy * after.height - anchor.y,
   }
 }
+
+// ---- the coordinate rule (AGENTS.md) ----
+// An icon's position is its centre, as a percentage (0–100) of the page's width and height as
+// displayed, from the top-left. Only the drawing turns it into pixels, so zoom and window size
+// never change what is stored.
+
+/** Where an icon at { x, y } (percent) sits on a page drawn `width` × `height` CSS pixels. */
+export function toPixels({ x, y }, { width, height }) {
+  return { x: (x / 100) * width, y: (y / 100) * height }
+}
+
+/**
+ * The stored position for a point on the drawn page: percent, kept on the page (0–100) and
+ * rounded to 4 decimals, the precision the database keeps (NUMERIC(7,4)).
+ */
+export function toPercent({ x, y }, { width, height }) {
+  const percent = (value, size) =>
+    Math.round(Math.min(100, Math.max(0, (value / size) * 100)) * 10_000) / 10_000
+  return { x: percent(x, width), y: percent(y, height) }
+}

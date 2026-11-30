@@ -56,7 +56,8 @@ async function openEditor(...replies) {
   const fetchMock = answer(...replies)
   const wrapper = mount(EditorView, {
     props: { id: '7' },
-    global: { stubs: { RouterLink: RouterLinkStub } },
+    // the icon layer needs a real canvas (Konva); it has its own tests and an e2e check
+    global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true } },
   })
   await flushPromises()
   return { wrapper, fetchMock }
@@ -162,7 +163,7 @@ describe('EditorView', () => {
     answer({ status: 200, body: PLAN })
     const wrapper = mount(EditorView, {
       props: { id: '7' },
-      global: { stubs: { RouterLink: RouterLinkStub } },
+      global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true } },
     })
     expect(wrapper.get('main.canvas').attributes('aria-busy')).toBe('true')
     expect(wrapper.get('[role="status"]').text()).toBe('Opening the plan…')
