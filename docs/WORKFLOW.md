@@ -22,7 +22,7 @@ flowchart LR
 
 ## Now
 
-**Step 2: Backend API**, on branch `step-2-api`. Next task: the migrations for `plans` and `plan_icons`. Step 1 is merged and tagged `step-1`.
+**Step 3: PDF editor**, on branch `step-3-editor`. Next is the first unticked task below. Step 2 is merged and tagged `step-2`.
 
 ## Gates: what closes a step
 
@@ -64,14 +64,25 @@ Every gate needs all of these. The specific checks for each step are listed unde
 
 ## Step 2: Backend API (build, Vishwa reviews) · `step-2-api`
 
-- [ ] Migrations for `plans` and `plan_icons` (decimal positions with 0–100 checks, icon_type limited to the six)
-- [ ] `POST /api/plans`: the PDF and the name together, checked by content and size; the original PDF is never modified
-- [ ] List, get, update and delete routes with specific error messages; delete removes the file too
-- [ ] Create a plan from the sample PDF (first-run dashboard, FEATURES.md)
-- [ ] API tests for every route, including the failure cases, against `TEST_DATABASE_URL`
-- [ ] `docs/learn/02`, `03`, `04`; `docs/API.md`; start `docs/ACCEPTANCE.md`
+- [x] Migrations for `plans` and `plan_icons` (decimal positions with 0–100 checks, icon_type limited to the six)
+- [x] `POST /api/plans`: the PDF and the name together, checked by content and size; the original PDF is never modified
+- [x] List, get, update and delete routes with specific error messages; delete removes the file too
+- [x] Create a plan from the sample PDF (first-run dashboard, FEATURES.md)
+- [x] API tests for every route, including the failure cases, against `TEST_DATABASE_URL`
+- [x] `docs/learn/02`, `03`, `04`; `docs/learn/API.md`; start `docs/ACCEPTANCE.md`
 
 **Gate 2 also needs:** every error message in the API tests matches the wording in FEATURES.md.
+
+*Gate 2 record (30 Nov 2026):* code review on two axes (standards, spec) found no blockers. Fixed:
+- plans now store their `page_count` (migration 002; PDF.js opens every upload, so a damaged or locked PDF is refused at upload), and a save refuses icons on pages the plan doesn't have or page numbers too big to store (was a 500);
+- plain messages for missing fields ("Icon 1 needs a position_y…") and for every multer limit;
+- a cancelled PDF download no longer logs a second error; a failed ROLLBACK or file removal no longer hides the original error;
+- AGENTS.md API paragraph replaced by a pointer; `docs/learn/03` traces the save transaction and migration 002; API.md lists every error, including 415 and the generic 4xx;
+- the last 5MB references (PRODUCT.md, the prototype, a comment) and the sample's name on the dashboard prototype.
+
+Accepted: FEATURES.md quotes only the upload messages, so the full wording check is against `docs/learn/API.md`, which the tests pin word for word. `noSuchPlan` repeats in four routes on purpose (one readable line each). The icon types and the 120-character limit live in both SQL and JS, each pointing at the other. Process note: the sample-plan commit didn't tick its own task, and moving API.md wasn't a task.
+
+Teach-back (30 Nov): the dense `03` lost Vishwa (he has ADHD and reads best in short chunks). `02`, `03` and `04` were rewritten in a short shape (3-bullet summary, question headings, one idea per section, details folded away), now the rule in `docs/learn/README.md`. Vishwa said to move on; the three Gate 2 questions are asked in short form in chat, and any gap becomes an edit to the doc. Merged and tagged `step-2`.
 
 ## Step 3: PDF editor (build, design skills on) · `step-3-editor`
 
@@ -86,7 +97,8 @@ Every gate needs all of these. The specific checks for each step are listed unde
 - [ ] Legend tab: the whole-plan icon schedule and the coverage note
 - [ ] Below 768px the editor is view-only with its note
 - [ ] Check: place icons, zoom, resize the window; icons stay on the same spot of the plan
-- [ ] `docs/learn/05`, `06`
+- [ ] `docs/learn/05`, `06`, in the short shape
+- [ ] Rewrite `docs/learn/00`, `01`, `10`, `11` in the short shape (`docs/learn/README.md`)
 
 ## Step 4: Screens and saving (build) · `step-4-screens`
 
@@ -114,8 +126,8 @@ Every gate needs all of these. The specific checks for each step are listed unde
 
 ## Step 6: Quality and delivery (alongside)
 
-- [ ] Sample plans in `samples/`: one free-to-use plan from online (licence noted) plus three drawn to IS 962 (text labels; scanned with no text; multi-page)
+- [ ] Sample plans in `samples/` (the 2-page `2bhk-sample.pdf` exists since Step 2): one free-to-use plan from online (licence noted) plus three drawn to IS 962 (text labels; scanned with no text; multi-page)
 - [ ] Playwright tests for every item on the spec's acceptance criteria list (built up step by step in `docs/ACCEPTANCE.md`)
 - [ ] Agent eval set (Vishwa): a box per room on each test plan, instructions with expected rooms; a placement passes inside the right box; a question about a room that doesn't exist passes. Results per model in `docs/evals/agent-scores.md`; re-run whenever the prompt, tools or model change
-- [ ] README, `docs/API.md`, a short demo video
+- [ ] README, `docs/learn/API.md`, a short demo video
 - [ ] `docs/learn/08`, `09`

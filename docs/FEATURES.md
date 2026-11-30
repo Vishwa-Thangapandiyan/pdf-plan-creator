@@ -28,9 +28,9 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 ## Creating a plan
 | Feature | Source | Step |
 |---|---|---|
-| Upload a PDF only, up to 5MB, checked by the file's content (`%PDF-`) as well as its size | Spec | 2, 4 |
+| Upload a PDF only, up to 20MB, checked by the file's content (`%PDF-`) as well as its size. The spec says 5MB; floor plans are often bigger, so Vishwa raised it (30 Nov 2026). One setting: `MAX_UPLOAD_MB` | Spec (raised) | 2, 4 |
 | Name box pre-filled from the file name; you can rename later | Spec (name) / Ours | 4 |
-| Errors that say what to do: "This file is 7.2MB — the limit is 5MB…", "This isn't a PDF, even though its name ends in .pdf…" | Expected | 2, 4 |
+| Errors that say what to do: "This file is 23.8MB — the limit is 20MB…", "This isn’t a PDF, even though its name ends in .pdf…" | Expected | 2, 4 |
 | Upload progress at its true ratio ("0.7 of 1.2MB") with Cancel upload | Expected | 4 |
 | The uploaded PDF is never changed | Spec | 2 |
 

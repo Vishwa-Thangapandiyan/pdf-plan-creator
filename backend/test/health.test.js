@@ -3,6 +3,10 @@ import request from 'supertest'
 import { createApp } from '../src/app.js'
 import { createPool } from '../src/db.js'
 import { loadConfig } from '../src/config.js'
+import { tmpdir } from 'node:os'
+
+// These tests never upload, so any folder and limit will do.
+const appWith = (db) => createApp({ db, uploadDir: tmpdir(), maxUploadMb: 1 })
 
 // These tests use the test database (TEST_DATABASE_URL), never the one with your plans.
 const testUrl = process.env.TEST_DATABASE_URL
@@ -20,7 +24,7 @@ describe('GET /api/health', () => {
     afterAll(() => db?.end())
 
     it('reports the API and the database as up', async () => {
-      const res = await request(createApp({ db })).get('/api/health')
+      const res = await request(appWith(db)).get('/api/health')
       expect(res.status).toBe(200)
       expect(res.body).toEqual({ status: 'ok', api: 'running', database: 'connected' })
     })
@@ -30,21 +34,21 @@ describe('GET /api/health', () => {
     const brokenDb = {
       query: () => Promise.reject(new Error('connect ECONNREFUSED 127.0.0.1:5432')),
     }
-    const res = await request(createApp({ db: brokenDb })).get('/api/health')
+    const res = await request(appWith(brokenDb)).get('/api/health')
     expect(res.status).toBe(503)
     expect(res.body).toEqual({ status: 'degraded', api: 'running', database: 'unreachable' })
   })
 
   it('gives up on a database that never answers', async () => {
     const hangingDb = { query: () => new Promise(() => {}) }
-    const res = await request(createApp({ db: hangingDb })).get('/api/health')
+    const res = await request(appWith(hangingDb)).get('/api/health')
     expect(res.status).toBe(503)
     expect(res.body.database).toBe('unreachable')
   }, 5000)
 })
 
 describe('addresses and errors', () => {
-  const app = createApp({ db: { query: () => Promise.resolve() } })
+  const app = appWith({ query: () => Promise.resolve() })
 
   it('answers unknown API addresses with a JSON 404 that says what was asked for', async () => {
     const res = await request(app).get('/api/nope')
@@ -78,6 +82,18 @@ describe('loadConfig', () => {
 
   it('defaults the port to 3000', () => {
     expect(loadConfig({ DATABASE_URL: 'postgres://x' }).port).toBe(3000)
+  })
+
+  it('defaults uploads to backend/uploads, up to 20MB, wherever the server starts from', () => {
+    const config = loadConfig({ DATABASE_URL: 'postgres://x' })
+    expect(config.maxUploadMb).toBe(20)
+    expect(config.uploadDir).toBe(new URL('../uploads', import.meta.url).pathname)
+  })
+
+  it('refuses a MAX_UPLOAD_MB that is not a size', () => {
+    expect(() => loadConfig({ DATABASE_URL: 'postgres://x', MAX_UPLOAD_MB: 'big' })).toThrow(
+      'MAX_UPLOAD_MB must be a number of megabytes above 0 (it is "big").',
+    )
   })
 
   it('refuses a PORT that is not a port number, and says what it got', () => {

@@ -15,7 +15,7 @@ This is the brief for the frontend-design and impeccable setup in Step 0. Once t
 ## 2. Features
 
 ### Required by the spec (must ship)
-Upload a PDF (PDF only, ≤5MB), view it with page navigation, use six icons, drag to place, move and delete icons, save with a name, update without duplicates, list saved plans, reopen a plan with icons in the same spots.
+Upload a PDF (PDF only, ≤20MB; the spec says 5MB, raised for large floor plans), view it with page navigation, use six icons, drag to place, move and delete icons, save with a name, update without duplicates, list saved plans, reopen a plan with icons in the same spots.
 
 ### 2.1 Editor layout (agreed 2026-11-29, revised with option D the same day)
 ```
@@ -35,7 +35,7 @@ Upload a PDF (PDF only, ≤5MB), view it with page navigation, use six icons, dr
 - There is no status bar. The selected icon's readout (name, room, position) and the page and zoom controls float at the foot of the canvas.
 - **768–1180px:** the side panel docks under the canvas and pushes it up, so it never covers the icon being reviewed. Undo and redo stay visible at every editing width.
 - **Placing:** drag from the palette, or click an icon type to arm it, then click the plan; it stays armed for the next one until Esc. Keyboard: Enter on an icon type places it at the centre of the view, then the arrow keys nudge it.
-- **Create flow:** Create New Plan → pick a PDF → a name box pre-filled from the file name → the editor opens. Errors appear in the same box ("This file is 7.2MB — the limit is 5MB").
+- **Create flow:** Create New Plan → pick a PDF → a name box pre-filled from the file name → the editor opens. Errors appear in the same box ("This file is 23.8MB — the limit is 20MB").
 - **Viewer:** the same screen in read-only mode (no icon palette or Save), with **Edit Plan** and **Back to Dashboard**.
 - **Screen sizes:** designed for tablet and desktop (768px and up). Below 768px, the dashboard and viewer work, and the editor shows the plan read-only with one line: "Editing needs a larger screen." Phone editing is v2.
 - **Dates** are written the Indian English way: "29 Nov 2026".
@@ -46,7 +46,7 @@ Upload a PDF (PDF only, ≤5MB), view it with page navigation, use six icons, dr
 - **Zoom and pan:** fit-to-width, +/−, Ctrl+scroll to zoom, Space+drag to pan.
 - **Alignment guides** while dragging near another icon (hold Ctrl/Cmd to turn snapping off).
 - **Unsaved-changes dot** next to the plan name, and a warning before leaving with unsaved changes.
-- **Clear errors:** "This file is 7.2MB — the limit is 5MB" rather than "Upload failed".
+- **Clear errors:** "This file is 23.8MB — the limit is 20MB" rather than "Upload failed".
 - **Empty, loading and error states** designed for every screen, not left blank.
 
 ### Specific to floor plans (makes it feel made for the job)

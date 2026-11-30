@@ -7,7 +7,7 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "npm test --prefix backend && npm test --prefix frontend",
     "test:e2e": "playwright test",
-    "format": "prettier --write backend/src backend/test backend/vitest.config.js e2e playwright.config.js"
+    "format": "prettier --write backend/src backend/scripts backend/test backend/vitest.config.js e2e playwright.config.js samples/make-sample-pdf.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

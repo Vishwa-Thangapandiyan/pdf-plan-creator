@@ -23,7 +23,7 @@ A web tool to upload a floor plan PDF, place six icon types on it by dragging (o
 - The agent never places anything on its own: its icons stay suggested until accepted, and it asks when it can't find a room.
 
 ## Operating Context
-- Input is a PDF floor plan, up to 5MB, often several pages (ground floor, first floor). Some are scans with no text layer.
+- Input is a PDF floor plan, up to 20MB (the spec says 5MB; raised for large plans), often several pages (ground floor, first floor). Some are scans with no text layer.
 - Plans use Indian room names in capitals (LIVING, KITCHEN, POOJA, UTILITY, CAR PARKING) and metric dimensions.
 - The tool runs locally for the MVP (Vue app, Express API, Postgres, files on disk). No accounts.
 

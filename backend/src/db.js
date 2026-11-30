@@ -1,5 +1,10 @@
 import pg from 'pg'
 
+// node-postgres returns NUMERIC columns as strings ("35.5000"), because some NUMERIC values are
+// too precise for a JavaScript number. Ours are icon positions with at most 4 decimal places,
+// which a number holds exactly enough, so read them as numbers (35.5).
+pg.types.setTypeParser(pg.types.builtins.NUMERIC, Number)
+
 // One pool of database connections for the whole server.
 // A pool keeps a few connections open and lends one to each query, which is much faster
 // than connecting to Postgres for every request.
