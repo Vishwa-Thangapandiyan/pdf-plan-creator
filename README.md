@@ -21,6 +21,7 @@ until podman exec plancreator-db pg_isready -U plancreator -q; do sleep 1; done 
 npm install               # root: Playwright, for end-to-end tests
 npm install --prefix backend
 npm install --prefix frontend
+npm run migrate --prefix backend   # creates the tables (run again whenever backend/migrations/ gets a new file)
 ```
 
 ## Run it
@@ -49,6 +50,7 @@ Backend tests use the separate `plancreator_test` database (`TEST_DATABASE_URL`)
 backend/            Express API (src/app.js builds the app, src/server.js starts it)
 frontend/           Vue 3 + Vite app (src/views/ are the screens, src/styles/ is the design template)
 e2e/                Playwright end-to-end tests, run from the root
+backend/migrations/ numbered SQL files that create and change the tables (npm run migrate)
 db/init/            SQL that runs the first time the database volume is created
 compose.yaml        the Postgres container
 docs/               the spec, design, workflow, decisions (adr/) and how-it-works guides (learn/)

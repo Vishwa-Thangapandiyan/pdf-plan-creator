@@ -20,7 +20,7 @@ export default defineConfig({
   webServer: [
     {
       name: 'API',
-      command: 'npm run dev',
+      command: 'npm run migrate && npm run dev', // tables up to date first
       cwd: './backend',
       url: 'http://localhost:3000/api/health', // ready when this answers 200
       reuseExistingServer: !process.env.CI,

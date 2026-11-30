@@ -64,11 +64,11 @@ Scores of the work come from tools or from an independent reviewer (a fresh agen
 ```
 Icon types: `kitchen_stove`, `parking`, `sofa`, `tv`, `fire_extinguisher`, `first_aid`.
 
-**Data.** `plans` (id, name required and not unique, pdf_file_path, created_at, updated_at) and `plan_icons` (id, plan_id FK with cascade delete, page_number ≥ 1, icon_type one of the six, position_x and position_y as `NUMERIC(7,4)` checked 0–100, timestamps). Only accepted icons are stored; suggested icons live in the browser. `PUT /api/plans/:id` replaces a plan's icons in one transaction, so saving never duplicates.
+**Data.** The tables are defined in `backend/migrations/` (the source of truth; `docs/learn/03-database-postgres.md` explains them). Add a new numbered file for every change; a file that has run is never edited. Only accepted icons are stored; suggested icons live in the browser. `PUT /api/plans/:id` replaces a plan's icons in one transaction, so saving never duplicates.
 
 **API.** `POST /api/plans` (multipart: PDF + name; PDF only, max 5MB, checked by the `%PDF-` signature and size) · `GET /api/plans` · `GET /api/plans/:id` · `PUT /api/plans/:id` · `DELETE /api/plans/:id` (removes the file too) · Step 5: `POST /api/plans/:id/agent`. Errors are specific and human: "This file is 7.2MB — the limit is 5MB", "This isn't a PDF".
 
-Once the migrations and routes exist, they are the source of truth: replace the Data and API paragraphs with a pointer to them and to `docs/API.md`.
+Once the routes exist, they are the source of truth: replace the API paragraph with a pointer to them and to `docs/API.md`.
 
 ## Environment
 
