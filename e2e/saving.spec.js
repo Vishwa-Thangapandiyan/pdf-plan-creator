@@ -1,5 +1,13 @@
 import { test, expect } from '@playwright/test'
-import { iconList, openEditor, samplePlan, screenPoint } from './helpers.js'
+import {
+  colourAt,
+  iconList,
+  isGreen,
+  isRed,
+  openEditor,
+  samplePlan,
+  screenPoint,
+} from './helpers.js'
 
 // Saving: what the editor shows is what the database keeps.
 const created = []
@@ -90,4 +98,57 @@ test('leaving with unsaved changes asks first, and can save on the way out', asy
   await ask.getByRole('button', { name: 'Save and leave' }).click()
   await expect(page).toHaveURL('/')
   expect(await stored(request, id)).toHaveLength(1)
+})
+
+test('Saved icons appear in the same positions, including after browser refresh', async ({
+  page,
+  request,
+}) => {
+  const id = await newPlan(request)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openEditor(page, id)
+
+  // place a fire extinguisher on page 1 and a first aid on page 2, then save
+  await page.getByRole('button', { name: 'Fire extinguisher' }).click()
+  let at = await screenPoint(page, 33, 44)
+  await page.mouse.click(at.x, at.y)
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(page.locator('main.canvas')).toHaveAttribute('aria-busy', 'false')
+  await page.getByRole('button', { name: 'First aid' }).click()
+  at = await screenPoint(page, 66, 55)
+  await page.mouse.click(at.x, at.y)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Save plan' }).click()
+  await expect(page.locator('.status')).toHaveText(/Saved at/)
+
+  const positions = () =>
+    iconList(page)
+      .getByRole('listitem')
+      .evaluateAll((items) =>
+        items.map((li) => {
+          const b = li.querySelector('button')
+          return b ? [b.dataset.x, b.dataset.y] : li.textContent.trim()
+        }),
+      )
+  const onPage2 = await positions()
+  await page.getByRole('button', { name: 'Previous page' }).click()
+  const onPage1 = await positions()
+
+  // refresh: everything comes back from the database, exactly
+  await page.reload()
+  await expect(page.locator('main.canvas')).toHaveAttribute('aria-busy', 'false', {
+    timeout: 15_000,
+  })
+  expect(await positions()).toEqual(onPage1)
+  await expect.poll(() => colourAt(page, 33, 44).then(isRed)).toBe(true)
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(page.locator('main.canvas')).toHaveAttribute('aria-busy', 'false')
+  expect(await positions()).toEqual(onPage2)
+  await expect.poll(() => colourAt(page, 66, 55).then(isGreen)).toBe(true)
+  await expect(page.locator('.status')).toHaveCount(0) // nothing unsaved after a fresh open
+
+  // and the viewer shows the same, at another window size
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await openEditor(page, id, { view: true })
+  await expect.poll(() => colourAt(page, 33, 44).then(isRed)).toBe(true)
 })
