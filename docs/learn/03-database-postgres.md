@@ -1,119 +1,140 @@
-# 03 · The database: Postgres, tables and migrations
+# 03 · The database (Postgres)
 
-## Start with one saved plan
-You upload "Sai Residency" and put a sofa on page 1, a little left of centre. Postgres ends up holding two rows:
+> ⏱ About 5 minutes · Code: `backend/migrations/`, `backend/src/plan-store.js`
 
-```
-plans
- id | name          | pdf_file_path                             | page_count | created_at       | updated_at
-----+---------------+-------------------------------------------+------------+------------------+-----------------
-  7 | Sai Residency | 3f2a8c1e-5b7d-4e0f-9a61-0c2d4e8b1f37.pdf  |          2 | 2026-11-30 09:10 | 2026-11-30 09:12
+## 🧭 In short
 
-plan_icons
- id | plan_id | page_number | icon_type | position_x | position_y | created_at | updated_at
-----+---------+-------------+-----------+------------+------------+------------+-----------
- 31 |       7 |           1 | sofa      |    35.1234 |    45.0000 | ...        | ...
-```
+- The database is like **two spreadsheets**: one row per plan, one row per icon.
+- The spreadsheets are built by **numbered setup files** called migrations. Each one runs once, in order.
+- Saving is **all or nothing** (a transaction). A save that fails halfway changes nothing.
 
-The PDF itself is a file in `backend/uploads/`, saved under a random name (`docs/learn/04-file-uploads.md`). The table stores only that name. A database is good at small facts you look things up by; files are better for large blobs.
+---
 
-## Tables, rows, keys
-- A **table** is a list of rows that all have the same columns, like a spreadsheet tab with fixed headings and a type for each column.
-- **Primary key** (`id`): the number that names one row. `GENERATED ALWAYS AS IDENTITY` means Postgres picks it (1, 2, 3...), so two uploads can never get the same id.
-- **Foreign key** (`plan_id integer REFERENCES plans (id)`): this column must hold the id of a plan that exists. Postgres refuses an icon for plan 999 if there is no plan 999.
-- **`ON DELETE CASCADE`**: deleting plan 7 deletes its icons too, so no orphan icons are left pointing at nothing.
-- **Index** (`plan_icons_plan_id_idx`): a sorted lookup on `plan_id`, so "all icons of plan 7" doesn't read every icon of every plan.
+## 1 · What does a saved plan look like?
+
+You upload "Sai Residency" and put a sofa on page 1. Postgres keeps two rows:
+
+**`plans`**
+
+| id | name | pdf_file_path | page_count |
+|---|---|---|---|
+| 7 | Sai Residency | `3f2a…1f37.pdf` | 2 |
+
+**`plan_icons`**
+
+| id | plan_id | page_number | icon_type | position_x | position_y |
+|---|---|---|---|---|---|
+| 31 | **7** | 1 | sofa | 35.1234 | 45 |
+
+`plan_id = 7` is how the sofa knows which plan it belongs to. The PDF itself sits in a folder. The table only remembers its file name (`docs/learn/04-file-uploads.md`).
+
+---
+
+## 2 · How are the two tables linked?
 
 ```mermaid
 erDiagram
     plans ||--o{ plan_icons : "has 0 or more"
-    plans {
-        integer id PK
-        text name "1 to 120 characters, not unique"
-        text pdf_file_path
-        integer page_count "1 or more (002)"
-        timestamptz created_at
-        timestamptz updated_at
-    }
-    plan_icons {
-        integer id PK
-        integer plan_id FK "deleted with its plan"
-        integer page_number "1 or more"
-        text icon_type "one of the six"
-        numeric position_x "0 to 100, 4 decimals"
-        numeric position_y "0 to 100, 4 decimals"
-        timestamptz created_at
-        timestamptz updated_at
-    }
 ```
 
-## The table guards its own data
-Each `CHECK` in `backend/migrations/001_plans_and_icons.sql` is a rule Postgres enforces on every insert and update, whatever code sent it:
-- `position_x BETWEEN 0 AND 100`: an icon can't be stored off the page.
-- `icon_type IN ('kitchen_stove', ...)`: only the six icon types.
-- `page_number >= 1`: pages count from 1.
-- `char_length(btrim(name)) BETWEEN 1 AND 120`: no blank names ("   " counts as blank).
+- **`id`**: each row's own number. Postgres picks it (1, 2, 3…), so no two plans share one.
+- **`plan_id`**: must be the `id` of a plan that exists. Postgres refuses an icon for plan 999 if there's no plan 999.
+- **Delete plan 7, and its icons go too.** The line `ON DELETE CASCADE` does that, so no icon is left pointing at nothing.
 
-The API checks the same things first (`backend/src/plan-input.js`), to give a friendly message such as "Icon 2 is off the page…". The database checks are the last line of defence: if a bug in the API slips past, the bad row is refused, not saved. `backend/test/migrations.test.js` tries each bad value and expects the refusal.
+---
 
-## Why NUMERIC(7,4) for positions
-A position is a percentage of the page (the coordinate rule in `AGENTS.md`), like 35.1234. `NUMERIC(7,4)` means up to 7 digits, 4 of them after the point, stored exactly. A `real` (floating point) column could read back 35.1233999. One gotcha: node-postgres hands NUMERIC back as the string `"35.1234"`, because some NUMERIC values are too precise for a JavaScript number. Ours never are, so `backend/src/db.js` tells it to turn them into numbers (`pg.types.setTypeParser`).
+## 3 · Who stops bad data?
 
-## Migrations: the history of the tables
-A **migration** is a numbered SQL file that changes the tables one step. `001_plans_and_icons.sql` creates them. `002_plan_page_count.sql` adds one column, `ALTER TABLE plans ADD COLUMN page_count integer`, so the API can refuse an icon on page 5 of a 2-page plan. That's how a table changes after it already holds data: a new file, never an edit to 001. Plans created before 002 ran have `page_count` NULL ("not counted"), and the API accepts any page for them. `npm run migrate --prefix backend` runs `backend/scripts/migrate.js`, which calls `migrate()` in `backend/src/migrate.js`:
+There are two guards, like a check-in desk and then airport security:
 
-1. Make sure the table `schema_migrations` exists. It lists the files that have already run.
-2. Read `backend/migrations/`, sorted by name.
-3. For each file not in the list: run it inside a **transaction**, add its name to the list, commit.
+1. **The API checks first** and explains: "Icon 2 is off the page…" (`backend/src/plan-input.js`).
+2. **The database checks again**, in case the API has a bug. It refuses the row outright (the `CHECK` rules in `backend/migrations/001_plans_and_icons.sql`).
 
-Run it twice and the second run says "The database is already up to date." Every computer (yours, the test database, a reviewer's fresh clone) gets the same tables by running the same files in the same order. That's why a file that has run is never edited: the change goes in a new file.
+<details><summary>More: the four rules the database checks</summary>
+
+- `position_x` and `position_y` are 0–100, so nothing is stored off the page.
+- `icon_type` is one of the six types.
+- `page_number` is 1 or more.
+- The name isn't blank and is at most 120 characters.
+
+`backend/test/migrations.test.js` tries each bad value and expects the refusal.
+</details>
+
+---
+
+## 4 · What is a migration?
+
+A migration is one entry in a **logbook of changes** to the tables:
+
+- `001_plans_and_icons.sql` builds the two tables.
+- `002_plan_page_count.sql` adds the `page_count` column.
+
+`npm run migrate --prefix backend` runs every file that isn't in the logbook yet, in number order. The logbook itself is a table called `schema_migrations`. Run the command twice and the second run says "The database is already up to date."
+
+**The one rule:** never edit a file that has already run. Your database ran 001 days ago, so editing 001 now changes nothing there. Every change goes in a new file (003, 004…).
+
+---
+
+## 5 · What is a transaction?
+
+Think of sending ₹500 to a friend. The money leaves your account and arrives in theirs. If the second half fails, the first half must be undone, or the money vanishes.
+
+Saving a plan has the same shape:
 
 ```mermaid
-sequenceDiagram
-    participant M as migrate()
-    participant P as Postgres
-    M->>P: CREATE TABLE IF NOT EXISTS schema_migrations
-    M->>P: SELECT name FROM schema_migrations
-    P-->>M: [] (nothing has run yet)
-    M->>P: BEGIN
-    M->>P: (the whole of 001_plans_and_icons.sql)
-    M->>P: INSERT INTO schema_migrations ('001_plans_and_icons.sql')
-    M->>P: COMMIT
+flowchart LR
+    A[BEGIN] --> B[Delete the plan's old icons]
+    B --> C[Insert the new icons]
+    C --> D{Did it work?}
+    D -- yes --> E[COMMIT: keep it all]
+    D -- no --> F[ROLLBACK: the old icons come back]
 ```
 
-## Transactions: all or nothing
-`BEGIN` ... `COMMIT` groups statements so they all take effect together, or, after `ROLLBACK`, none of them do. If the second `CREATE TABLE` in a migration had a typo, the first table is undone too, and the file isn't marked as run. You fix the file and run it again from a clean state, instead of finding half a migration in the database. A transaction needs every statement on the same connection, so `migrate()` borrows one connection with `pool.connect()` and gives it back with `client.release()`. Saving a plan uses the same idea: `plans.save()` in `backend/src/plan-store.js` runs `BEGIN`, `UPDATE plans` (name and `updated_at`), `DELETE FROM plan_icons` for that plan, one `INSERT` for all the new icons, then `COMMIT`. If the insert fails, `ROLLBACK` brings the old icons back, so a failed save never leaves a plan with no icons. The test "is all or nothing" in `backend/test/plans-routes.test.js` proves it.
+This is also why **saving twice never makes duplicates**: every save clears the old icons before adding the ones you sent. The code is `save()` in `backend/src/plan-store.js`.
 
-## SQL, not an ORM
-An **ORM** (Prisma, Sequelize) lets you write `Plan.create({...})` in JavaScript and generates the SQL for you. We write the SQL ourselves (`db.query('INSERT INTO plans ... VALUES ($1, $2)', [name, path])`). There are only two tables, so it's a small amount of SQL, and you see exactly what runs. `$1, $2` are **parameters**: the values travel separately from the SQL text, so a plan named `'); DROP TABLE plans; --` is stored as a strange name instead of being run as code (this attack is called SQL injection).
+---
 
-## The test database
-The tests use `plancreator_test`, never `plancreator`. `freshTestDatabase()` in `backend/test/helpers/test-db.js` wipes it and runs the migrations before each test file, so every run starts from empty tables. It refuses any database whose name doesn't end in `_test`, so a wrong setting can't wipe your real plans.
+## 6 · Why write SQL by hand?
 
-## Plain-words glossary
-- **Row / column:** one record / one named field of every record.
-- **Primary key:** the column that names a row uniquely (`id`).
-- **Foreign key:** a column that must match a primary key in another table (`plan_id`).
-- **Constraint:** a rule the database enforces (`CHECK`, `NOT NULL`, foreign keys).
-- **Migration:** one numbered, never-edited SQL file that changes the tables.
-- **Transaction:** statements that succeed together or are undone together.
-- **Parameter:** a value sent next to the SQL (`$1`), never pasted into it.
+There are only two tables, so there's little SQL, and you can see exactly what runs. Tools that write SQL for you are called ORMs (Prisma, Sequelize). We don't need one here.
 
-## Check yourself
-1. Plan 7 has 11 icons and you delete the plan. What happens to the icons, and which line of SQL makes it happen?
-2. You need a new column `thumbnail_path` on `plans`. Do you edit `001_plans_and_icons.sql`? Why or why not?
-3. The API has a bug and sends `position_x = 140`. What happens?
+Values travel separately from the SQL, as `$1`, `$2`. A plan named `'); DROP TABLE plans; --` is stored as an odd name and never run as code. (That attack is called **SQL injection**.)
+
+<details><summary>More: two small details</summary>
+
+- **Positions are `NUMERIC(7,4)`**: exact numbers with 4 decimals, so 35.1234 comes back as 35.1234 and not 35.1233999. `backend/src/db.js` turns them into JavaScript numbers.
+- **Tests use a separate database**, `plancreator_test`, wiped before each test file. The wipe refuses any database whose name doesn't end in `_test`, so your real plans are safe.
+</details>
+
+---
+
+## 📖 Words
+
+| Word | Means |
+|---|---|
+| Table / row / column | A spreadsheet tab / one record / one heading |
+| Primary key | The column that names each row (`id`) |
+| Foreign key | A column that must match another table's id (`plan_id`) |
+| Migration | One numbered, never-edited file that changes the tables |
+| Transaction | Steps that all happen, or none do |
+
+## ✅ Check yourself
+
+1. You delete plan 7, which has 11 icons. What happens to the icons?
+2. You want plans to also store a thumbnail. Do you edit `001_plans_and_icons.sql`?
+3. You click Save twice with the same 3 icons. How many icon rows does plan 7 have?
 
 <details><summary>Answers</summary>
 
-1. They're deleted with it, because of `REFERENCES plans (id) ON DELETE CASCADE` on `plan_icons.plan_id`.
-2. No. 001 has already run on your database (and anyone else's), so editing it changes nothing there and the copies drift apart. Write `003_plan_thumbnail.sql` with `ALTER TABLE plans ADD COLUMN thumbnail_path text`, and `npm run migrate` applies only that, the same way 002 added `page_count`.
-3. Postgres refuses the row with an error naming `plan_icons_position_x_check`, so nothing off the page is stored.
+1. They're deleted too, because of `ON DELETE CASCADE`.
+2. No. 001 has already run, so editing it does nothing there. Write `003_plan_thumbnail.sql` with `ALTER TABLE plans ADD COLUMN thumbnail_path text`.
+3. Three. Each save deletes the old icons and inserts the new ones, inside one transaction.
 </details>
 
-## Try it
-Look inside your database:
+## 🧪 Try it (optional, 2 minutes)
+
 ```bash
 podman exec -it plancreator-db psql -U plancreator
 ```
-Then type `\dt` (list tables), `\d plan_icons` (its columns and checks), and try `INSERT INTO plans (name, pdf_file_path) VALUES ('   ', 'x.pdf');` to watch the name check refuse it. `\q` quits.
+
+Type `\dt` to list the tables and `\d plan_icons` to see one. To watch a guard refuse a blank name, run `INSERT INTO plans (name, pdf_file_path) VALUES ('   ', 'x.pdf');`. Type `\q` to leave.

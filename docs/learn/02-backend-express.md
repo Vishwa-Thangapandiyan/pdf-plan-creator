@@ -1,107 +1,131 @@
-# 02 · The backend: Express, routes and how a save works
+# 02 · The backend (Express)
 
-## Start with one click on Save
-You've placed a sofa on page 1 and a stove on page 2 of plan 7, and you click Save. The browser sends:
+> ⏱ About 5 minutes · Code: `backend/src/app.js`, `backend/src/routes/plans.js`
+
+## 🧭 In short
+
+- Express is the program that **answers the browser's requests**: "give me the plans", "save this plan".
+- A request passes along a **line of small functions** until one of them answers.
+- When something is wrong, the code **throws an error**, and **one place** turns it into a friendly message.
+
+---
+
+## 1 · What happens when I click Save?
+
+The browser sends this to the server:
 
 ```
 PUT /api/plans/7
-Content-Type: application/json
-
-{"name":"Sai Residency","icons":[
-  {"page_number":1,"icon_type":"sofa","position_x":35.1234,"position_y":45},
-  {"page_number":2,"icon_type":"kitchen_stove","position_x":70,"position_y":20.5}]}
+{"name":"Sai Residency","icons":[{"page_number":1,"icon_type":"sofa","position_x":35,"position_y":45}]}
 ```
 
-Express passes it through these pieces, in this order:
-
-1. **`express.json()`** (`backend/src/app.js`) reads the body text and turns it into `req.body`, a JavaScript object.
-2. **The router** finds the route whose method and path match: `router.put('/plans/:id', ...)` in `backend/src/routes/plans.js`. `:id` is a **route parameter**, so `req.params.id` is `"7"`.
-3. **The route** does three things:
-   - `idOf(req)` turns `"7"` into the number 7, or answers 404 for something like `abc`.
-   - `checkSave(req.body)` (`backend/src/plan-input.js`) checks the name and every icon. A problem stops here with a sentence like "Icon 2 is off the page…".
-   - `plans.save(7, ...)` (`backend/src/plan-store.js`) runs the SQL.
-4. **`res.json(plan)`** sends back the saved plan with status 200.
+It makes four stops:
 
 ```mermaid
-sequenceDiagram
-    participant B as Browser
-    participant J as express.json()
-    participant R as PUT /plans/:id (routes/plans.js)
-    participant C as checkSave (plan-input.js)
-    participant S as plans.save (plan-store.js)
-    participant P as Postgres
-    B->>J: PUT /api/plans/7 + JSON
-    J->>R: req.body, req.params.id = "7"
-    R->>C: is this a valid save?
-    C-->>R: cleaned name + icons (or a 400 sentence)
-    R->>S: save(7, {name, icons})
-    S->>P: BEGIN, UPDATE plans, DELETE icons, INSERT icons, COMMIT
-    S-->>R: the saved plan
-    R-->>B: 200 {"id":7,"icons":[...]}
+flowchart LR
+    A["1 · express.json()<br/>text → object"] --> B["2 · router<br/>finds PUT /plans/:id"]
+    B --> C["3 · the route<br/>checks, then saves"]
+    C --> D["4 · reply<br/>200 + the saved plan"]
 ```
 
-## Middleware: functions in a line
-Middleware is a function `(req, res, next)` that Express runs on every request, in the order of `app.use(...)`. Each one either answers (`res.json(...)`) or calls `next()` to hand on to the next one. In `backend/src/app.js` the line is: `express.json()`, then the routes, then `notFound` (no route matched: 404), then `errorHandler`. The upload route adds one of its own just for itself, `receivePdf`, which runs multer before the route (`docs/learn/04-file-uploads.md`).
+At stop 3 the route checks the input with `checkSave()`. Then `plans.save()` writes it to the database.
 
-## Errors: throw, and one place answers
-A route that finds a problem throws: `throw new HttpError(400, 'Give the plan a name.')`. In Express 5 an error thrown in an `async` route goes straight to the **error handler**. That's the middleware with four arguments, `errorHandler(err, req, res, next)` in `backend/src/middleware/errors.js`. It answers `HttpError`s with their own status and sentence. It answers anything unexpected (a bug, the database gone) with a calm 500 and logs the details for you in the terminal. So no route needs its own `try/catch` just to send an error, and every error reaches the browser as the same shape: `{"error": "..."}`.
+---
 
-## Four files, four jobs
-The plans API is split so each file has one job, and you can read or test each on its own:
+## 2 · What is middleware?
 
-| File | Job | Knows about |
+Think of a queue of counters at an office. At each counter, someone either **helps you** (sends a reply) or **sends you to the next one** (`next()`).
+
+In `backend/src/app.js` the counters are, in order:
+
+1. `express.json()` reads the body.
+2. The routes answer `/api/plans…`.
+3. `notFound` answers 404 if no route matched.
+4. `errorHandler` answers every error.
+
+---
+
+## 3 · What happens when something is wrong?
+
+The route **throws** an error:
+
+```js
+throw new HttpError(400, 'Give the plan a name.')
+```
+
+Express sends every thrown error to **`errorHandler`** (`backend/src/middleware/errors.js`). It replies `{"error": "Give the plan a name."}`.
+
+If something unexpected breaks, like a bug or the database being down, it replies with a calm 500 and prints the details in your terminal. So the browser always gets errors in the same shape.
+
+---
+
+## 4 · Why is the code split into four files?
+
+Each file has **one job**, like staff at a front desk:
+
+| File | Job | Like a… |
 |---|---|---|
-| `routes/plans.js` | HTTP: addresses, methods, status codes | Express, `req`/`res` |
-| `plan-input.js` | Is this input acceptable? Which sentence if not? | the rules (names, icon types, 0–100) |
-| `plan-store.js` | Every SQL query, in one place | Postgres |
-| `pdf-files.js` | Checking and keeping the PDF files | the uploads folder |
+| `routes/plans.js` | Addresses, methods, status codes | Receptionist |
+| `plan-input.js` | Is this input OK? If not, which sentence? | Form checker |
+| `plan-store.js` | Every SQL query | Filing clerk |
+| `pdf-files.js` | Checks and keeps the PDF files | Mail room |
 
-Because the store doesn't know about HTTP, the test "is all or nothing" in `backend/test/plans-routes.test.js` can call `store.save()` directly with an icon only the database refuses, and check that the old icons survive.
+Because of the split, each one can be read and tested on its own.
 
-## Why "replace all the icons" on save
-The editor sends **every** icon each time, and the server replaces what's stored. The alternative would be sending only changes (this one moved, that one deleted), which means keeping track of icon ids in the browser and getting every case right. Replacing is simple and can't duplicate: saving twice leaves exactly the icons you sent. The cost is that icon ids change on every save, so nothing should keep them. The transaction (`docs/learn/03-database-postgres.md`) makes replacing safe. If inserting the new icons fails, the delete of the old ones is undone too.
+---
 
-## REST, for this API
-| You want to | Method and address | Answer |
+## 5 · Which addresses does the API have?
+
+| You want to | Send | You get back |
 |---|---|---|
-| See all plans | `GET /api/plans` | 200 + list |
-| Create one (upload) | `POST /api/plans` | 201 + the plan + `Location` |
-| Open one | `GET /api/plans/7` | 200 + plan with icons |
+| See all plans | `GET /api/plans` | 200 + the list |
+| Upload a new plan | `POST /api/plans` | 201 + the new plan |
+| Open one plan | `GET /api/plans/7` | 200 + the plan and its icons |
 | Save it | `PUT /api/plans/7` | 200 + the saved plan |
-| Delete it | `DELETE /api/plans/7` | 204, no body |
+| Delete it | `DELETE /api/plans/7` | 204 (nothing to send back) |
 
-Every route, field and error message is in `API.md` in this folder.
+Every route and error message is in `API.md` in this folder. Use it to look things up, not to read top to bottom.
 
-## Settings from the environment
-`backend/src/config.js` reads `.env` once at start-up: `DATABASE_URL`, `PORT`, `UPLOAD_DIR`, `MAX_UPLOAD_MB`. A bad value stops the server with a sentence that names it ("MAX_UPLOAD_MB must be a number of megabytes above 0 (it is "big")."), instead of failing halfway through someone's upload. `server.js` passes the settings into `createApp()`. The tests pass their own (a temporary uploads folder, a 1MB limit), so the same app code runs in both.
+---
 
-## Plain-words glossary
-- **Route:** a method + path (`PUT /plans/:id`) and the function that answers it.
-- **Route parameter:** the `:id` part of a path, available as `req.params.id` (always a string).
-- **Middleware:** a function on the way in, `(req, res, next)`.
-- **Error handler:** the middleware with four arguments that answers every thrown error.
-- **204 No Content:** "done, and there's nothing to send back" (after a delete).
+## 6 · Where do settings come from?
 
-## Check yourself
-1. Someone sends `PUT /api/plans/7` with an icon at `position_x: 140`. Which file refuses it, and does the database ever see it?
-2. Why is `req.params.id` turned into a number by `planIdFrom()` instead of being passed to SQL as it is?
-3. You save plan 7 with 3 icons, then save it again with the same 3. How many rows are in `plan_icons` for plan 7, and why?
+From `.env`, read once when the server starts (`backend/src/config.js`): the database address, the port, the uploads folder and the size limit.
+
+If a setting is bad, the server **won't start**. It prints a sentence naming the problem, for example: "MAX_UPLOAD_MB must be a number of megabytes above 0". That's better than failing halfway through someone's upload.
+
+---
+
+## 📖 Words
+
+| Word | Means |
+|---|---|
+| Route | A method + address (`PUT /plans/:id`) and the function that answers it |
+| Route parameter | The `:id` part of the address, read as `req.params.id` |
+| Middleware | One counter in the queue: `(req, res, next)` |
+| Error handler | The last counter, which answers every error |
+| 204 No Content | "Done, nothing to send back" |
+
+## ✅ Check yourself
+
+1. A save has an icon at `position_x: 140`. Which file refuses it? Does the database ever see it?
+2. Someone opens `/api/plans/abc`. Why do they get a 404 and not a crash?
+3. Which one function sends every error message to the browser?
 
 <details><summary>Answers</summary>
 
-1. `checkIcon()` in `backend/src/plan-input.js`, with 400 "Icon 1 is off the page: position_x must be a number from 0 to 100 (it is 140)." The database never sees it. It would refuse it too, with its own check.
-2. It's a string from the address bar and could be `abc` or `0`. Checking it first gives a clear 404 "There's no plan abc" instead of a Postgres type error, which would surface as a 500.
-3. Three. Each save deletes the plan's icons and inserts the ones sent, in one transaction.
+1. `plan-input.js`, with "Icon 1 is off the page…". The database never sees it, though it would refuse it too.
+2. `planIdFrom()` checks that the id is a number first, so "abc" gets "There's no plan abc." Sent to Postgres as it is, "abc" would cause a type error, which shows up as a 500.
+3. `errorHandler` in `backend/src/middleware/errors.js`.
 </details>
 
-## Try it
-With the backend running, create a plan, then save icons to it from the terminal:
+## 🧪 Try it (optional, 2 minutes)
+
+With the backend running, save an icon from the terminal, then break it on purpose:
 
 ```bash
-curl -F name=Test -F pdf=@some-plan.pdf localhost:3000/api/plans        # note the "id"
 curl -X PUT localhost:3000/api/plans/1 -H 'Content-Type: application/json' \
-  -d '{"name":"Test","icons":[{"page_number":1,"icon_type":"tv","position_x":50,"position_y":50}]}'
-curl localhost:3000/api/plans/1
+  -d '{"name":"Test","icons":[{"page_number":1,"icon_type":"lamp","position_x":50,"position_y":50}]}'
 ```
 
-Run the `PUT` twice and check that there's still one icon. Then change `"tv"` to `"lamp"` and read the error.
+`lamp` isn't an icon type, so read the error. Change it to `tv`, run it twice, and check that `curl localhost:3000/api/plans/1` still shows one icon.

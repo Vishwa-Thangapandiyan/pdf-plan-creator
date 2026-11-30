@@ -22,7 +22,7 @@ flowchart LR
 
 ## Now
 
-**Step 2: Backend API**, on branch `step-2-api`. All six tasks are done; next is **Gate 2**: an independent code review, every API error message checked against FEATURES.md, Vishwa's teach-back from `docs/learn/02`, `03` and `04`, then his OK and the merge. Step 1 is merged and tagged `step-1`.
+**Step 3: PDF editor**, on branch `step-3-editor`. Next is the first unticked task below. Step 2 is merged and tagged `step-2`.
 
 ## Gates: what closes a step
 
@@ -82,6 +82,8 @@ Every gate needs all of these. The specific checks for each step are listed unde
 
 Accepted: FEATURES.md quotes only the upload messages, so the full wording check is against `docs/learn/API.md`, which the tests pin word for word. `noSuchPlan` repeats in four routes on purpose (one readable line each). The icon types and the 120-character limit live in both SQL and JS, each pointing at the other. Process note: the sample-plan commit didn't tick its own task, and moving API.md wasn't a task.
 
+Teach-back (30 Nov): the dense `03` lost Vishwa (he has ADHD and reads best in short chunks). `02`, `03` and `04` were rewritten in a short shape (3-bullet summary, question headings, one idea per section, details folded away), now the rule in `docs/learn/README.md`. Vishwa said to move on; the three Gate 2 questions are asked in short form in chat, and any gap becomes an edit to the doc. Merged and tagged `step-2`.
+
 ## Step 3: PDF editor (build, design skills on) · `step-3-editor`
 
 - [ ] `AppShell.vue` and shared components copied from `docs/design/prototypes/shared/` (tokens, components, icon sprite), per DESIGN.md §9
@@ -95,7 +97,8 @@ Accepted: FEATURES.md quotes only the upload messages, so the full wording check
 - [ ] Legend tab: the whole-plan icon schedule and the coverage note
 - [ ] Below 768px the editor is view-only with its note
 - [ ] Check: place icons, zoom, resize the window; icons stay on the same spot of the plan
-- [ ] `docs/learn/05`, `06`
+- [ ] `docs/learn/05`, `06`, in the short shape
+- [ ] Rewrite `docs/learn/00`, `01`, `10`, `11` in the short shape (`docs/learn/README.md`)
 
 ## Step 4: Screens and saving (build) · `step-4-screens`
 
