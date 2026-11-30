@@ -9,12 +9,13 @@ import {
   useTemplateRef,
 } from 'vue'
 import { useRouter } from 'vue-router'
-import { createSamplePlan, listPlans, renamePlan } from '@/api/plans'
+import { createSamplePlan, deletePlan, listPlans, renamePlan } from '@/api/plans'
 import { count, formatDate, savedWhen } from '@/format'
 import AppShell from '@/components/AppShell.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import IconTile from '@/components/IconTile.vue'
 import CreatePlanDialog from '@/create/CreatePlanDialog.vue'
+import AppDialog from '@/components/AppDialog.vue'
 import { MAX_UPLOAD_MB } from '@/create/pdf-file'
 import '@/styles/dashboard.css'
 
@@ -139,6 +140,38 @@ onBeforeUnmount(() => {
   window.removeEventListener('dragleave', onDragLeave)
   window.removeEventListener('drop', onDrop)
 })
+
+// ---- delete, after asking: it can't be undone ----
+const deleting = ref(null) // { plan, busy, error } while the question is open
+const askingDelete = computed({
+  get: () => !!deleting.value,
+  set: (open) => !open && !deleting.value?.busy && (deleting.value = null),
+})
+function askDelete(plan) {
+  menuFor.value = null
+  deleting.value = { plan, busy: false, error: '' }
+}
+async function confirmDelete() {
+  const d = deleting.value
+  d.busy = true
+  d.error = ''
+  try {
+    await deletePlan(d.plan.id)
+  } catch (err) {
+    // a 404 means someone else deleted it already: it's gone either way
+    if (err.status !== 404) {
+      d.error = err.message
+      d.busy = false
+      return
+    }
+  }
+  plans.value = plans.value.filter((p) => p.id !== d.plan.id)
+  deleting.value = null
+}
+const deleteWhat = (plan) =>
+  plan.icon_count
+    ? `This deletes the plan, its PDF and its ${count(plan.icon_count, 'icon')}. It can’t be undone.`
+    : 'This deletes the plan and its PDF. It can’t be undone.'
 
 // ---- rename in place: the name becomes a field; Enter saves, Esc cancels ----
 const renaming = ref(null) // { id, name, error, saving }
@@ -341,6 +374,10 @@ async function finishRename() {
                   </button>
                   <div v-if="menuFor === plan.id" class="menu" role="menu">
                     <button type="button" role="menuitem" @click="startRename(plan)">Rename</button>
+                    <hr />
+                    <button type="button" role="menuitem" class="danger" @click="askDelete(plan)">
+                      Delete plan…
+                    </button>
                   </div>
                 </span>
               </td>
@@ -377,6 +414,26 @@ async function finishRename() {
       aria-hidden="true"
       @change="onPicked"
     />
+    <AppDialog
+      v-model:open="askingDelete"
+      :title="deleting ? `Delete “${deleting.plan.name}”?` : 'Delete plan?'"
+      alert
+    >
+      <p v-if="deleting">{{ deleteWhat(deleting.plan) }}</p>
+      <p v-if="deleting?.error" class="error-text" role="alert">{{ deleting.error }}</p>
+      <template #footer="{ close }">
+        <button type="button" class="btn btn-secondary" autofocus @click="close">Keep plan</button>
+        <button
+          type="button"
+          class="btn btn-danger"
+          :disabled="deleting?.busy"
+          @click="confirmDelete"
+        >
+          {{ deleting?.busy ? 'Deleting…' : 'Delete plan' }}
+        </button>
+      </template>
+    </AppDialog>
+
     <CreatePlanDialog
       v-model:open="creating"
       :file="newFile"

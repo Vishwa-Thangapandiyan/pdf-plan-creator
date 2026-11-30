@@ -79,3 +79,33 @@ test('a PDF dropped anywhere on the page starts a new plan', async ({ page }) =>
   await expect(dialog.getByLabel('Plan name')).toHaveValue('Dropped plan')
   await expect(page.getByText('Drop to start a new plan')).toBeHidden()
 })
+
+test('a plan is deleted only after the confirmation, with its PDF', async ({ page, request }) => {
+  const plan = await (await request.post('/api/plans/sample')).json()
+  created.push(plan.id)
+  await request.put(`/api/plans/${plan.id}`, {
+    data: {
+      name: 'Plan to delete',
+      icons: [{ page_number: 1, icon_type: 'tv', position_x: 5, position_y: 5 }],
+    },
+  })
+  await openDashboard(page)
+  const row = page.locator('.register tbody tr').filter({ hasText: 'Plan to delete' })
+  await row.getByRole('button', { name: 'More for Plan to delete' }).click()
+  await page.getByRole('menuitem', { name: 'Delete plan…' }).click()
+
+  const ask = page.getByRole('alertdialog', { name: 'Delete “Plan to delete”?' })
+  await expect(ask).toContainText(
+    'This deletes the plan, its PDF and its 1 icon. It can’t be undone.',
+  )
+  await ask.getByRole('button', { name: 'Keep plan' }).click()
+  await expect(row).toBeVisible()
+
+  await row.getByRole('button', { name: 'More for Plan to delete' }).click()
+  await page.getByRole('menuitem', { name: 'Delete plan…' }).click()
+  await ask.getByRole('button', { name: 'Delete plan' }).click()
+  await expect(row).toHaveCount(0)
+  expect((await request.get(`/api/plans/${plan.id}`)).status()).toBe(404)
+  expect((await request.get(`/api/plans/${plan.id}/pdf`)).status()).toBe(404)
+  created.pop() // already gone
+})

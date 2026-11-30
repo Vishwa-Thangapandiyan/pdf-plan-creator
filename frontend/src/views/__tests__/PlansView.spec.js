@@ -282,3 +282,79 @@ describe('PlansView: starting a new plan', () => {
     expect(wrapper.get('.sample strong').text()).toBe('Or try it on a sample plan first')
   })
 })
+
+describe('PlansView: delete', () => {
+  const more = (wrapper, i = 0) => rows(wrapper)[i].get('[aria-haspopup="menu"]')
+  async function askToDelete(...afterList) {
+    const { wrapper, fetchMock } = await dashboard({ status: 200, body: PLANS }, ...afterList)
+    await more(wrapper).trigger('click')
+    await wrapper
+      .findAll('[role="menuitem"]')
+      .find((b) => b.text() === 'Delete plan…')
+      .trigger('click')
+    return { wrapper, fetchMock, dialog: () => wrapper.find('dialog[open]') }
+  }
+  const press = (dialog, text) =>
+    dialog
+      .findAll('button')
+      .find((b) => b.text() === text)
+      .trigger('click')
+
+  it('asks first, naming the plan and what goes with it', async () => {
+    const { dialog } = await askToDelete()
+    expect(dialog().attributes('role')).toBe('alertdialog')
+    expect(dialog().get('h2').text()).toBe('Delete “2BHK Ground Floor”?')
+    expect(dialog().text()).toContain(
+      'This deletes the plan, its PDF and its 9 icons. It can’t be undone.',
+    )
+  })
+
+  it('Keep plan keeps it', async () => {
+    const { wrapper, fetchMock, dialog } = await askToDelete()
+    await press(dialog(), 'Keep plan')
+    expect(dialog().exists()).toBe(false)
+    expect(rows(wrapper)).toHaveLength(2)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('Delete plan deletes it and takes its row away', async () => {
+    const { wrapper, fetchMock, dialog } = await askToDelete({ status: 204 })
+    await press(dialog(), 'Delete plan')
+    await flushPromises()
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/plans/7', { method: 'DELETE' })
+    expect(rows(wrapper).map((r) => r.get('.name a').text())).toEqual(['Flat 304'])
+    expect(wrapper.get('.meta').text()).toBe('1 plan')
+    expect(dialog().exists()).toBe(false)
+  })
+
+  it('says why if the delete fails, and keeps the plan', async () => {
+    const { wrapper, dialog } = await askToDelete(new TypeError('Failed to fetch'))
+    await press(dialog(), 'Delete plan')
+    await flushPromises()
+    expect(dialog().get('[role="alert"]').text()).toContain('The server isn’t answering.')
+    expect(rows(wrapper)).toHaveLength(2)
+  })
+
+  it('a plan already deleted elsewhere just leaves the list', async () => {
+    const { wrapper, dialog } = await askToDelete({
+      status: 404,
+      body: { error: 'There’s no plan 7. It may have been deleted.' },
+    })
+    await press(dialog(), 'Delete plan')
+    await flushPromises()
+    expect(rows(wrapper)).toHaveLength(1)
+    expect(dialog().exists()).toBe(false)
+  })
+
+  it('a plan with no icons: “the plan and its PDF”', async () => {
+    const { wrapper } = await dashboard({ status: 200, body: PLANS })
+    await more(wrapper, 1).trigger('click')
+    await wrapper
+      .findAll('[role="menuitem"]')
+      .find((b) => b.text() === 'Delete plan…')
+      .trigger('click')
+    expect(wrapper.get('dialog[open]').text()).toContain(
+      'This deletes the plan and its PDF. It can’t be undone.',
+    )
+  })
+})
