@@ -52,5 +52,95 @@ curl -F name="Sai Residency" -F pdf=@sai-residency.pdf localhost:3000/api/plans
 | 413 | `This file is 23.8MB — the limit is 20MB. Saving the PDF again at a lower image quality usually brings it under.` |
 | 500 | `Something went wrong on the server. Your work in the browser is unchanged; try again.` (the saved file is removed again) |
 
-## Still to come in Step 2
-`GET /api/plans`, `GET /api/plans/:id`, `GET /api/plans/:id/pdf`, `PUT /api/plans/:id`, `DELETE /api/plans/:id`.
+## GET /api/plans
+Every plan, the most recently saved first (the dashboard). Each entry is a plan without its icons, plus how many it has of each type:
+
+```json
+[
+  {
+    "id": 7, "name": "Sai Residency", "pdf_url": "/api/plans/7/pdf",
+    "created_at": "...", "updated_at": "...",
+    "icon_count": 4,
+    "icon_counts": { "kitchen_stove": 1, "parking": 0, "sofa": 1, "tv": 0, "fire_extinguisher": 2, "first_aid": 0 }
+  }
+]
+```
+
+**200**, an empty list `[]` when there are no plans.
+
+## GET /api/plans/:id
+One plan with all its icons, sorted by page (opening it in the editor):
+
+```json
+{
+  "id": 7, "name": "Sai Residency", "pdf_url": "/api/plans/7/pdf",
+  "created_at": "...", "updated_at": "...",
+  "icons": [
+    { "id": 31, "page_number": 1, "icon_type": "sofa", "position_x": 35.1234, "position_y": 45 }
+  ]
+}
+```
+
+`position_x` and `position_y` are the icon's centre as a percentage (0 to 100) of the page's width and height, from the top-left, to 4 decimal places. Icon ids change on every save (see PUT), so don't keep them.
+
+| Status | `error` |
+|---|---|
+| 404 | `There's no plan 7. It may have been deleted.` (also for an id that can't be a plan, like `abc` or `0`) |
+
+## GET /api/plans/:id/pdf
+The plan's original PDF, byte for byte, as `application/pdf`.
+
+| Status | `error` |
+|---|---|
+| 404 | `There's no plan 7. It may have been deleted.` |
+| 404 | `The PDF for plan 7 is missing from the server. Upload it again as a new plan.` |
+
+## PUT /api/plans/:id
+Save a plan: its name and **all** its icons. The icons sent replace the ones stored, in one transaction, so saving the same plan twice never duplicates icons, and a failed save changes nothing. The body is JSON:
+
+```json
+{
+  "name": "Sai Residency",
+  "icons": [
+    { "page_number": 1, "icon_type": "sofa", "position_x": 35.1234, "position_y": 45 },
+    { "page_number": 2, "icon_type": "fire_extinguisher", "position_x": 12, "position_y": 80 }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `name` | Trimmed; 1 to 120 characters |
+| `icons` | A list (it may be empty), at most 2,000 icons |
+| `icon_type` | One of `kitchen_stove`, `parking`, `sofa`, `tv`, `fire_extinguisher`, `first_aid` |
+| `page_number` | A whole number, 1 or more |
+| `position_x`, `position_y` | Numbers from 0 to 100 (stored to 4 decimal places) |
+
+**200**, with the saved plan as GET returns it (new icon ids, new `updated_at`).
+
+| Status | `error` (icons are counted from 1, in the order sent) |
+|---|---|
+| 400 | `Send the plan as JSON: {"name": "...", "icons": [...]}.` |
+| 400 | `Give the plan a name.` / `Keep the name to 120 characters or fewer (this one has 134).` |
+| 400 | `Send the icons as a list, even if it is empty: "icons": [].` |
+| 400 | `A plan can hold up to 2,000 icons (this one has 2,001).` |
+| 400 | `Icon 2 isn't an icon.` |
+| 400 | `Icon 1 has an unknown icon type ("lamp"). Use one of: kitchen_stove, parking, sofa, tv, fire_extinguisher, first_aid.` |
+| 400 | `Icon 2 needs a page_number that is a whole number from 1 (it is 0).` |
+| 400 | `Icon 1 is off the page: position_x must be a number from 0 to 100 (it is 140).` |
+| 404 | `There's no plan 7. It may have been deleted.` |
+
+## DELETE /api/plans/:id
+Delete the plan, its icons and its PDF file. **204 No Content**, with no body.
+
+| Status | `error` |
+|---|---|
+| 404 | `There's no plan 7. It may have been deleted.` (also on a second delete) |
+
+## Any route
+| Status | `error` |
+|---|---|
+| 404 | `There's nothing at GET /api/nope.` |
+| 400 | `The request body isn't valid JSON.` |
+| 413 | `The request body is larger than the 1MB limit.` (JSON bodies; a save of 2,000 icons is about 200KB) |
+| 500 | `Something went wrong on the server. Your work in the browser is unchanged; try again.` |

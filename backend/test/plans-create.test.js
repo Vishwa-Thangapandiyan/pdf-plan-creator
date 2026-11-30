@@ -5,10 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createApp } from '../src/app.js'
 import { freshTestDatabase } from './helpers/test-db.js'
-
-// A tiny file that starts like every PDF does. The API only checks the start, so this is enough.
-const pdfBytes = (extra = '') =>
-  Buffer.from(`%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n${extra}%%EOF\n`)
+import { pdfBytes } from './helpers/fixtures.js'
 
 describe('POST /api/plans', () => {
   let db, uploadDir, app
