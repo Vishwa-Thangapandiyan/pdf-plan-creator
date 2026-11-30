@@ -275,3 +275,53 @@ test('on a phone the editor is view only', async ({ page, request }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await expect(page.getByRole('heading', { name: 'Icon schedule' })).toBeVisible()
 })
+
+test('Check: icons placed by hand stay on the same spot through zoom and window resizing', async ({
+  page,
+  request,
+}) => {
+  const id = await samplePlan(request, [])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openEditor(page, id)
+
+  // place a fire extinguisher and a first aid by hand
+  for (const [name, x, y] of [
+    ['Fire extinguisher', 25, 35],
+    ['First aid', 70, 60],
+  ]) {
+    await page.getByRole('button', { name }).click()
+    const at = await screenPoint(page, x, y)
+    await page.mouse.click(at.x, at.y)
+    await page.keyboard.press('Escape')
+  }
+  const stored = async () =>
+    (await iconList(page).getByRole('button').allTextContents()).map((t) => t.trim())
+  const placed = await stored()
+  expect(placed).toHaveLength(2)
+
+  const check = async () => {
+    await expectLayerOverPage(page)
+    await expect.poll(() => colourAt(page, 25, 35).then(isRed)).toBe(true)
+    await expect.poll(() => colourAt(page, 70, 60).then(isGreen)).toBe(true)
+    expect(await stored()).toEqual(placed) // the stored percentages never change
+  }
+
+  // zoom in around the pointer, then with the buttons
+  const middle = await screenPoint(page, 50, 50)
+  await page.mouse.move(middle.x, middle.y)
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, -400)
+  await page.keyboard.up('Control')
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await expect
+    .poll(async () => parseInt(await page.getByLabel('Zoom level').textContent()))
+    .toBeGreaterThan(150)
+  await check()
+
+  // a smaller window, then a tall narrow one, then fit
+  await page.setViewportSize({ width: 1024, height: 700 })
+  await check()
+  await page.setViewportSize({ width: 800, height: 1000 })
+  await page.getByRole('button', { name: 'Fit page to screen' }).click()
+  await check()
+})
