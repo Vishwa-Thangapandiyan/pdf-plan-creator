@@ -253,7 +253,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         @move="move"
         @remove="remove"
       />
-      <EditorSide v-model:tab="tab" @close="panelOpen = false" />
+      <EditorSide
+        v-model:tab="tab"
+        :icons="history.icons.value"
+        :page-count="pageCount"
+        :page="page"
+        @close="panelOpen = false"
+      />
       <KeyboardSheet v-model:open="showKeys" />
     </template>
 

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, shallowRef } from 'vue'
+import { computed, onMounted, shallowRef, watch } from 'vue'
 // Konva's core plus only the shapes used, rather than the whole library
 import {
   Circle as VCircle,
@@ -126,6 +126,13 @@ function onPointerMove(event) {
   hover.value = percentAt(event)
   emit('point', hover.value)
 }
+// placing stopped (Esc, Stop, or the icon type clicked again): the ghost and ruler marks go too
+watch(
+  () => armed,
+  (type) => {
+    if (!type) onPointerLeave()
+  },
+)
 function onPointerLeave() {
   if (!hover.value) return
   hover.value = null

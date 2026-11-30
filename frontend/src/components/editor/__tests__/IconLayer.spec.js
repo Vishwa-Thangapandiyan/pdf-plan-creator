@@ -146,6 +146,16 @@ describe('IconLayer: placing', () => {
     expect(wrapper.find('img.ghost').exists()).toBe(false)
   })
 
+  it('clears the ghost and the ruler marks when placing stops with the pointer still on the plan', async () => {
+    const wrapper = await layer({ armed: 'sofa' }, () =>
+      Promise.resolve({ sofa: { src: 'data:sofa' } }),
+    )
+    await wrapper.trigger('pointermove', { clientX: 500, clientY: 350 })
+    await wrapper.setProps({ armed: null })
+    expect(wrapper.find('img.ghost').exists()).toBe(false)
+    expect(wrapper.emitted('point').at(-1)).toEqual([null])
+  })
+
   it('does not place while moving around the page, or on a view-only page', async () => {
     for (const props of [{ locked: true }, { editable: false }]) {
       const wrapper = await layer({ armed: 'tv', ...props })
