@@ -121,7 +121,7 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 - [x] Save: status beside the title, the confirmation under Save, update without duplicates, save-failed, leave-without-saving, rename in place
 - [x] Delete with confirmation
 - [x] Check: icons are still in place after a browser refresh
-- [ ] `docs/learn/07`
+- [x] `docs/learn/07`
 
 ## Step 5: AI agent (TUTOR MODE: Vishwa writes `backend/src/agent/`; the panel UI is build mode) · `step-5-agent`
 

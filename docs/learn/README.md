@@ -15,11 +15,12 @@ Everything Vishwa reads to understand the project is in this one folder. Read a 
 | `04-file-uploads.md` | How a PDF gets to the server safely | 5 min |
 | `05-frontend-vue.md` | Components, props, slots: how a screen is built | 5 min |
 | `06-pdf-and-canvas.md` | How the plan is drawn, zoomed and moved | 5 min |
+| `07-design-and-motion.md` | Why it looks this way, and how Save and upload work | 5 min |
 | `11-dev-environment.md` | nvm, Podman, `.env` | 5 min |
 | `10-agents-explained.md` | What an AI agent is, before Step 5 | 5 min |
 | `API.md` | Look-up list of every address and error. Search it; don't read it straight through | — |
 
-Coming with later steps: `07` design and motion (Step 4), `08` testing and `09` explain this project (Step 6).
+Coming with later steps: `08` testing and `09` explain this project (Step 6).
 
 ---
 
@@ -49,7 +50,7 @@ Writing rules: short sentences in plain words, and every term explained the firs
 | `04-file-uploads.md` | Multipart forms, multer, checking files, storing files vs paths | 2 |
 | `05-frontend-vue.md` | Components, reactivity, props and emits, router, state, calling the API | 3 |
 | `06-pdf-and-canvas.md` | How PDF.js renders, the Konva layer on top, the coordinate maths | 3 |
-| `07-design-and-motion.md` | The design choices and why, how the animations are wired | 4 |
+| `07-design-and-motion.md` | The design choices and why, the little motion there is, how Save and upload work | 4 |
 | `08-testing.md` | Unit vs API vs end-to-end tests, what each one catches | 6 |
 | `09-explain-this-project.md` | A 2-minute pitch, the architecture in one diagram, key decisions, likely questions | 6 |
 | `10-agents-explained.md` | Model call, tool, loop, harness, workflow vs agent, grounding vs RAG | 5 |
