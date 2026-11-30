@@ -1,0 +1,198 @@
+/* Editor and viewer: the template's three-panel layout (palette · canvas · side panel).
+   The viewer is this screen with html[data-mode="view"]. States: see the switch list in docs/DESIGN.md §9. */
+
+/* panel collapse: the plan gets the room back */
+.app[data-panel="closed"] .body--three{grid-template-columns:248px minmax(0,1fr)}
+.app[data-panel="closed"] .side{display:none}
+#panel-toggle[aria-expanded="true"]{background:var(--active)}
+#panel-toggle{position:relative}
+#panel-toggle .badge{position:absolute;top:-2px;right:-4px;min-width:18px;height:18px;line-height:18px;padding:0 5px}
+.app[data-panel="open"] #panel-toggle .badge{display:none}   /* the tab already shows the count */
+.title-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:2px 6px;margin:0 -6px;border-radius:var(--r-control);font:inherit;color:inherit;text-align:left;cursor:text}
+.title-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(360px,32vw)}
+#plan-name{flex:none;overflow:visible}
+.title-btn svg{flex:none;color:var(--muted);opacity:0;transition:opacity var(--dur-ui) var(--ease-out)}
+.title-btn:hover{background:var(--active)}
+.title-btn:hover svg,.title-btn:focus-visible svg{opacity:1}
+.rename{height:34px;width:min(300px,30vw);font-size:var(--fs-display);font-weight:var(--fw-semibold)}
+
+/* ---------- palette ---------- */
+.palette{padding:var(--s-4) var(--s-2) var(--s-2);overflow:auto}
+.group + .group{margin-top:var(--s-5)}
+.item{display:grid;grid-template-columns:28px 1fr 14px;align-items:center;gap:10px;width:100%;height:40px;padding:0 var(--s-2);border:0;border-radius:var(--r-control);background:transparent;text-align:left;cursor:grab}
+.item:hover{background:var(--raised)}
+.item:hover .grip{opacity:1}
+.item[aria-pressed="true"]{background:var(--ink-blue-tint);box-shadow:inset 0 0 0 1px var(--ink-blue)}
+.item[aria-pressed="true"] .grip{opacity:0}
+.grip{opacity:0;color:var(--faint);transition:opacity var(--dur-ui)}
+.hint{margin:10px var(--s-2) 0;font-size:var(--fs-small);color:var(--muted);text-wrap:pretty}
+.linkbtn{border:0;background:none;padding:0;color:var(--ink-blue);font-size:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(36,88,158,.35)}
+.linkbtn:hover{color:var(--ink-blue-hover);text-decoration-color:currentColor}
+.page-row{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;width:100%;padding:6px var(--s-2);border:0;border-radius:var(--r-control);background:transparent;text-align:left}
+.page-row:hover{background:var(--raised)}
+.page-row[aria-current="page"]{background:var(--active)}
+.page-row[aria-current="page"] .thumb{border-color:var(--muted)}
+.page-row .thumb{width:64px;height:46px}
+.page-row strong{display:block;font-weight:var(--fw-medium)}
+.page-row small{display:block;font-size:var(--fs-small);color:var(--muted)}
+
+/* ---------- canvas ---------- */
+.canvas{position:relative;background:var(--well);border-radius:var(--r-panel);overflow:auto;min-height:0;container-type:inline-size}
+.stage{min-height:100%;display:flex;align-items:center;justify-content:center;padding:40px var(--s-6) 76px 48px}
+/* rulers: the page measured 0–100 across and down, the way positions are stored.
+   The selected icon (or the one being placed) is marked on both. Edit mode only. */
+.ruler{position:absolute;pointer-events:none;font-size:var(--fs-small);color:var(--faint);line-height:1}
+.ruler-x{left:0;right:0;bottom:100%;height:22px;margin-bottom:3px}
+.ruler-y{top:0;bottom:0;right:100%;width:30px;margin-right:3px}
+.ruler i{position:absolute;background:var(--control)}
+.ruler-x i{bottom:0;width:1px;height:4px}.ruler-x i.major{height:8px;background:var(--faint)}
+.ruler-y i{right:0;height:1px;width:4px}.ruler-y i.major{width:8px;background:var(--faint)}
+.ruler-x b{position:absolute;top:0;transform:translateX(-50%);font-weight:var(--fw-regular)}
+.ruler-y b{position:absolute;right:11px;transform:translateY(-50%);font-weight:var(--fw-regular)}
+.ruler .at{background:var(--ink-blue)}
+.ruler-x .at{width:2px;height:14px;margin-left:-1px}.ruler-y .at{height:2px;width:14px;margin-top:-1px}
+html[data-mode="view"] .ruler{display:none}
+.page{position:relative;width:100%;max-width:1040px;background:#fff;border:1px solid var(--page-edge)}
+.page > img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.canvas.placing .page{cursor:crosshair}
+
+/* icons on the plan: safety icons are IS 16451 tiles, everyday icons are ink glyphs with a white halo */
+.mk{position:absolute;transform:translate(-50%,-50%);border:0;padding:0;background:none;display:flex;align-items:center;justify-content:center;cursor:grab}
+.mk .tile{width:28px;height:28px}
+.mk-ink{width:30px;height:30px;color:var(--text);display:flex}
+.mk-ink .halo{stroke:#fff;stroke-width:6}
+.mk[aria-pressed="true"]::after,.mk.linked::after{content:"";position:absolute;inset:-5px;border:2px solid var(--ink-blue);border-radius:var(--r-control)}
+.mk-suggested[aria-pressed="true"]::after,.mk-suggested.linked::after{display:none}   /* one ring: the dashed one turns solid */
+.mk-suggested[aria-pressed="true"]::before,.mk-suggested.linked::before{border-style:solid}
+.mk-suggested::before{content:"";position:absolute;inset:-6px;border:2px dashed var(--ink-blue);border-radius:var(--r-control);background:rgba(232,238,247,.55)}
+.mk-suggested .tile{position:relative}
+.flag{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);height:22px;padding:0 7px;border-radius:var(--r-tile);background:var(--ink-blue);color:#fff;font-size:var(--fs-small);font-weight:var(--fw-medium);line-height:22px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity var(--dur-ui) var(--ease-out)}
+.mk-suggested:hover .flag,.mk-suggested:focus-visible .flag,.mk-suggested.linked .flag{opacity:1}
+.mk:hover .tile,.mk-ink:hover{filter:brightness(1.08)}
+
+/* placing (click-to-place mode) */
+.ghost{position:absolute;transform:translate(-50%,-50%);pointer-events:none;opacity:.9}
+.guide{position:absolute;pointer-events:none;border-color:var(--ink-blue);border-style:dashed;border-width:0;opacity:.6}
+.guide-x{top:0;bottom:0;border-left-width:1px}
+.guide-y{left:0;right:0;border-top-width:1px}
+.ghost-chip{position:absolute;transform:translate(16px,16px);pointer-events:none;background:var(--ink-blue);color:#fff;font-size:var(--fs-small);font-weight:var(--fw-medium);padding:3px 7px;border-radius:var(--r-tile);white-space:nowrap}
+
+/* floating controls on the canvas */
+.overlay{position:absolute;z-index:var(--z-overlay);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-inner);box-shadow:var(--shadow-float);display:flex;align-items:center;gap:var(--s-1);padding:var(--s-1)}
+.readout{left:var(--s-4);bottom:var(--s-4);padding-left:var(--s-3);gap:var(--s-3);max-width:calc(100% - 380px)}
+.readout .what{font-weight:var(--fw-medium);white-space:nowrap}
+.readout .id,.readout .xy2{display:flex;flex-direction:column;line-height:1.3;flex:none}
+.readout .xy2{color:var(--muted);font-size:var(--fs-meta)}
+.readout .id small{font-size:var(--fs-small);color:var(--muted);white-space:nowrap}
+.readout .tag{font-size:var(--fs-small);font-weight:var(--fw-medium);color:var(--ink-blue)}
+.readout .where{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readout .xy{white-space:nowrap}
+.readout .idle{color:var(--muted);padding-right:var(--s-2)}
+.navzoom{right:var(--s-4);bottom:var(--s-4)}
+.navzoom output{min-width:48px;text-align:center}
+.navzoom .pg{padding:0 var(--s-1);white-space:nowrap}
+.placing-hint{top:var(--s-4);left:50%;transform:translateX(-50%);padding:6px 6px 6px var(--s-3);gap:var(--s-3);background:var(--text);color:#fff;border-color:var(--text)}
+.placing-hint .btn{color:#fff;height:28px}
+.placing-hint .btn:hover{background:rgba(255,255,255,.14);color:#fff}
+.save-short{display:none}
+.page-loading{width:100%;max-width:1040px;aspect-ratio:840/594;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--page-edge);color:var(--muted)}
+
+/* ---------- side panel ---------- */
+.side{overflow:hidden}
+.tabs .close{margin-left:auto;align-self:center;margin-right:-8px}
+.thread{flex:1 1 auto;overflow:auto;padding:var(--s-4);display:flex;flex-direction:column;gap:var(--s-5)}
+.scope{font-size:var(--fs-small);color:var(--muted)}
+.turn .who{font-size:var(--fs-small);color:var(--muted);margin-bottom:2px}
+.turn-you p:last-child{font-weight:var(--fw-medium)}
+.turn .listbox{margin-top:10px}
+.turn .listbox > li{cursor:default}
+.decide{display:flex;gap:var(--s-2);margin-top:10px}
+.turn .note{margin-top:10px}
+.composer{border-top:1px solid var(--rule);padding:var(--s-3);display:flex;gap:var(--s-2);align-items:flex-end;flex:none}
+.composer textarea{flex:1 1 auto;min-height:44px;max-height:120px;resize:none;padding:11px 12px;height:auto;line-height:1.4}
+.composer .btn{height:44px}
+
+.labels{list-style:none;margin:var(--s-2) 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.labels button{height:28px;padding:0 8px;border:1px solid var(--control);border-radius:var(--r-tile);background:var(--surface);font-size:var(--fs-small);font-weight:var(--fw-medium);letter-spacing:.02em}
+.labels button:hover{border-color:var(--text)}
+.sub{font-size:var(--fs-meta);font-weight:var(--fw-medium)}
+.steps{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.steps li{display:flex;gap:8px;align-items:center}
+.steps li.done{color:var(--muted)}
+.steps li.done svg{color:var(--ok-ink)}
+.steps li.now::before{content:"";width:8px;height:8px;margin:0 4px;border-radius:50%;background:var(--ink-blue);animation:beat 1.2s var(--ease-in-out) infinite}
+@keyframes beat{50%{opacity:.25}}
+.composer textarea[disabled]{background:var(--raised)}
+table.keys{width:100%;border-collapse:collapse}
+.keys td{padding:7px 0;border-top:1px solid var(--rule);vertical-align:middle}
+.keys tr:first-child td{border-top:0}
+.keys td:last-child{text-align:right;white-space:nowrap}
+kbd{display:inline-block;min-width:24px;height:24px;padding:0 6px;border:1px solid var(--control);border-bottom-width:2px;border-radius:var(--r-tile);font:inherit;font-size:var(--fs-small);line-height:21px;text-align:center;background:var(--surface)}
+.keys .plus{color:var(--faint);margin:0 3px;font-size:var(--fs-small)}
+.schedule-wrap{overflow:auto;padding:var(--s-4)}
+.schedule-head{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px}
+.schedule-head h2{font-size:var(--fs-title);font-weight:var(--fw-semibold)}
+.schedule-head span{font-size:var(--fs-small);color:var(--muted)}
+.schedule th:not(:first-child):not(:nth-child(2)),.schedule td:not(:first-child):not(:nth-child(2)){text-align:right;width:52px}
+.schedule .cur{color:var(--ink-blue);font-weight:var(--fw-semibold)}
+.schedule th.cur{color:var(--ink-blue)}
+.schedule-wrap .note{margin-top:var(--s-4)}
+.schedule-foot{margin-top:var(--s-3);font-size:var(--fs-small);color:var(--muted)}
+
+/* ---------- viewer (read-only) ---------- */
+.view-only{display:none}
+html[data-mode="view"] .view-only{display:revert}
+html[data-mode="view"] .view-only.btn{display:inline-flex}
+html[data-mode="view"] .edit-only{display:none !important}
+html[data-mode="view"] .mk{cursor:default}
+/* viewer: no tools, so no left panel; the pages list joins the schedule in the side panel */
+html[data-mode="view"] .palette{display:none}
+html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
+.schedule-wrap > .group{margin:0 calc(var(--s-2) * -1) var(--s-5)}
+
+/* when the canvas is too narrow for the readout and the page/zoom bar side by side, the readout moves to the top */
+@container (max-width:780px){
+  .readout{bottom:auto;top:var(--s-4);max-width:calc(100% - 32px)}
+  .stage{padding-top:100px}
+}
+
+/* ---------- tablet: panel docks under the canvas and pushes it, never covers it ---------- */
+@media (max-width:1180px){
+  .body--three,.app[data-panel="closed"] .body--three{grid-template-columns:220px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .palette{grid-row:1 / span 2}
+  .side{grid-column:2;height:44vh}
+  .readout{max-width:calc(100% - 32px);bottom:auto;top:var(--s-4)}
+  .stage{padding:100px var(--s-5) 76px 44px}   /* clears the readout, which moves to the top here, and the ruler under it */
+}
+@media (max-width:900px){
+  .body--three,.app[data-panel="closed"] .body--three{grid-template-columns:184px minmax(0,1fr)}
+  .item{grid-template-columns:28px 1fr;font-size:var(--fs-meta)}
+  .item .grip{display:none}
+  .navzoom .pg-label{display:none}
+  .save-label{display:none}
+  .save-short{display:inline}
+}
+
+@media (max-width:1180px){ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr)} html[data-mode="view"] .side{grid-column:1} }
+
+/* ---------- phone: a read-only viewer, schedule under the plan ---------- */
+.phone-note,.phone-pages,.phone-back{display:none}
+@media (max-width:767px){
+  .body--three{display:block}
+  .palette,.navzoom,.readout,.edit-only,#panel-toggle,.tabs,#p-agent,.placing-hint,.ruler{display:none !important}
+  .canvas{border-radius:0;overflow:visible}
+  .stage{padding:var(--s-4);flex-direction:column;align-items:stretch;justify-content:flex-start;gap:var(--s-3)}
+  .phone-note{display:block;font-size:var(--fs-meta);color:var(--muted)}
+  .phone-pages{display:flex;gap:var(--s-2)}
+  .phone-pages .btn[aria-current="page"]{background:var(--active);border-color:var(--text)}
+  .mk .tile{width:18px;height:18px}.mk .tile svg{width:13px;height:13px}
+  .mk-ink{width:20px;height:20px}.mk-ink svg{width:18px;height:18px}
+  .mk-suggested,.flag{display:none}
+  .mk[aria-pressed="true"]::after{display:none}
+  .side,.app[data-panel="closed"] .side{display:flex !important;height:auto;border-radius:0;border-width:1px 0 0}
+  #p-legend{display:flex !important}
+  html[data-mode="view"] .view-only.topbtn{display:none}
+  html[data-mode="view"] .phone-back{display:inline-flex}
+  #schedule-foot,.schedule-wrap > .group{display:none}
+  .title-btn span{max-width:62vw}
+}

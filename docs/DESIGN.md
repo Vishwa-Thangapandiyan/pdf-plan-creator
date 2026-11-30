@@ -37,7 +37,7 @@ Upload a PDF (PDF only, ≤20MB; the spec says 5MB, raised for large floor plans
 - **Placing:** drag from the palette, or click an icon type to arm it, then click the plan; it stays armed for the next one until Esc. Keyboard: Enter on an icon type places it at the centre of the view, then the arrow keys nudge it.
 - **Create flow:** Create New Plan → pick a PDF → a name box pre-filled from the file name → the editor opens. Errors appear in the same box ("This file is 23.8MB — the limit is 20MB").
 - **Viewer:** the same screen in read-only mode (no icon palette or Save), with **Edit Plan** and **Back to Dashboard**.
-- **Screen sizes:** designed for tablet and desktop (768px and up). Below 768px, the dashboard and viewer work, and the editor shows the plan read-only with one line: "Editing needs a larger screen." Phone editing is v2.
+- **Screen sizes:** designed for tablet and desktop (768px and up). Below 768px, the dashboard and viewer work, and the editor shows the plan read-only with one line: "View only on a phone. To edit, open this plan on a tablet or computer." (the prototype's wording) Phone editing is v2.
 - **Dates** are written the Indian English way: "29 Nov 2026".
 
 ### Expected in any canvas editor (people notice when these are missing)
@@ -52,7 +52,7 @@ Upload a PDF (PDF only, ≤20MB; the spec says 5MB, raised for large floor plans
 ### Specific to floor plans (makes it feel made for the job)
 - **Safety icons follow the official Indian standard:** India adopted ISO 7010 unchanged as **IS 16451:2023** (safety colours per IS 9457). Fire-fighting equipment is a red square with a white symbol, and first aid is a green square with a white cross. We draw our own SVGs in that convention; we don't copy the standard's artwork. People already recognise these signs. Everyday icons (sofa, TV, stove, parking) use a calm neutral ink style so the safety icons stand out. See ADR 0004.
 - **Our sample floor plans follow IS 962:1989** (Indian code for architectural drawings): metric, a stated scale such as 1:100, a north point, and room labels in capitals using Indian room names (LIVING, KITCHEN, BEDROOM, TOILET, POOJA, BALCONY, UTILITY, CAR PARKING).
-- **Legend panel = the icon schedule:** one table for the whole plan, a row per icon type and a column per page plus Total, with the current page's column in ink blue. Suggested icons are not counted until accepted. This is the only place per-type counts appear.
+- **Legend panel = the icon schedule:** one table for the whole plan, a row per icon type and a column per page plus Total, with the current page's column in ink blue. Past 3 pages the panel is too narrow for a column each, so it shows the page on screen and Total. Suggested icons are not counted until accepted. This is the only place per-type counts appear.
 - **Page thumbnails** with a small icon count on each one.
 - **Gentle coverage hint:** if a page has a kitchen stove but no fire extinguisher, show a quiet, dismissible note. It's useful and never nags.
 - **Plan cards on the dashboard:** a thumbnail of page 1, name, date and icon count.

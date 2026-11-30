@@ -22,7 +22,7 @@ flowchart LR
 
 ## Now
 
-**Step 3: PDF editor**, on branch `step-3-editor`. Next is the first unticked task below. Step 2 is merged and tagged `step-2`.
+**Step 4: Screens and saving**, on branch `step-4-screens`. Next is the first unticked task below. Step 3 is merged and tagged `step-3`.
 
 ## Gates: what closes a step
 
@@ -34,7 +34,7 @@ Every gate needs all of these. The specific checks for each step are listed unde
 | Acceptance criteria covered | Each spec criterion delivered in this step has a Playwright test named after it | `docs/ACCEPTANCE.md` (criterion → test file), from Step 2 |
 | Code review | A review of the step branch against `main`: standards and spec. A fresh reviewer, not the builder | Findings fixed or answered on the branch |
 | Design review (UI steps) | The anti-slop gate on every screen, then impeccable `audit`, web-design-guidelines, and an **independent critique** scored with the same rubric as Step 0 | `docs/design/reviews/step-N.md`, with a score table showing who gave each score |
-| Teach-back | Vishwa explains the step in two minutes from `docs/learn/` and answers its "Check yourself" questions. Gaps become edits to the learn doc | The learn doc itself |
+| Teach-back | **Build steps (1–4, 6):** an overview. Vishwa skims the step's learn doc and answers one or two short questions in chat. **Step 5 (the agent):** in depth, since that is what he is here to learn. He explains the loop and tools in his own words and answers every "Check yourself" question. Gaps become edits to the learn doc | The learn doc itself |
 | Vishwa's OK | Demo in the browser | The merge to `main` |
 
 **Who scores.** Scores come from tools or from an independent reviewer: a fresh agent that did not build the work and is given only the rubric and the URL. Whoever built it reports measurements, never its own score (step0-review.md shows why: a self-score of 8.0 became 6.6 independently).
@@ -86,19 +86,32 @@ Teach-back (30 Nov): the dense `03` lost Vishwa (he has ADHD and reads best in s
 
 ## Step 3: PDF editor (build, design skills on) · `step-3-editor`
 
-- [ ] `AppShell.vue` and shared components copied from `docs/design/prototypes/shared/` (tokens, components, icon sprite), per DESIGN.md §9
-- [ ] Layout per DESIGN.md §2.1: palette and pages left, plan centre, side panel (Agent and Legend tabs) that docks under the plan at 768–1180px, top bar, readout and page/zoom controls
-- [ ] PDF.js rendering, page thumbnails with icon counts, zoom (fit, +/−, Ctrl+scroll), pan (Space+drag)
-- [ ] Konva layer sized to the rendered page; icons follow the coordinate rule; rotated pages are measured as displayed
-- [ ] Page rulers (0–100 across and down) marking the selected icon
-- [ ] Icon set: the six SVGs from the sprite; fire extinguisher and first aid per IS 16451 (ADR 0004)
-- [ ] Drag to place, or click an icon type then click the plan (armed until Esc); select, move, delete; the readout
-- [ ] Undo/redo (history in the data), keyboard shortcuts and the `?` shortcut sheet, arrow-key nudge
-- [ ] Legend tab: the whole-plan icon schedule and the coverage note
-- [ ] Below 768px the editor is view-only with its note
-- [ ] Check: place icons, zoom, resize the window; icons stay on the same spot of the plan
-- [ ] `docs/learn/05`, `06`, in the short shape
-- [ ] Rewrite `docs/learn/00`, `01`, `10`, `11` in the short shape (`docs/learn/README.md`)
+- [x] `AppShell.vue` and shared components copied from `docs/design/prototypes/shared/` (tokens, components, icon sprite), per DESIGN.md §9
+- [x] Layout per DESIGN.md §2.1: palette and pages left, plan centre, side panel (Agent and Legend tabs) that docks under the plan at 768–1180px, top bar, readout and page/zoom controls
+- [x] PDF.js rendering, page thumbnails with icon counts, zoom (fit, +/−, Ctrl+scroll), pan (Space+drag)
+- [x] Konva layer sized to the rendered page; icons follow the coordinate rule; rotated pages are measured as displayed
+- [x] Page rulers (0–100 across and down) marking the selected icon
+- [x] Icon set: the six SVGs from the sprite; fire extinguisher and first aid per IS 16451 (ADR 0004)
+- [x] Drag to place, or click an icon type then click the plan (armed until Esc); select, move, delete; the readout
+- [x] Undo/redo (history in the data), keyboard shortcuts and the `?` shortcut sheet, arrow-key nudge
+- [x] Legend tab: the whole-plan icon schedule and the coverage note
+- [x] Below 768px the editor is view-only with its note
+- [x] Check: place icons, zoom, resize the window; icons stay on the same spot of the plan
+- [x] `docs/learn/05`, `06`, in the short shape
+- [x] Rewrite `docs/learn/10-agents-explained.md` in the short shape, ready for Step 5 (`00`, `01`, `11` stay as they are: their gates passed, and build-step docs are overviews now)
+
+*Gate 3 record (30 Nov 2026):* tests green: backend 90, frontend 151, e2e 13 (26/26 on a double run). Acceptance 2–5 have Playwright tests named after them; 6 and 8 need Save and moved to Step 4. Code review (standards and spec, independent) found no blockers. The design review is in `docs/design/reviews/step-3.md`: independent critique 28/40 and 6.7/10, before the fixes. Fixed:
+- controls that scrolled away when zoomed;
+- Enter-to-place now selects the new icon;
+- visible keyboard focus on icons;
+- an "Unsaved changes" status and a warning on close;
+- the editor opens on the Legend tab;
+- alignment guides with snapping;
+- the Space/pan edge cases;
+- page draw errors are shown;
+- undo goes to the page it changed.
+
+Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), URL state. Teach-back (overview, Vishwa's call): he answered that zoom doesn't change the stored number; which library draws what (PDF.js the plan, Konva the icons) was new to him, and that's the first line of `docs/learn/06`, so no edit is needed. Vishwa's OK given; merged and tagged `step-3`.
 
 ## Step 4: Screens and saving (build) · `step-4-screens`
 

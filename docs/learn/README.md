@@ -2,6 +2,8 @@
 
 Everything Vishwa reads to understand the project is in this one folder. Read a file when its step comes up, or come back to one whenever you need it.
 
+**How deep to go (Vishwa's call, 30 Nov 2026):** the main learning is the **AI agent** (Step 5, `10-agents-explained.md`). Docs for the build steps (Vue, PDF, the API, the database) are **overviews**: know what each part does and why, not every line. Skim them; go deep on the agent.
+
 ## 📚 Start here
 
 | Read | What you'll understand | Time |
@@ -11,11 +13,13 @@ Everything Vishwa reads to understand the project is in this one folder. Read a 
 | `02-backend-express.md` | How the server answers a Save | 5 min |
 | `03-database-postgres.md` | Tables, migrations, all-or-nothing saves | 5 min |
 | `04-file-uploads.md` | How a PDF gets to the server safely | 5 min |
+| `05-frontend-vue.md` | Components, props, slots: how a screen is built | 5 min |
+| `06-pdf-and-canvas.md` | How the plan is drawn, zoomed and moved | 5 min |
 | `11-dev-environment.md` | nvm, Podman, `.env` | 5 min |
 | `10-agents-explained.md` | What an AI agent is, before Step 5 | 5 min |
 | `API.md` | Look-up list of every address and error. Search it; don't read it straight through | — |
 
-Coming with later steps: `05` Vue, `06` PDF and canvas (Step 3), `07` design and motion (Step 4), `08` testing and `09` explain this project (Step 6).
+Coming with later steps: `07` design and motion (Step 4), `08` testing and `09` explain this project (Step 6).
 
 ---
 

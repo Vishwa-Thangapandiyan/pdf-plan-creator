@@ -1,0 +1,354 @@
+<script setup>
+import {
+  computed,
+  markRaw,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from 'vue'
+import { fetchPlan } from '@/api/plans'
+import { openPdf, pdfErrorText } from '@/pdf/pdf'
+import { useIconHistory } from '@/editor/icon-history'
+import { nudged, shortcutFor } from '@/editor/shortcuts'
+import AppShell from '@/components/AppShell.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import SaveStatus from '@/components/SaveStatus.vue'
+import EditorPalette from '@/components/editor/EditorPalette.vue'
+import EditorCanvas from '@/components/editor/EditorCanvas.vue'
+import EditorSide from '@/components/editor/EditorSide.vue'
+import KeyboardSheet from '@/components/editor/KeyboardSheet.vue'
+import '@/styles/editor.css'
+
+// The editor (docs/DESIGN.md §2.1): icon types and pages on the left, the plan in the middle,
+// the Agent and Legend panel on the right. At 768–1180px the panel docks under the plan
+// (styles/editor.css, copied from the prototype), and it starts closed there. Closing the panel sets
+// data-panel="closed" on the frame, and editor.css hides it and gives the plan the room.
+const { id } = defineProps({ id: { type: String, required: true } })
+
+const plan = ref(null)
+const error = ref('')
+const gone = ref(false) // a 404: the plan was deleted, so trying again can't help
+const page = ref(1)
+const zoom = ref(100)
+const tab = ref('legend') // the Agent tab opens first once the agent exists (Step 5)
+const selected = ref(null) // the selected icon's key
+const armed = ref(null) // the icon type a click on the plan places
+const history = useIconHistory() // the icons as edited, with undo (Save sends them, Step 4)
+const panelOpen = ref(window.matchMedia?.('(min-width: 1181px)').matches ?? true)
+
+let loading = 0 // each load's number, so a slow earlier answer can't replace a newer one
+async function load() {
+  const mine = ++loading
+  plan.value = null
+  error.value = ''
+  gone.value = false
+  page.value = 1
+  selected.value = null
+  armed.value = null
+  try {
+    const loaded = await fetchPlan(id)
+    if (mine !== loading) return
+    plan.value = loaded
+    history.reset(loaded.icons)
+  } catch (err) {
+    if (mine !== loading) return
+    error.value = err.message
+    gone.value = err.status === 404
+    return
+  }
+  openDocument()
+}
+watch(() => id, load, { immediate: true })
+
+// The plan's PDF, opened by PDF.js. shallowRef + markRaw keep Vue from wrapping the PDF.js object
+// in its reactive proxy, which PDF.js's private fields don't survive.
+const pdf = shallowRef(null)
+const pdfError = ref('')
+let pdfTask = null
+
+async function openDocument() {
+  pdfTask?.destroy()
+  pdf.value = null
+  pdfError.value = ''
+  const task = openPdf(plan.value.pdf_url)
+  pdfTask = task
+  try {
+    const doc = await task.promise
+    if (pdfTask === task) pdf.value = markRaw(doc)
+  } catch (err) {
+    if (pdfTask === task) pdfError.value = pdfErrorText(err, plan.value.id)
+  }
+}
+onBeforeUnmount(() => pdfTask?.destroy())
+
+// The PDF itself knows its pages. Until it opens, the API's count stands in (null for plans made
+// before the API counted pages, so those show one page until then).
+const pageCount = computed(() => pdf.value?.numPages ?? plan.value?.page_count ?? 1)
+const iconsOn = (number) => history.icons.value.filter((icon) => icon.page_number === number)
+const iconCounts = computed(() =>
+  Array.from({ length: pageCount.value }, (_, i) => iconsOn(i + 1).length),
+)
+const pageIcons = computed(() => iconsOn(page.value))
+watch(page, () => (selected.value = null)) // the selection belongs to the page it's on
+
+// ---- editing: each change goes through the history, so it can be undone ----
+// `select`: a dropped icon, or one placed with Enter, is selected, ready to nudge with the arrow
+// keys. While placing with clicks, nothing is selected: the next click places another.
+function place({ type, x, y, select }) {
+  const key = history.add({
+    page_number: page.value,
+    icon_type: type,
+    position_x: x,
+    position_y: y,
+  })
+  if (select) selected.value = key
+}
+// Enter on an icon type, or Enter while one is armed: one at the centre of the view, selected
+function placeAtCentre(type) {
+  const at = canvas.value?.viewCentre()
+  if (!at) return
+  armed.value = null
+  place({ type, ...at, select: true })
+}
+function move(key, at) {
+  history.move(key, at)
+}
+function remove(key) {
+  history.remove(key)
+  if (selected.value === key) selected.value = null
+}
+function undo() {
+  const before = history.icons.value
+  history.undo()
+  follow(before)
+}
+function redo() {
+  const before = history.icons.value
+  history.redo()
+  follow(before)
+}
+// Undo and redo show what they changed: if it was on another page, go there. And an icon that
+// undo took away can't stay selected.
+function follow(before) {
+  const after = history.icons.value
+  const same = (a, b) => a.position_x === b.position_x && a.position_y === b.position_y
+  const changed =
+    after.find((icon) => !before.some((b) => b.key === icon.key && same(b, icon))) ??
+    before.find((icon) => !after.some((a) => a.key === icon.key))
+  if (changed && changed.page_number !== page.value) page.value = changed.page_number
+  if (!after.some((icon) => icon.key === selected.value)) selected.value = null
+}
+
+// Nothing is saved to the server until Save (Step 4), so say so, and warn before the tab closes.
+const unsaved = computed(() => history.canUndo.value)
+function warnBeforeLeaving(event) {
+  if (unsaved.value) event.preventDefault() // the browser asks "Leave site?"
+}
+onMounted(() => window.addEventListener('beforeunload', warnBeforeLeaving))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeLeaving))
+
+// ---- keyboard shortcuts (editor/shortcuts.js says which key does what) ----
+const canvas = useTemplateRef('canvas')
+const showKeys = ref(false)
+const chosen = () => pageIcons.value.find((icon) => icon.key === selected.value)
+
+const ACTIONS = {
+  help: () => (showKeys.value = true),
+  undo,
+  redo,
+  'zoom-in': () => canvas.value?.zoomIn(),
+  'zoom-out': () => canvas.value?.zoomOut(),
+  fit: () => canvas.value?.fit(),
+  // one step back at a time: stop placing first, then let go of the selected icon
+  escape: () => (armed.value ? (armed.value = null) : (selected.value = null)),
+  delete: () => !armed.value && chosen() && remove(selected.value),
+  place: () => armed.value && placeAtCentre(armed.value),
+  nudge: ({ dx, dy }) => {
+    const icon = chosen()
+    if (icon) move(icon.key, nudged({ x: icon.position_x, y: icon.position_y }, { dx, dy }))
+  },
+  arm: ({ type }) => (armed.value = armed.value === type ? null : type),
+  'next-page': () => page.value < pageCount.value && page.value++,
+  'previous-page': () => page.value > 1 && page.value--,
+}
+// Keys that also mean something to the browser, always taken over in the editor (Ctrl+- at 25%
+// does nothing rather than shrink the whole screen). The others only when they act here.
+const TAKES_OVER = new Set([
+  'undo',
+  'redo',
+  'zoom-in',
+  'zoom-out',
+  'help',
+  'next-page',
+  'previous-page',
+])
+
+function onKeydown(event) {
+  if (!plan.value || !editing.value) return
+  const shortcut = shortcutFor(event)
+  if (!shortcut) return
+  const acts =
+    TAKES_OVER.has(shortcut.action) ||
+    (shortcut.action === 'nudge' && chosen()) ||
+    (shortcut.action === 'delete' && chosen() && !armed.value) ||
+    (shortcut.action === 'place' && armed.value)
+  if (acts) event.preventDefault() // so Ctrl+Z doesn't also undo in the page, arrows don't scroll
+  ACTIONS[shortcut.action](shortcut)
+}
+// Below 768px the editor is view-only (DESIGN.md §2.1): a phone is too small to place icons
+// precisely, so the plan, its icons and the schedule show, and the tools and shortcuts don't.
+const phoneQuery = window.matchMedia?.('(max-width: 767px)')
+const editing = ref(!phoneQuery?.matches)
+function onPhoneChange(event) {
+  editing.value = !event.matches
+  if (event.matches) {
+    armed.value = null
+    selected.value = null
+    zoom.value = 100 // a phone has no zoom controls, so it shows the whole page
+  }
+}
+onMounted(() => phoneQuery?.addEventListener('change', onPhoneChange))
+onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhoneChange))
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+</script>
+
+<template>
+  <AppShell
+    :crumbs="[{ label: 'Plans', to: '/' }]"
+    layout="three"
+    :data-panel="panelOpen ? 'open' : 'closed'"
+  >
+    <template #title>
+      <template v-if="plan">{{ plan.name }}</template>
+      <template v-else-if="error">Plan not opened</template>
+      <span v-else class="skeleton title-bar"><span class="sr">Opening the plan…</span></span>
+    </template>
+
+    <template v-if="plan && unsaved" #status>
+      <SaveStatus class="edit-only" state="unsaved" />
+    </template>
+
+    <template v-if="plan" #actions>
+      <div class="tb-group edit-only">
+        <button
+          type="button"
+          class="iconbtn"
+          aria-label="Undo"
+          aria-keyshortcuts="Control+Z"
+          title="Undo · Ctrl+Z"
+          :disabled="!history.canUndo.value"
+          @click="undo"
+        >
+          <AppIcon name="undo" />
+        </button>
+        <button
+          type="button"
+          class="iconbtn"
+          aria-label="Redo"
+          aria-keyshortcuts="Control+Shift+Z"
+          title="Redo · Ctrl+Shift+Z"
+          :disabled="!history.canRedo.value"
+          @click="redo"
+        >
+          <AppIcon name="redo" />
+        </button>
+        <span class="divider" aria-hidden="true"></span>
+      </div>
+      <button
+        id="panel-toggle"
+        type="button"
+        class="iconbtn edit-only"
+        aria-controls="side"
+        :aria-expanded="panelOpen"
+        aria-label="Agent and legend panel"
+        title="Agent and legend"
+        @click="panelOpen = !panelOpen"
+      >
+        <AppIcon name="panel" />
+      </button>
+      <!-- Save plan joins here with saving, in Step 4 -->
+    </template>
+
+    <template v-if="plan">
+      <EditorPalette
+        v-model:page="page"
+        v-model:armed="armed"
+        :pdf="pdf"
+        :page-count="pageCount"
+        :icon-counts="iconCounts"
+        @shortcuts="showKeys = true"
+        @place-centre="placeAtCentre"
+      />
+      <EditorCanvas
+        ref="canvas"
+        v-model:page="page"
+        v-model:zoom="zoom"
+        v-model:selected="selected"
+        v-model:armed="armed"
+        :pdf="pdf"
+        :pdf-error="pdfError"
+        :page-count="pageCount"
+        :icons="pageIcons"
+        :editable="editing"
+        @retry="openDocument"
+        @place="place"
+        @move="move"
+        @remove="remove"
+      />
+      <EditorSide
+        v-model:tab="tab"
+        :icons="history.icons.value"
+        :page-count="pageCount"
+        :page="page"
+        @close="panelOpen = false"
+      />
+      <KeyboardSheet v-model:open="showKeys" />
+    </template>
+
+    <!-- loading: the real layout with grey bars, not a spinner (DESIGN.md §9.4) -->
+    <template v-else-if="!error">
+      <aside class="panel palette" aria-hidden="true">
+        <span v-for="n in 6" :key="n" class="skeleton row-bar"></span>
+      </aside>
+      <main class="canvas" aria-busy="true">
+        <div class="stage"><div class="page-loading" role="status">Opening the plan…</div></div>
+      </main>
+    </template>
+
+    <main v-else class="panel failed">
+      <div class="state" role="alert">
+        <h2>This plan didn’t open</h2>
+        <p>{{ error }}</p>
+        <div class="actions">
+          <button v-if="!gone" type="button" class="btn btn-primary" @click="load">
+            Try again
+          </button>
+          <RouterLink class="btn" :class="gone ? 'btn-primary' : 'btn-secondary'" to="/">
+            Back to plans
+          </RouterLink>
+        </div>
+      </div>
+    </main>
+  </AppShell>
+</template>
+
+<style scoped>
+.title-bar {
+  display: inline-block;
+  width: 180px;
+  height: 20px;
+  vertical-align: middle;
+}
+.row-bar {
+  display: block;
+  height: 28px;
+  margin: 0 var(--s-2) var(--s-3);
+}
+.failed {
+  grid-column: 1 / -1;
+}
+</style>
