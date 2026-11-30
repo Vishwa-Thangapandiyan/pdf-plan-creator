@@ -1,6 +1,6 @@
 # 05 · The frontend (Vue)
 
-> ⏱ About 5 minutes · Code: `frontend/src/components/`, `frontend/src/views/PlansView.vue`
+> ⏱ About 6 minutes · Code: `frontend/src/components/`, `frontend/src/views/EditorView.vue`
 
 ## 🧭 In short
 
@@ -84,6 +84,22 @@ That two-way link is what **`v-model`** means. Inside the dialog, `defineModel('
 
 ---
 
+## 6 · How do the editor's panels agree on the page?
+
+Click **Page 2** in the left list, and the page bar under the plan also says "Page 2 of 2". The two are different components, so how do they agree?
+
+**The number lives one level up, in `EditorView.vue`**, and both get a link to it:
+
+```mermaid
+flowchart TB
+    V["EditorView<br/>page = 2"] -- v-model:page --> L["EditorPalette<br/>(page list)"]
+    V -- v-model:page --> C["EditorCanvas<br/>(page bar)"]
+```
+
+Either one can change it, and both see the change. Keeping shared data in the parent like this is called **lifting state up**. The editor lives at `/plans/3/edit` (3 is the plan's id), and `router/index.js` hands that 3 to `EditorView` as a prop.
+
+---
+
 ## 📖 Words
 
 | Word | Means |
@@ -93,18 +109,19 @@ That two-way link is what **`v-model`** means. Inside the dialog, `defineModel('
 | Slot | A gap in a component that the screen fills with its own content |
 | `v-model` | A two-way link: either side can change the value |
 | View | A component that is a whole screen (`views/PlansView.vue`) |
+| Lifting state up | Keeping shared data in the parent, so its children agree |
 
 ## ✅ Check yourself
 
 1. The editor needs a Save button in the top bar. Does it go in a prop or a slot? Which one?
 2. Why is the top bar written once in `AppShell.vue` instead of in every screen?
-3. You press Esc in a dialog. What happens to the screen's `open` value?
+3. You click Page 2 in the page list. Why does the page bar change too?
 
 <details><summary>Answers</summary>
 
 1. A slot, `#actions`. A button is a chunk of page, not a single value.
 2. So every screen gets the same top bar, and a fix in one place fixes every screen.
-3. It becomes `false`, because `v-model:open` links it to the dialog.
+3. Both are linked to one `page` value kept in `EditorView`, so a change from either side shows in both.
 </details>
 
 ## 🧪 Try it (optional, 2 minutes)

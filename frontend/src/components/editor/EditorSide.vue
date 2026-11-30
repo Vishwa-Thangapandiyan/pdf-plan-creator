@@ -1,0 +1,73 @@
+<script setup>
+import AppIcon from '@/components/AppIcon.vue'
+
+// The side panel: the Agent and Legend tabs, closed with its own ✕ (or the top bar's panel button).
+// On a phone only the Legend shows (edit-only parts are hidden there, styles/editor.css).
+// The agent arrives in Step 5 and the icon schedule in a later Step 3 task; each tab says so.
+const tab = defineModel('tab', { type: String, required: true })
+const emit = defineEmits(['close'])
+
+const tabs = [
+  { id: 'agent', label: 'Agent', editOnly: true },
+  { id: 'legend', label: 'Legend', editOnly: false },
+]
+</script>
+
+<template>
+  <aside id="side" class="panel side" aria-label="Agent and legend">
+    <div class="tabs" role="tablist">
+      <button
+        v-for="t in tabs"
+        :id="`tab-${t.id}`"
+        :key="t.id"
+        type="button"
+        class="tab"
+        :class="{ 'edit-only': t.editOnly }"
+        role="tab"
+        :aria-selected="tab === t.id"
+        :aria-controls="`p-${t.id}`"
+        @click="tab = t.id"
+      >
+        {{ t.label }}
+      </button>
+      <button
+        type="button"
+        class="iconbtn iconbtn-sm close edit-only"
+        aria-label="Close panel"
+        @click="emit('close')"
+      >
+        <AppIcon name="close" :size="16" />
+      </button>
+    </div>
+
+    <section
+      id="p-agent"
+      class="tabpanel edit-only"
+      role="tabpanel"
+      aria-labelledby="tab-agent"
+      :hidden="tab !== 'agent'"
+    >
+      <div class="thread">
+        <p class="scope">
+          The agent will read this page and suggest icons. Nothing joins the plan until you accept
+          it.
+        </p>
+      </div>
+    </section>
+
+    <section
+      id="p-legend"
+      class="tabpanel"
+      role="tabpanel"
+      aria-labelledby="tab-legend"
+      :hidden="tab !== 'legend'"
+    >
+      <div class="schedule-wrap">
+        <div class="schedule-head">
+          <h2>Icon schedule</h2>
+          <span>Whole plan</span>
+        </div>
+      </div>
+    </section>
+  </aside>
+</template>

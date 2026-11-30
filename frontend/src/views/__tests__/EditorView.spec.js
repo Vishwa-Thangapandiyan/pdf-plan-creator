@@ -1,0 +1,191 @@
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils'
+import EditorView from '../EditorView.vue'
+
+afterEach(() => vi.unstubAllGlobals())
+
+const PLAN = {
+  id: 7,
+  name: 'Sai Residency',
+  page_count: 2,
+  icons: [
+    { id: 1, page_number: 1, icon_type: 'sofa', position_x: 35, position_y: 45 },
+    { id: 2, page_number: 1, icon_type: 'tv', position_x: 50, position_y: 72 },
+    { id: 3, page_number: 2, icon_type: 'first_aid', position_x: 70, position_y: 75 },
+  ],
+}
+
+// Each call to fetch answers with the next reply: { status, body } or an Error to throw.
+function answer(...replies) {
+  const fetchMock = vi.fn(() => {
+    const reply = replies.shift()
+    if (reply instanceof Error) return Promise.reject(reply)
+    return Promise.resolve({
+      ok: reply.status < 400,
+      status: reply.status,
+      json: () => Promise.resolve(reply.body),
+    })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+async function openEditor(...replies) {
+  const fetchMock = answer(...replies)
+  const wrapper = mount(EditorView, {
+    props: { id: '7' },
+    global: { stubs: { RouterLink: RouterLinkStub } },
+  })
+  await flushPromises()
+  return { wrapper, fetchMock }
+}
+
+describe('EditorView', () => {
+  it('opens the plan from the API: its name is the h1, under Plans in the breadcrumb', async () => {
+    const { wrapper, fetchMock } = await openEditor({ status: 200, body: PLAN })
+    expect(fetchMock).toHaveBeenCalledWith('/api/plans/7')
+    expect(wrapper.get('h1').text()).toBe('Sai Residency')
+    expect(wrapper.get('nav').text()).toContain('Plans')
+    expect(wrapper.get('.body').classes()).toContain('body--three')
+  })
+
+  it('lists the six icon types: safety first, then home and site', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const groups = wrapper.findAll('.palette .group.edit-only')
+    expect(groups.map((g) => g.get('h2').text())).toEqual(['Safety icons', 'Home and site'])
+    expect(groups[0].findAll('.item').map((b) => b.text())).toEqual([
+      'Fire extinguisher',
+      'First aid',
+    ])
+    expect(groups[1].findAll('.item').map((b) => b.text())).toEqual([
+      'Kitchen stove',
+      'Sofa',
+      'TV',
+      'Parking',
+    ])
+    expect(groups[0].find('.tile-red').exists()).toBe(true)
+    expect(groups[0].find('.tile-green').exists()).toBe(true)
+  })
+
+  it('lists each page with its icon count, and the readout counts this page', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const rows = wrapper.findAll('.page-row')
+    expect(rows.map((r) => [r.get('strong').text(), r.get('small').text()])).toEqual([
+      ['Page 1', '2 icons'],
+      ['Page 2', '1 icon'],
+    ])
+    expect(rows[0].attributes('aria-current')).toBe('page')
+    expect(wrapper.get('.readout').text()).toBe('2 icons on this page · click one to select it')
+  })
+
+  it('moves between pages from the page bar and the page list', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const prev = wrapper.get('button[aria-label="Previous page"]')
+    const next = wrapper.get('button[aria-label="Next page"]')
+    expect(prev.attributes('disabled')).toBeDefined()
+
+    await next.trigger('click')
+    expect(wrapper.get('.navzoom .pg').text()).toBe('Page 2 of 2')
+    expect(wrapper.get('main.canvas').attributes('aria-label')).toBe('Page 2 of 2')
+    expect(next.attributes('disabled')).toBeDefined()
+    expect(wrapper.findAll('.page-row')[1].attributes('aria-current')).toBe('page')
+    expect(wrapper.get('.readout').text()).toBe('1 icon on this page · click one to select it')
+
+    await wrapper.findAll('.page-row')[0].trigger('click')
+    expect(wrapper.get('.navzoom .pg').text()).toBe('Page 1 of 2')
+  })
+
+  it('zooms in steps, stops at the ends, and Fit goes back to 100%', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const level = () => wrapper.get('output').text()
+    const zoomIn = wrapper.get('button[aria-label="Zoom in"]')
+    const zoomOut = wrapper.get('button[aria-label="Zoom out"]')
+    await zoomIn.trigger('click')
+    expect(level()).toBe('125%')
+    for (let i = 0; i < 10; i++) await zoomIn.trigger('click')
+    expect(level()).toBe('400%')
+    expect(zoomIn.attributes('disabled')).toBeDefined()
+    await wrapper.get('button[aria-label="Fit page to screen"]').trigger('click')
+    expect(level()).toBe('100%')
+    for (let i = 0; i < 10; i++) await zoomOut.trigger('click')
+    expect(level()).toBe('25%')
+    expect(zoomOut.attributes('disabled')).toBeDefined()
+  })
+
+  it('closes the side panel from its ✕ and opens it again from the top bar', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const frame = wrapper.get('.app')
+    const toggle = wrapper.get('#panel-toggle')
+    expect(frame.attributes('data-panel')).toBe('open') // jsdom has no matchMedia: desktop default
+    await wrapper.get('button[aria-label="Close panel"]').trigger('click')
+    expect(frame.attributes('data-panel')).toBe('closed')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await toggle.trigger('click')
+    expect(frame.attributes('data-panel')).toBe('open')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('switches between the Agent and Legend tabs', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const legendTab = wrapper.get('#tab-legend')
+    expect(wrapper.get('#tab-agent').attributes('aria-selected')).toBe('true')
+    expect(wrapper.get('#p-legend').attributes('hidden')).toBeDefined()
+    await legendTab.trigger('click')
+    expect(legendTab.attributes('aria-selected')).toBe('true')
+    expect(wrapper.get('#p-agent').attributes('hidden')).toBeDefined()
+    expect(wrapper.get('#p-legend').attributes('hidden')).toBeUndefined()
+  })
+
+  it('shows the layout in grey while the plan is opening', async () => {
+    answer({ status: 200, body: PLAN })
+    const wrapper = mount(EditorView, {
+      props: { id: '7' },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    expect(wrapper.get('main.canvas').attributes('aria-busy')).toBe('true')
+    expect(wrapper.get('[role="status"]').text()).toBe('Opening the plan…')
+    expect(wrapper.find('.tb-right').exists()).toBe(false)
+    await flushPromises()
+    expect(wrapper.get('h1').text()).toBe('Sai Residency')
+  })
+
+  it('says why a plan didn’t open, in the API’s words, and Try again opens it', async () => {
+    const { wrapper, fetchMock } = await openEditor(
+      { status: 500, body: { error: 'Something went wrong on the server. Try again.' } },
+      { status: 200, body: PLAN },
+    )
+    expect(wrapper.get('[role="alert"]').text()).toContain(
+      'Something went wrong on the server. Try again.',
+    )
+    await wrapper.get('[role="alert"] .btn-primary').trigger('click')
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('h1').text()).toBe('Sai Residency')
+  })
+
+  it('offers only Back to plans for a plan that was deleted', async () => {
+    const { wrapper } = await openEditor({
+      status: 404,
+      body: { error: 'There’s no plan 7. It may have been deleted.' },
+    })
+    const alert = wrapper.get('[role="alert"]')
+    expect(alert.text()).toContain('There’s no plan 7. It may have been deleted.')
+    expect(alert.text()).not.toContain('Try again')
+    const back = wrapper
+      .findAllComponents(RouterLinkStub)
+      .find((link) => link.text() === 'Back to plans')
+    expect(back.props('to')).toBe('/')
+    expect(back.classes()).toContain('btn-primary')
+  })
+
+  it('says the server isn’t answering when the request fails', async () => {
+    const { wrapper } = await openEditor(new TypeError('Failed to fetch'))
+    expect(wrapper.get('[role="alert"]').text()).toContain('The server isn’t answering.')
+  })
+
+  it('shows one page for an old plan whose pages were never counted', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: { ...PLAN, page_count: null } })
+    expect(wrapper.findAll('.page-row')).toHaveLength(1)
+    expect(wrapper.get('.navzoom .pg').text()).toBe('Page 1 of 1')
+  })
+})
