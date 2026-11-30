@@ -5,13 +5,24 @@ import AppIcon from '@/components/AppIcon.vue'
 import PdfPage from './PdfPage.vue'
 
 // The left panel: the icon types (safety, then home and site) and the plan's pages.
-// Placing icons is wired in a later task. Each page row shows the page itself, drawn small.
+// An icon type is placed two ways: click it (it stays armed: each click on the plan places one,
+// until Esc or a second click here), or drag it onto the plan. Each page row shows the page
+// itself, drawn small.
 const { pdf, pageCount, iconCounts } = defineProps({
   pdf: Object, // the PDF.js document, or null while it opens
   pageCount: { type: Number, required: true },
   iconCounts: { type: Array, required: true }, // icons on each page: iconCounts[0] is page 1
 })
 const page = defineModel('page', { type: Number, required: true })
+const armed = defineModel('armed', { type: String, default: null })
+
+// read by IconLayer.vue when the icon type is dropped on the plan
+const DRAG_TYPE = 'application/x-plan-icon-type'
+function onDragStart(event, type) {
+  armed.value = null
+  event.dataTransfer.setData(DRAG_TYPE, type)
+  event.dataTransfer.effectAllowed = 'copy'
+}
 
 const groups = [
   { id: 'safety', label: 'Safety icons' },
@@ -35,7 +46,10 @@ const countText = (n) => (n === 0 ? 'No icons yet' : n === 1 ? '1 icon' : `${n} 
         type="button"
         class="item"
         :data-type="type"
-        aria-pressed="false"
+        :aria-pressed="armed === type"
+        draggable="true"
+        @click="armed = armed === type ? null : type"
+        @dragstart="onDragStart($event, type)"
       >
         <IconTile :type="type" />
         <span>{{ ICON_TYPES[type].label }}</span>

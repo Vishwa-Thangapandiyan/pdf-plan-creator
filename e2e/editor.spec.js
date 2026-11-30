@@ -22,7 +22,10 @@ const darkPixels = (canvas) =>
 
 async function openEditor(page) {
   await page.goto(`/plans/${planId}/edit`)
-  await expect(page.locator('main.canvas')).toHaveAttribute('aria-busy', 'false')
+  // the first open compiles the editor in the dev server, so it gets longer than the default 5s
+  await expect(page.locator('main.canvas')).toHaveAttribute('aria-busy', 'false', {
+    timeout: 15_000,
+  })
 }
 
 test('The PDF renders correctly in the browser', async ({ page }) => {

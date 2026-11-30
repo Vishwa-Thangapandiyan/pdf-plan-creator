@@ -2,6 +2,7 @@
 import { computed, markRaw, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { fetchPlan } from '@/api/plans'
 import { openPdf, pdfErrorText } from '@/pdf/pdf'
+import { useIconHistory } from '@/editor/icon-history'
 import AppShell from '@/components/AppShell.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import EditorPalette from '@/components/editor/EditorPalette.vue'
@@ -21,6 +22,9 @@ const gone = ref(false) // a 404: the plan was deleted, so trying again can't he
 const page = ref(1)
 const zoom = ref(100)
 const tab = ref('agent')
+const selected = ref(null) // the selected icon's key
+const armed = ref(null) // the icon type a click on the plan places
+const history = useIconHistory() // the icons as edited, with undo (Save sends them, Step 4)
 const panelOpen = ref(window.matchMedia?.('(min-width: 1181px)').matches ?? true)
 
 async function load() {
@@ -28,8 +32,11 @@ async function load() {
   error.value = ''
   gone.value = false
   page.value = 1
+  selected.value = null
+  armed.value = null
   try {
     plan.value = await fetchPlan(id)
+    history.reset(plan.value.icons)
   } catch (err) {
     error.value = err.message
     gone.value = err.status === 404
@@ -63,11 +70,31 @@ onBeforeUnmount(() => pdfTask?.destroy())
 // The PDF itself knows its pages. Until it opens, the API's count stands in (null for plans made
 // before the API counted pages, so those show one page until then).
 const pageCount = computed(() => pdf.value?.numPages ?? plan.value?.page_count ?? 1)
-const iconsOn = (number) => plan.value?.icons.filter((icon) => icon.page_number === number) ?? []
+const iconsOn = (number) => history.icons.value.filter((icon) => icon.page_number === number)
 const iconCounts = computed(() =>
   Array.from({ length: pageCount.value }, (_, i) => iconsOn(i + 1).length),
 )
 const pageIcons = computed(() => iconsOn(page.value))
+watch(page, () => (selected.value = null)) // the selection belongs to the page it's on
+
+// ---- editing: each change goes through the history, so it can be undone ----
+function place({ type, x, y, dropped }) {
+  const key = history.add({
+    page_number: page.value,
+    icon_type: type,
+    position_x: x,
+    position_y: y,
+  })
+  // a dropped icon is selected, ready to adjust; while placing with clicks, the next click places another
+  if (dropped) selected.value = key
+}
+function move(key, at) {
+  history.move(key, at)
+}
+function remove(key) {
+  history.remove(key)
+  if (selected.value === key) selected.value = null
+}
 </script>
 
 <template>
@@ -110,6 +137,7 @@ const pageIcons = computed(() => iconsOn(page.value))
     <template v-if="plan">
       <EditorPalette
         v-model:page="page"
+        v-model:armed="armed"
         :pdf="pdf"
         :page-count="pageCount"
         :icon-counts="iconCounts"
@@ -117,11 +145,16 @@ const pageIcons = computed(() => iconsOn(page.value))
       <EditorCanvas
         v-model:page="page"
         v-model:zoom="zoom"
+        v-model:selected="selected"
+        v-model:armed="armed"
         :pdf="pdf"
         :pdf-error="pdfError"
         :page-count="pageCount"
         :icons="pageIcons"
         @retry="openDocument"
+        @place="place"
+        @move="move"
+        @remove="remove"
       />
       <EditorSide v-model:tab="tab" @close="panelOpen = false" />
     </template>

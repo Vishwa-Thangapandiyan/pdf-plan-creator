@@ -9,6 +9,9 @@ const systemChromium = '/usr/bin/chromium-browser'
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
+  // One test at a time: they share the dev servers and database, and several browsers drawing
+  // PDFs at once on a laptop made the first page open miss its deadline.
+  workers: 1,
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:5173',

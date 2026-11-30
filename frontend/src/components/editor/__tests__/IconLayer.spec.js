@@ -3,11 +3,12 @@ import { defineComponent, h } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 
 // Konva needs a real canvas, which jsdom doesn't have; its shapes are stood in by plain elements
-// that show their config, so the test can read where each icon would be drawn.
-// The real drawing is checked in the browser (e2e/editor.spec.js).
+// that show their config (and can send Konva's events), so the test can read where each icon
+// would be drawn. The real drawing and dragging are checked in a browser (e2e/icons.spec.js).
 vi.mock('vue-konva/core', () => {
   const shape = (name) =>
     defineComponent({
+      name: `Konva${name}`,
       props: { config: Object },
       setup:
         (props, { slots }) =>
@@ -21,8 +22,10 @@ vi.mock('vue-konva/core', () => {
   return {
     Stage: shape('stage'),
     Layer: shape('layer'),
+    Group: shape('group'),
     Image: shape('image'),
     Circle: shape('circle'),
+    Rect: shape('rect'),
   }
 })
 const pictures = vi.hoisted(() => ({ load: null }))
@@ -31,64 +34,158 @@ vi.mock('@/editor/glyphs', async (original) => ({
   loadGlyphs: () => pictures.load(),
 }))
 
+import { Group, Stage } from 'vue-konva/core' // the stand-ins above
 import IconLayer from '../IconLayer.vue'
 
 const ICONS = [
-  { id: 1, page_number: 1, icon_type: 'fire_extinguisher', position_x: 35, position_y: 45 },
-  { id: 2, page_number: 1, icon_type: 'sofa', position_x: 50, position_y: 100 },
+  { key: 'saved-1', icon_type: 'fire_extinguisher', position_x: 35, position_y: 45 },
+  { key: 'new-2', icon_type: 'sofa', position_x: 50, position_y: 100 },
 ]
 const configs = (wrapper, name) =>
   wrapper.findAll(`[data-shape="${name}"]`).map((el) => JSON.parse(el.attributes('data-config')))
+const groups = (wrapper) => wrapper.findAllComponents(Group)
 
-async function layer(props) {
+async function layer(
+  props = {},
+  load = () => Promise.resolve({ fire_extinguisher: {}, sofa: {} }),
+) {
+  pictures.load = load
   const wrapper = mount(IconLayer, { props: { width: 800, height: 600, icons: ICONS, ...props } })
+  // the layer's box on screen: 800 × 600 at (100, 50)
+  wrapper.element.getBoundingClientRect = () => ({ left: 100, top: 50, width: 800, height: 600 })
   await flushPromises()
   return wrapper
 }
 
-describe('IconLayer', () => {
+describe('IconLayer: drawing', () => {
   it('is as big as the drawn page', async () => {
-    pictures.load = () => Promise.resolve({ fire_extinguisher: {}, sofa: {} })
-    const wrapper = await layer()
-    expect(configs(wrapper, 'stage')[0]).toEqual({ width: 800, height: 600 })
+    expect(configs(await layer(), 'stage')[0]).toEqual({ width: 800, height: 600 })
   })
 
   it('draws each icon centred on its stored position', async () => {
-    pictures.load = () =>
-      Promise.resolve({ fire_extinguisher: { tag: 'ext' }, sofa: { tag: 'sofa' } })
-    const [ext, sofa] = configs(await layer(), 'image')
-    expect(ext).toMatchObject({ x: 280, y: 270, width: 28, offsetX: 14, offsetY: 14 })
-    expect(sofa).toMatchObject({ x: 400, y: 600 })
+    const wrapper = await layer()
+    expect(configs(wrapper, 'group').map(({ x, y }) => [x, y])).toEqual([
+      [280, 270],
+      [400, 600],
+    ])
+    expect(configs(wrapper, 'image')[0]).toMatchObject({ width: 28, offsetX: 14, offsetY: 14 })
   })
 
   it('moves the icons with the page when it is zoomed, keeping their percentages', async () => {
-    pictures.load = () => Promise.resolve({ fire_extinguisher: {}, sofa: {} })
     const wrapper = await layer()
     await wrapper.setProps({ width: 1600, height: 1200 })
-    expect(configs(wrapper, 'image')[0]).toMatchObject({ x: 560, y: 540 })
+    expect(configs(wrapper, 'group')[0]).toMatchObject({ x: 560, y: 540 })
     expect(wrapper.props('icons')[0].position_x).toBe(35)
   })
 
   it('still shows where icons are if their pictures fail to load', async () => {
-    pictures.load = () => Promise.reject(new Error('offline'))
-    const dots = configs(await layer(), 'circle')
-    expect(dots).toHaveLength(2)
-    expect(dots[0]).toMatchObject({ x: 280, y: 270 })
+    const wrapper = await layer({}, () => Promise.reject(new Error('offline')))
+    expect(configs(wrapper, 'circle')).toHaveLength(2)
   })
 
-  it('lists the icons as text for screen readers', async () => {
-    pictures.load = () => Promise.resolve({})
-    const items = (await layer()).findAll('li').map((li) => li.text())
-    expect(items).toEqual([
+  it('rings the selected icon only', async () => {
+    const wrapper = await layer({ selected: 'new-2' })
+    const rings = wrapper.findAll('[data-shape="rect"]')
+    expect(rings).toHaveLength(1)
+    expect(groups(wrapper)[1].find('[data-shape="rect"]').exists()).toBe(true)
+  })
+})
+
+describe('IconLayer: selecting and moving', () => {
+  it('selects an icon when it is pressed, and lets go when the empty page is clicked', async () => {
+    const wrapper = await layer()
+    const sofa = { findAncestor: () => ({ name: () => 'new-2' }) } // its picture, in its group
+    wrapper.findComponent(Stage).vm.$emit('pointerdown', { target: sofa })
+    const stage = { getStage: () => stage }
+    wrapper.findComponent(Stage).vm.$emit('click', { target: stage })
+    expect(wrapper.emitted('select')).toEqual([['new-2'], [null]])
+  })
+
+  it('reports where a dragged icon ends up, in percent', async () => {
+    const wrapper = await layer()
+    const group = { position: () => ({ x: 200, y: 150 }), name: () => 'saved-1' }
+    group.findAncestor = () => group // a group is its own nearest group
+    const stage = wrapper.findComponent(Stage)
+    stage.vm.$emit('dragmove', { target: group })
+    stage.vm.$emit('dragend', { target: group })
+    expect(wrapper.emitted('point')).toEqual([[{ x: 25, y: 25 }], [null]])
+    expect(wrapper.emitted('move')).toEqual([['saved-1', { x: 25, y: 25 }]])
+  })
+
+  it('keeps a dragged icon on the page', async () => {
+    const wrapper = await layer()
+    const bound = groups(wrapper)[0].props('config').dragBoundFunc
+    expect(bound({ x: -40, y: 900 })).toEqual({ x: 0, y: 600 })
+  })
+
+  it('lets icons be dragged only when editing, not placing, and not moving around the page', async () => {
+    expect(configs(await layer(), 'group')[0]).toMatchObject({ draggable: true, listening: true })
+    for (const props of [{ armed: 'tv' }, { locked: true }, { editable: false }]) {
+      expect(configs(await layer(props), 'group')[0]).toMatchObject({ draggable: false })
+    }
+  })
+})
+
+describe('IconLayer: placing', () => {
+  it('places the armed icon type where the plan is clicked', async () => {
+    const wrapper = await layer({ armed: 'first_aid' })
+    await wrapper.trigger('click', { clientX: 300, clientY: 200 })
+    expect(wrapper.emitted('place')).toEqual([[{ type: 'first_aid', x: 25, y: 25 }]])
+  })
+
+  it('shows a ghost, guides and the position under the pointer while placing', async () => {
+    const wrapper = await layer({ armed: 'sofa' }, () =>
+      Promise.resolve({ sofa: { src: 'data:sofa' } }),
+    )
+    await wrapper.trigger('pointermove', { clientX: 500, clientY: 350 })
+    expect(wrapper.get('img.ghost').attributes('style')).toContain('left: 50%')
+    expect(wrapper.get('.ghost-chip').text()).toBe('50.00% · 50.00%')
+    expect(wrapper.findAll('.guide')).toHaveLength(2)
+    expect(wrapper.emitted('point')).toEqual([[{ x: 50, y: 50 }]])
+    await wrapper.trigger('pointerleave')
+    expect(wrapper.find('img.ghost').exists()).toBe(false)
+  })
+
+  it('does not place while moving around the page, or on a view-only page', async () => {
+    for (const props of [{ locked: true }, { editable: false }]) {
+      const wrapper = await layer({ armed: 'tv', ...props })
+      await wrapper.trigger('click', { clientX: 300, clientY: 200 })
+      expect(wrapper.emitted('place')).toBeUndefined()
+    }
+  })
+
+  it('places an icon type dropped from the palette, and only a real one', async () => {
+    const wrapper = await layer()
+    const drop = (type) => ({
+      clientX: 900,
+      clientY: 650,
+      dataTransfer: { types: ['application/x-plan-icon-type'], getData: () => type },
+    })
+    await wrapper.trigger('drop', drop('kitchen_stove'))
+    await wrapper.trigger('drop', drop('lamp'))
+    expect(wrapper.emitted('place')).toEqual([
+      [{ type: 'kitchen_stove', x: 100, y: 100, dropped: true }],
+    ])
+  })
+})
+
+describe('IconLayer: for keyboards and screen readers', () => {
+  it('has a button per icon that selects it', async () => {
+    const wrapper = await layer({ selected: 'saved-1' })
+    const buttons = wrapper.findAll('li button')
+    expect(buttons.map((b) => b.text())).toEqual([
       'Fire extinguisher, 35% across, 45% down',
       'Sofa, 50% across, 100% down',
     ])
+    expect(buttons[0].attributes('aria-pressed')).toBe('true')
+    await buttons[1].trigger('click')
+    expect(wrapper.emitted('select')).toEqual([['new-2']])
   })
 
-  it('draws nothing on a page without icons', async () => {
-    pictures.load = () => Promise.resolve({})
-    const wrapper = await layer({ icons: [] })
-    expect(wrapper.find('[data-shape="image"]').exists()).toBe(false)
-    expect(wrapper.find('ul').exists()).toBe(false)
+  it('lists icons as plain text when the page is view-only, and nothing on an empty page', async () => {
+    const viewing = await layer({ editable: false })
+    expect(viewing.find('li button').exists()).toBe(false)
+    expect(viewing.findAll('li')).toHaveLength(2)
+    expect((await layer({ icons: [] })).find('ul').exists()).toBe(false)
   })
 })

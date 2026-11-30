@@ -5,6 +5,7 @@ import PdfPage from './PdfPage.vue'
 import IconLayer from './IconLayer.vue'
 import PageRulers from './PageRulers.vue'
 import { pageSize } from '@/pdf/pdf'
+import { ICON_TYPES } from '@/icon-types'
 import {
   ZOOM_MAX,
   ZOOM_MIN,
@@ -24,17 +25,29 @@ const {
   pdfError = '',
   pageCount,
   icons,
-  mark = null,
 } = defineProps({
   pdf: Object, // the PDF.js document, or null while it opens
   pdfError: String,
   pageCount: { type: Number, required: true },
   icons: { type: Array, required: true }, // the icons on this page
-  mark: Object, // { x, y } percent to mark on the rulers: the selected icon, or null
 })
 const page = defineModel('page', { type: Number, required: true })
 const zoom = defineModel('zoom', { type: Number, required: true })
-const emit = defineEmits(['retry'])
+const selected = defineModel('selected', { type: String, default: null }) // an icon's key
+const armed = defineModel('armed', { type: String, default: null }) // the icon type a click places
+const emit = defineEmits(['retry', 'place', 'move', 'remove'])
+
+// ---- the selected icon, and what the rulers mark ----
+const chosen = computed(() => icons.find((icon) => icon.key === selected.value) ?? null)
+const point = ref(null) // { x, y } percent: the pointer while placing, or an icon being dragged
+const mark = computed(
+  () =>
+    point.value ??
+    (chosen.value && { x: chosen.value.position_x, y: chosen.value.position_y }) ??
+    null,
+)
+const label = (type) => ICON_TYPES[type]?.label ?? type
+const fmt = (n) => n.toFixed(2)
 
 const well = useTemplateRef('well')
 const stage = useTemplateRef('stage')
@@ -135,7 +148,19 @@ const panning = ref(null) // where the drag started: pointer position and scroll
 const typingIn = (target) => target?.closest?.('input, textarea, select, [contenteditable]')
 
 function onKeydown(event) {
-  if (event.code !== 'Space' || !hovering.value || typingIn(event.target)) return
+  if (typingIn(event.target)) return
+  if (event.key === 'Escape') {
+    // one step back at a time: stop placing first, then let go of the selected icon
+    if (armed.value) armed.value = null
+    else selected.value = null
+    return
+  }
+  if ((event.key === 'Delete' || event.key === 'Backspace') && chosen.value && !armed.value) {
+    event.preventDefault() // Backspace would otherwise go back a page in some browsers
+    emit('remove', chosen.value.key)
+    return
+  }
+  if (event.code !== 'Space' || !hovering.value) return
   event.preventDefault() // otherwise Space scrolls the screen or presses the focused button
   spaceHeld.value = true
 }
@@ -171,7 +196,7 @@ function onPointerup() {
   <main
     ref="well"
     class="canvas"
-    :class="{ pan: spaceHeld, panning: !!panning }"
+    :class="{ pan: spaceHeld, panning: !!panning, placing: !!armed }"
     :aria-label="`Page ${page} of ${pageCount}`"
     :aria-busy="!drawn && !pdfError"
     @wheel="onWheel"
@@ -206,15 +231,52 @@ function onPointerup() {
           :aria-label="`Page ${page} of the plan`"
           @drawn="drawn = true"
         />
-        <IconLayer :width="shownWidth" :height="shownHeight" :icons="icons" />
+        <IconLayer
+          :width="shownWidth"
+          :height="shownHeight"
+          :icons="icons"
+          :selected="selected"
+          :armed="armed"
+          :locked="spaceHeld || !!panning"
+          @select="selected = $event"
+          @place="emit('place', $event)"
+          @move="(key, at) => emit('move', key, at)"
+          @point="point = $event"
+        />
       </div>
       <div v-else class="page-loading" role="status">
         Opening page {{ page }} of {{ pageCount }}…
       </div>
     </div>
 
-    <div class="overlay readout" role="status" aria-live="polite">
-      <span v-if="icons.length" class="idle num">
+    <div v-if="armed" class="overlay placing-hint edit-only">
+      <span>
+        Click the plan to place a <strong>{{ label(armed).toLowerCase() }}</strong
+        >. It stays armed for the next one.
+      </span>
+      <button type="button" class="btn btn-quiet btn-sm" @click="armed = null">
+        Stop <span class="kbd" style="color: #c9cbce">Esc</span>
+      </button>
+    </div>
+
+    <div v-show="!armed" class="overlay readout" role="status" aria-live="polite">
+      <template v-if="chosen">
+        <span class="what">{{ label(chosen.icon_type) }}</span>
+        <span class="xy num" title="Position as a percentage of the page, from the top-left">
+          {{ fmt(chosen.position_x) }}% across · {{ fmt(chosen.position_y) }}% down
+        </span>
+        <button
+          type="button"
+          class="iconbtn iconbtn-sm edit-only"
+          :aria-label="`Delete ${label(chosen.icon_type)}`"
+          aria-keyshortcuts="Delete"
+          title="Delete · Del"
+          @click="emit('remove', chosen.key)"
+        >
+          <AppIcon name="trash" />
+        </button>
+      </template>
+      <span v-else-if="icons.length" class="idle num">
         {{ icons.length === 1 ? '1 icon' : `${icons.length} icons` }} on this page · click one to
         select it
       </span>

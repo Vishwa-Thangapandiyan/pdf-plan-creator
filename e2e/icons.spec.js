@@ -40,7 +40,10 @@ function rotatedPdf() {
 
 async function openEditor(page, id) {
   await page.goto(`/plans/${id}/edit`)
-  await expect(page.locator('main.canvas')).toHaveAttribute('aria-busy', 'false')
+  // the first open compiles the editor in the dev server, so it gets longer than the default 5s
+  await expect(page.locator('main.canvas')).toHaveAttribute('aria-busy', 'false', {
+    timeout: 15_000,
+  })
 }
 
 // The colour Konva drew at a spot given in percent of the page, nudged by (dx, dy) CSS pixels.
@@ -122,4 +125,86 @@ test('a page saved rotated is measured as it is displayed', async ({ page, reque
   await expectLayerOverPage(page)
   // 50% across and 25% down the page as it appears, not as it is stored
   await expect.poll(() => colourAt(page, 50, 25).then(isRed)).toBe(true)
+})
+
+// The point on screen at (x, y) percent of the drawn page.
+async function screenPoint(page, x, y) {
+  const box = await page.locator('.icon-layer').boundingBox()
+  return { x: box.x + (x / 100) * box.width, y: box.y + (y / 100) * box.height }
+}
+const iconList = (page) => page.getByRole('list', { name: 'Icons on this page' })
+
+test('Users can place, move, and delete icons', async ({ page, request }) => {
+  const id = await samplePlan(request, [])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openEditor(page, id)
+
+  // click to place: choose the icon type, then click the plan
+  await page.getByRole('button', { name: 'Fire extinguisher' }).click()
+  await expect(page.locator('.placing-hint')).toContainText(
+    'Click the plan to place a fire extinguisher',
+  )
+  const at = await screenPoint(page, 30, 40)
+  await page.mouse.move(at.x, at.y)
+  await expect(page.locator('.ghost-chip')).toHaveText(
+    /^\s*(29\.[5-9]|30\.[0-4])\d% · (39\.[5-9]|40\.[0-4])\d%\s*$/,
+  )
+  await page.mouse.click(at.x, at.y)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.placing-hint')).toBeHidden()
+  await expect.poll(() => colourAt(page, 30, 40).then(isRed)).toBe(true)
+
+  // select it, then drag it to a new spot
+  await page.mouse.click(at.x, at.y)
+  await expect(page.locator('.readout .what')).toHaveText('Fire extinguisher')
+  const to = await screenPoint(page, 60, 70)
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 8 })
+  await page.mouse.up()
+  // within half a percent: the pointer lands on whole screen pixels
+  const readout = async () =>
+    (await page.locator('.readout .xy').textContent()).match(/[\d.]+/g).map(Number)
+  await expect.poll(async () => (await readout()).map((n) => Math.round(n))).toEqual([60, 70])
+  await expect.poll(() => colourAt(page, 60, 70).then(isRed)).toBe(true)
+  expect(isRed(await colourAt(page, 30, 40))).toBe(false)
+
+  // delete it
+  await page.getByRole('button', { name: 'Delete Fire extinguisher' }).click()
+  await expect(page.locator('.readout')).toHaveText(/No icons on this page yet/)
+  expect(isRed(await colourAt(page, 60, 70))).toBe(false)
+})
+
+test('Multiple icons can be placed on the same page', async ({ page, request }) => {
+  const id = await samplePlan(request, [])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openEditor(page, id)
+
+  // armed, each click places another
+  await page.getByRole('button', { name: 'First aid' }).click()
+  for (const [x, y] of [
+    [20, 30],
+    [50, 30],
+    [80, 30],
+  ]) {
+    const at = await screenPoint(page, x, y)
+    await page.mouse.click(at.x, at.y)
+  }
+  await page.keyboard.press('Escape')
+
+  // and one dragged from the palette
+  const target = await screenPoint(page, 50, 75)
+  const box = await page.locator('.icon-layer').boundingBox()
+  await page
+    .getByRole('button', { name: 'Fire extinguisher' })
+    .dragTo(page.locator('.icon-layer'), {
+      targetPosition: { x: target.x - box.x, y: target.y - box.y },
+    })
+  await expect(page.locator('.readout .what')).toHaveText('Fire extinguisher')
+
+  await expect(iconList(page).getByRole('listitem')).toHaveCount(4)
+  await expect(page.locator('.page-row').first()).toContainText('4 icons')
+  for (const x of [20, 50, 80])
+    await expect.poll(() => colourAt(page, x, 30).then(isGreen)).toBe(true)
+  await expect.poll(() => colourAt(page, 50, 75).then(isRed)).toBe(true)
 })

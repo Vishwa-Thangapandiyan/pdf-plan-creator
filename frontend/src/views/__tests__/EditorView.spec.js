@@ -264,3 +264,148 @@ describe('EditorView', () => {
     wrapper.unmount()
   })
 })
+
+describe('EditorView: placing, selecting, moving and deleting icons', () => {
+  // The icon layer is stubbed (it needs a real canvas), so these tests send the events it would.
+  const layer = (wrapper) => wrapper.findComponent({ name: 'IconLayer' })
+  const readout = (wrapper) => wrapper.get('.readout')
+  const key = (event) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: event, bubbles: true }))
+  async function editing() {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('arms an icon type from the palette, says how to place it, and Esc stops', async () => {
+    const wrapper = await editing()
+    const ext = wrapper.get('.item[data-type="fire_extinguisher"]')
+    await ext.trigger('click')
+    expect(ext.attributes('aria-pressed')).toBe('true')
+    expect(layer(wrapper).props('armed')).toBe('fire_extinguisher')
+    expect(wrapper.get('.placing-hint').text()).toContain(
+      'Click the plan to place a fire extinguisher. It stays armed for the next one.',
+    )
+    expect(wrapper.get('main.canvas').classes()).toContain('placing')
+    key('Escape')
+    await flushPromises()
+    expect(ext.attributes('aria-pressed')).toBe('false')
+    expect(wrapper.find('.placing-hint').exists()).toBe(false)
+  })
+
+  it('clicking the armed icon type again, or Stop, also stops placing', async () => {
+    const wrapper = await editing()
+    const tv = wrapper.get('.item[data-type="tv"]')
+    await tv.trigger('click')
+    await tv.trigger('click')
+    expect(layer(wrapper).props('armed')).toBeNull()
+    await tv.trigger('click')
+    await wrapper.get('.placing-hint button').trigger('click')
+    expect(layer(wrapper).props('armed')).toBeNull()
+  })
+
+  it('places icons on the current page; the counts follow', async () => {
+    const wrapper = await editing()
+    await wrapper.get('.item[data-type="first_aid"]').trigger('click')
+    layer(wrapper).vm.$emit('place', { type: 'first_aid', x: 10, y: 20 })
+    layer(wrapper).vm.$emit('place', { type: 'first_aid', x: 30, y: 40 })
+    await flushPromises()
+    const icons = layer(wrapper).props('icons')
+    expect(icons).toHaveLength(4)
+    expect(icons.at(-1)).toMatchObject({ icon_type: 'first_aid', page_number: 1, position_x: 30 })
+    expect(wrapper.findAll('.page-row small')[0].text()).toBe('4 icons')
+    expect(layer(wrapper).props('selected')).toBeNull() // still placing, nothing selected
+    expect(layer(wrapper).props('armed')).toBe('first_aid')
+  })
+
+  it('selects an icon dropped from the palette', async () => {
+    const wrapper = await editing()
+    layer(wrapper).vm.$emit('place', { type: 'tv', x: 60, y: 30, dropped: true })
+    await flushPromises()
+    expect(readout(wrapper).text()).toContain('TV')
+    expect(readout(wrapper).text()).toContain('60.00% across · 30.00% down')
+  })
+
+  it('shows the selected icon in the readout and marks it on the rulers', async () => {
+    const wrapper = await editing()
+    layer(wrapper).vm.$emit('select', 'saved-1')
+    await flushPromises()
+    expect(readout(wrapper).get('.what').text()).toBe('Sofa')
+    expect(readout(wrapper).get('.xy').text()).toBe('35.00% across · 45.00% down')
+    expect(wrapper.get('.ruler-x .at').attributes('style')).toBe('left: 35%;')
+    expect(wrapper.get('.ruler-y .at').attributes('style')).toBe('top: 45%;')
+  })
+
+  it('moves an icon, and the readout and rulers follow', async () => {
+    const wrapper = await editing()
+    layer(wrapper).vm.$emit('select', 'saved-1')
+    layer(wrapper).vm.$emit('move', 'saved-1', { x: 12.5, y: 80 })
+    await flushPromises()
+    expect(readout(wrapper).get('.xy').text()).toBe('12.50% across · 80.00% down')
+    expect(wrapper.get('.ruler-x .at').attributes('style')).toBe('left: 12.5%;')
+  })
+
+  it('marks the pointer on the rulers while placing or dragging', async () => {
+    const wrapper = await editing()
+    layer(wrapper).vm.$emit('point', { x: 70, y: 10 })
+    await flushPromises()
+    expect(wrapper.get('.ruler-x .at').attributes('style')).toBe('left: 70%;')
+  })
+
+  it('deletes the selected icon with its button or the Delete key', async () => {
+    const wrapper = await editing()
+    layer(wrapper).vm.$emit('select', 'saved-1')
+    await flushPromises()
+    await readout(wrapper).get('button[aria-label="Delete Sofa"]').trigger('click')
+    expect(
+      layer(wrapper)
+        .props('icons')
+        .map((i) => i.key),
+    ).toEqual(['saved-2'])
+    expect(readout(wrapper).text()).toContain('1 icon on this page')
+
+    layer(wrapper).vm.$emit('select', 'saved-2')
+    await flushPromises()
+    key('Delete')
+    await flushPromises()
+    expect(layer(wrapper).props('icons')).toEqual([])
+  })
+
+  it('Esc lets go of the selected icon; clicking the empty page does too', async () => {
+    const wrapper = await editing()
+    layer(wrapper).vm.$emit('select', 'saved-1')
+    await flushPromises()
+    key('Escape')
+    await flushPromises()
+    expect(wrapper.find('.readout .what').exists()).toBe(false)
+    layer(wrapper).vm.$emit('select', 'saved-2')
+    layer(wrapper).vm.$emit('select', null)
+    await flushPromises()
+    expect(wrapper.find('.ruler .at').exists()).toBe(false)
+  })
+
+  it('lets go of the selection when the page changes', async () => {
+    const wrapper = await editing()
+    layer(wrapper).vm.$emit('select', 'saved-1')
+    await wrapper.get('button[aria-label="Next page"]').trigger('click')
+    await flushPromises()
+    expect(layer(wrapper).props('selected')).toBeNull()
+    expect(
+      layer(wrapper)
+        .props('icons')
+        .map((i) => i.icon_type),
+    ).toEqual(['first_aid'])
+  })
+
+  it('leaves Delete alone while typing', async () => {
+    const wrapper = await editing()
+    layer(wrapper).vm.$emit('select', 'saved-1')
+    await flushPromises()
+    const input = document.createElement('input')
+    document.body.append(input)
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }))
+    await flushPromises()
+    expect(layer(wrapper).props('icons')).toHaveLength(2)
+    input.remove()
+  })
+})
