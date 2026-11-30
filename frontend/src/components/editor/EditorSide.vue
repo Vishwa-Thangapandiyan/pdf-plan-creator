@@ -1,15 +1,26 @@
 <script setup>
 import AppIcon from '@/components/AppIcon.vue'
 import IconSchedule from './IconSchedule.vue'
+import PageList from './PageList.vue'
 
 // The side panel: the Agent and Legend tabs, closed with its own ✕ (or the top bar's panel button).
 // On a phone only the Legend shows (edit-only parts are hidden there, styles/editor.css).
-// The agent arrives in Step 5. The Legend tab holds the icon schedule for the whole plan.
-const { icons, pageCount, page } = defineProps({
+// The agent arrives in Step 5. The Legend tab holds the icon schedule for the whole plan; in the
+// viewer (no left panel) the pages list sits above it.
+const {
+  icons,
+  pageCount,
+  pdf = null,
+  iconCounts,
+  viewing = false,
+} = defineProps({
   icons: { type: Array, required: true },
   pageCount: { type: Number, required: true },
-  page: { type: Number, required: true },
+  pdf: Object,
+  iconCounts: { type: Array, required: true },
+  viewing: Boolean,
 })
+const page = defineModel('page', { type: Number, required: true })
 const tab = defineModel('tab', { type: String, required: true })
 const emit = defineEmits(['close'])
 
@@ -81,7 +92,15 @@ const tabs = [
       aria-labelledby="tab-legend"
       :hidden="tab !== 'legend'"
     >
-      <IconSchedule :icons="icons" :page-count="pageCount" :page="page" />
+      <IconSchedule :icons="icons" :page-count="pageCount" :page="page">
+        <PageList
+          v-if="viewing"
+          v-model:page="page"
+          :pdf="pdf"
+          :page-count="pageCount"
+          :icon-counts="iconCounts"
+        />
+      </IconSchedule>
     </section>
   </aside>
 </template>

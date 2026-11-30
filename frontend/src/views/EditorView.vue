@@ -26,7 +26,13 @@ import '@/styles/editor.css'
 // the Agent and Legend panel on the right. At 768–1180px the panel docks under the plan
 // (styles/editor.css, copied from the prototype), and it starts closed there. Closing the panel sets
 // data-panel="closed" on the frame, and editor.css hides it and gives the plan the room.
-const { id } = defineProps({ id: { type: String, required: true } })
+// mode 'view' is the viewer (/plans/:id): the same screen, read-only, with Edit plan and Back to
+// plans in the top bar. The prototype's view-mode styles key on html[data-mode="view"].
+const { id, mode = 'edit' } = defineProps({
+  id: { type: String, required: true },
+  mode: { type: String, default: 'edit' }, // 'edit' or 'view'
+})
+const viewing = computed(() => mode === 'view')
 
 const plan = ref(null)
 const error = ref('')
@@ -37,6 +43,17 @@ const tab = ref('legend') // the Agent tab opens first once the agent exists (St
 const selected = ref(null) // the selected icon's key
 const armed = ref(null) // the icon type a click on the plan places
 const history = useIconHistory() // the icons as edited, with undo (Save sends them, Step 4)
+watch(
+  viewing,
+  (isView) => {
+    if (isView) document.documentElement.dataset.mode = 'view'
+    else delete document.documentElement.dataset.mode
+    armed.value = null
+    selected.value = null
+  },
+  { immediate: true, flush: 'sync' },
+)
+onBeforeUnmount(() => delete document.documentElement.dataset.mode)
 const panelOpen = ref(window.matchMedia?.('(min-width: 1181px)').matches ?? true)
 
 let loading = 0 // each load's number, so a slow earlier answer can't replace a newer one
@@ -201,9 +218,10 @@ function onKeydown(event) {
 // Below 768px the editor is view-only (DESIGN.md §2.1): a phone is too small to place icons
 // precisely, so the plan, its icons and the schedule show, and the tools and shortcuts don't.
 const phoneQuery = window.matchMedia?.('(max-width: 767px)')
-const editing = ref(!phoneQuery?.matches)
+const phone = ref(!!phoneQuery?.matches)
+const editing = computed(() => !phone.value && !viewing.value)
 function onPhoneChange(event) {
-  editing.value = !event.matches
+  phone.value = event.matches
   if (event.matches) {
     armed.value = null
     selected.value = null
@@ -233,6 +251,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     </template>
 
     <template v-if="plan" #actions>
+      <RouterLink class="btn btn-secondary view-only topbtn" to="/">Back to plans</RouterLink>
+      <RouterLink class="btn btn-primary view-only topbtn" :to="`/plans/${id}/edit`">
+        <AppIcon name="edit" :size="16" />Edit plan
+      </RouterLink>
       <div class="tb-group edit-only">
         <button
           type="button"
@@ -294,6 +316,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :page-count="pageCount"
         :icons="pageIcons"
         :editable="editing"
+        :viewing="viewing"
+        :compact="phone"
         @retry="openDocument"
         @place="place"
         @move="move"
@@ -301,9 +325,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       />
       <EditorSide
         v-model:tab="tab"
+        v-model:page="page"
         :icons="history.icons.value"
         :page-count="pageCount"
-        :page="page"
+        :pdf="pdf"
+        :icon-counts="iconCounts"
+        :viewing="viewing"
         @close="panelOpen = false"
       />
       <KeyboardSheet v-model:open="showKeys" />

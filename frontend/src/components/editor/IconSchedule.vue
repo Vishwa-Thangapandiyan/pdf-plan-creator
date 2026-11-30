@@ -53,6 +53,7 @@ const hiddenFor = ref('') // the note's text when it was hidden
 
 <template>
   <div class="schedule-wrap">
+    <slot />
     <div class="schedule-head">
       <h2 id="schedule-title">Icon schedule</h2>
       <span>Whole plan</span>

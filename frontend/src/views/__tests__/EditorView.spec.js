@@ -714,3 +714,56 @@ describe('EditorView: Gate 3 fixes', () => {
     expect(well.classes()).not.toContain('pan')
   })
 })
+
+describe('EditorView: the viewer (mode view)', () => {
+  async function viewer() {
+    const fetchMock = answer({ status: 200, body: PLAN })
+    const wrapper = mount(EditorView, {
+      props: { id: '7', mode: 'view' },
+      global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true } },
+    })
+    await flushPromises()
+    return { wrapper, fetchMock }
+  }
+  const layer = (wrapper) => wrapper.findComponent({ name: 'IconLayer' })
+
+  it('turns on the template’s view mode, and off again when it closes', async () => {
+    const { wrapper } = await viewer()
+    expect(document.documentElement.dataset.mode).toBe('view')
+    wrapper.unmount()
+    expect(document.documentElement.dataset.mode).toBeUndefined()
+  })
+
+  it('offers Back to plans and Edit plan in the top bar', async () => {
+    const { wrapper } = await viewer()
+    const links = wrapper.findAllComponents(RouterLinkStub).map((l) => [l.text(), l.props('to')])
+    expect(links).toContainEqual(['Back to plans', '/'])
+    expect(links).toContainEqual(['Edit plan', '/plans/7/edit'])
+  })
+
+  it('shows the icons without editing: no selecting, placing or editing hints', async () => {
+    const { wrapper } = await viewer()
+    expect(layer(wrapper).props()).toMatchObject({ editable: false, compact: false })
+    expect(wrapper.get('.readout').text()).toBe('2 icons on this page')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }))
+    await flushPromises()
+    expect(layer(wrapper).props('armed')).toBeNull()
+  })
+
+  it('lists the pages above the icon schedule, in the side panel', async () => {
+    const { wrapper } = await viewer()
+    const side = wrapper.get('#p-legend')
+    expect(side.findAll('.page-row')).toHaveLength(2)
+    await side.findAll('.page-row')[1].trigger('click')
+    expect(wrapper.get('.pg').text()).toContain('2 of 2')
+    expect(wrapper.get('.readout').text()).toBe('1 icon on this page')
+  })
+
+  it('Edit plan switches to editing without opening the plan again', async () => {
+    const { wrapper, fetchMock } = await viewer()
+    await wrapper.setProps({ mode: 'edit' })
+    expect(document.documentElement.dataset.mode).toBeUndefined()
+    expect(layer(wrapper).props('editable')).toBe(true)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})

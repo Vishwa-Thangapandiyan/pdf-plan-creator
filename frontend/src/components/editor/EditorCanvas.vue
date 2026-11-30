@@ -7,6 +7,7 @@ import PageRulers from './PageRulers.vue'
 import { pageSize } from '@/pdf/pdf'
 import { ICON_TYPES } from '@/icon-types'
 import { isTyping } from '@/editor/shortcuts'
+import { count } from '@/format'
 import { pdfErrorText } from '@/pdf/pdf'
 import {
   ZOOM_MAX,
@@ -31,12 +32,16 @@ const {
   pageCount,
   icons,
   editable = true,
+  viewing = false,
+  compact = false,
 } = defineProps({
   pdf: Object, // the PDF.js document, or null while it opens
   pdfError: String,
   pageCount: { type: Number, required: true },
   icons: { type: Array, required: true }, // the icons on this page
-  editable: { type: Boolean, default: true }, // false below 768px: view only
+  editable: { type: Boolean, default: true }, // false below 768px, and in the viewer
+  viewing: Boolean, // the viewer: a saved plan to look at, with no editing hints
+  compact: Boolean, // a phone: smaller icons
 })
 const page = defineModel('page', { type: Number, required: true })
 const zoom = defineModel('zoom', { type: Number, required: true })
@@ -258,7 +263,10 @@ function onClickCapture(event) {
     <div ref="well" class="scroller">
       <div ref="stage" class="stage">
         <template v-if="!pdfError && !pageError && !editable">
-          <p class="phone-note">
+          <RouterLink class="btn btn-secondary btn-sm phone-back" to="/">
+            <AppIcon name="left" :size="16" />Back to plans
+          </RouterLink>
+          <p v-if="!viewing" class="phone-note">
             View only on a phone. To edit, open this plan on a tablet or computer.
           </p>
           <div v-if="pageCount > 1" class="phone-pages" role="group" aria-label="Pages">
@@ -306,7 +314,7 @@ function onClickCapture(event) {
             :selected="selected"
             :armed="armed"
             :editable="editable"
-            :compact="!editable"
+            :compact="compact"
             :locked="spaceHeld || !!panning"
             @select="selected = $event"
             @place="emit('place', $event)"
@@ -348,10 +356,14 @@ function onClickCapture(event) {
         </button>
       </template>
       <span v-else-if="icons.length" class="idle num">
-        {{ icons.length === 1 ? '1 icon' : `${icons.length} icons` }} on this page · click one to
-        select it
+        {{ count(icons.length, 'icon') }} on this page<template v-if="editable">
+          · click one to select it</template
+        >
       </span>
-      <span v-else class="idle">No icons on this page yet · choose an icon type on the left</span>
+      <span v-else-if="editable" class="idle">
+        No icons on this page yet · choose an icon type on the left
+      </span>
+      <span v-else class="idle">No icons on this page</span>
     </div>
 
     <div class="overlay navzoom">
@@ -423,6 +435,9 @@ function onClickCapture(event) {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+}
+.phone-back {
+  align-self: flex-start; /* as the prototype: the button keeps its own width */
 }
 .divider.tight {
   margin: 0 2px;
