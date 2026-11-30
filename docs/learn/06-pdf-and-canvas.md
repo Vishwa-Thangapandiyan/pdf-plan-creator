@@ -77,6 +77,11 @@ pixelX = position_x / 100 × page width on screen      (toPixels() in view-maths
 
 Zoom to 200% and the page width doubles, so the pixel doubles too: **the icon stays on the same spot of the plan, and the stored number never changes.** A page saved rotated is measured the way it's shown, so "across" always means across your screen.
 
+<details><summary>More: placing and moving go the other way</summary>
+
+You click the plan at pixel 280 of an 800px-wide page. `toPercent()` divides: 280 ÷ 800 × 100 = **35%**, and that is what's stored. Dragging an icon does the same when you let go. The rulers along the page show these 0–100 numbers, so you can read a position straight off the plan.
+</details>
+
 <details><summary>More: why zooming doesn't flash white</summary>
 
 Clearing a canvas turns it white. So `PdfPage.vue` paints the new size on a hidden canvas first, then copies it across in one go. It also waits 120ms after the last zoom step, so a fast Ctrl+scroll paints once, not twenty times.

@@ -97,8 +97,8 @@ Teach-back (30 Nov): the dense `03` lost Vishwa (he has ADHD and reads best in s
 - [x] Legend tab: the whole-plan icon schedule and the coverage note
 - [x] Below 768px the editor is view-only with its note
 - [x] Check: place icons, zoom, resize the window; icons stay on the same spot of the plan
-- [ ] `docs/learn/05`, `06`, in the short shape
-- [ ] Rewrite `docs/learn/10-agents-explained.md` in the short shape, ready for Step 5 (`00`, `01`, `11` stay as they are: their gates passed, and build-step docs are overviews now)
+- [x] `docs/learn/05`, `06`, in the short shape
+- [x] Rewrite `docs/learn/10-agents-explained.md` in the short shape, ready for Step 5 (`00`, `01`, `11` stay as they are: their gates passed, and build-step docs are overviews now)
 
 ## Step 4: Screens and saving (build) · `step-4-screens`
 

@@ -98,6 +98,11 @@ flowchart TB
 
 Either one can change it, and both see the change. Keeping shared data in the parent like this is called **lifting state up**. The editor lives at `/plans/3/edit` (3 is the plan's id), and `router/index.js` hands that 3 to `EditorView` as a prop.
 
+<details><summary>More: how Undo works</summary>
+
+The icons live in `EditorView` too, in `editor/icon-history.js`. Every change (place, move, delete) makes a **new list** instead of editing the old one, and the old list goes on a pile. Undo takes the last list off the pile; Redo puts it back. Nothing is saved to the server until Save (Step 4).
+</details>
+
 ---
 
 ## 📖 Words
