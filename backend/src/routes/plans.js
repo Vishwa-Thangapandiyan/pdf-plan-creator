@@ -5,7 +5,7 @@ import { checkPdf, createPdfStore, tooBigMessage } from '../pdf-files.js'
 
 const NAME_MAX = 120 // matches the check on plans.name in backend/migrations/001_plans_and_icons.sql
 
-// The plans API. Step 2 builds it one route at a time; see docs/API.md.
+// The plans API. Step 2 builds it one route at a time; see docs/learn/API.md.
 export function plansRouter({ db, uploadDir, maxUploadMb }) {
   const router = Router()
   const pdfs = createPdfStore(uploadDir)

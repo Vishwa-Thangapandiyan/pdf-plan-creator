@@ -18,6 +18,7 @@ Vishwa needs to understand everything that gets built: well enough to explain it
 | `09-explain-this-project.md` | A 2-minute pitch, the architecture in one diagram, key decisions and trade-offs, likely questions with answers | 6 |
 | `10-agents-explained.md` | Model call, tool, loop, harness, workflow vs agent, grounding vs RAG (written) | 5 |
 | `11-dev-environment.md` | nvm and `.nvmrc`, containers and Podman, compose, `.env` files (written) | 1 |
+| `API.md` | Reference, not a lesson: every route, its fields and every error it can return (a spec deliverable) | 2 |
 
 ## How to write them (Vishwa's learning style)
 

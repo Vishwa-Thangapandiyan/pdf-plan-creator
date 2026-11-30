@@ -68,5 +68,5 @@ Code style: Prettier, one config for the whole repo (`npm run format` at the roo
 - `docs/DESIGN.md`: the design direction and the page template
 - `GLOSSARY.md`: the words this project uses
 - `docs/adr/`: why the big decisions were made
-- `docs/learn/`: how everything works, explained step by step (start with `00-big-picture.md`)
+- `docs/learn/`: how everything works, explained step by step (start with `00-big-picture.md`), and `API.md`, the API reference
 - `AGENTS.md`: instructions for AI coding agents working on this repo

@@ -69,7 +69,7 @@ Every gate needs all of these. The specific checks for each step are listed unde
 - [ ] List, get, update and delete routes with specific error messages; delete removes the file too
 - [ ] Create a plan from the sample PDF (first-run dashboard, FEATURES.md)
 - [ ] API tests for every route, including the failure cases, against `TEST_DATABASE_URL`
-- [ ] `docs/learn/02`, `03`, `04`; `docs/API.md`; start `docs/ACCEPTANCE.md`
+- [ ] `docs/learn/02`, `03`, `04`; `docs/learn/API.md`; start `docs/ACCEPTANCE.md`
 
 **Gate 2 also needs:** every error message in the API tests matches the wording in FEATURES.md.
 
@@ -117,5 +117,5 @@ Every gate needs all of these. The specific checks for each step are listed unde
 - [ ] Sample plans in `samples/`: one free-to-use plan from online (licence noted) plus three drawn to IS 962 (text labels; scanned with no text; multi-page)
 - [ ] Playwright tests for every item on the spec's acceptance criteria list (built up step by step in `docs/ACCEPTANCE.md`)
 - [ ] Agent eval set (Vishwa): a box per room on each test plan, instructions with expected rooms; a placement passes inside the right box; a question about a room that doesn't exist passes. Results per model in `docs/evals/agent-scores.md`; re-run whenever the prompt, tools or model change
-- [ ] README, `docs/API.md`, a short demo video
+- [ ] README, `docs/learn/API.md`, a short demo video
 - [ ] `docs/learn/08`, `09`

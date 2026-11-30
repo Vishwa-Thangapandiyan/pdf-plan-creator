@@ -1,6 +1,6 @@
 # Plan Creator API
 
-The backend's HTTP API, served by Express on port 3000 under `/api`. In development the app reaches it through Vite's proxy (`docs/learn/01-how-the-web-works.md`). Request and response bodies are JSON unless a route says otherwise. Every error is `{"error": "<a sentence a person can act on>"}`.
+The backend's HTTP API, served by Express on port 3000 under `/api`. In development the app reaches it through Vite's proxy (`01-how-the-web-works.md`). Request and response bodies are JSON unless a route says otherwise. Every error is `{"error": "<a sentence a person can act on>"}`.
 
 A plan, as every route returns it:
 
