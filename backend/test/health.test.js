@@ -53,7 +53,7 @@ describe('addresses and errors', () => {
   it('answers unknown API addresses with a JSON 404 that says what was asked for', async () => {
     const res = await request(app).get('/api/nope')
     expect(res.status).toBe(404)
-    expect(res.body).toEqual({ error: "There's nothing at GET /api/nope." })
+    expect(res.body).toEqual({ error: "There’s nothing at GET /api/nope." })
   })
 
   it('answers a body over 1MB with a 413 in plain words', async () => {

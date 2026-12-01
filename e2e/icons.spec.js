@@ -1,4 +1,14 @@
 import { test, expect } from '@playwright/test'
+import {
+  colourAt,
+  expectLayerOverPage,
+  iconList,
+  isGreen,
+  isRed,
+  openEditor,
+  samplePlan as makePlan,
+  screenPoint,
+} from './helpers.js'
 
 // The coordinate rule in a real browser: icons are stored as percent of the page, and Konva draws
 // them on a canvas laid over the PDF. Wherever the page is drawn (any zoom, any window size, a
@@ -7,13 +17,10 @@ const created = []
 test.afterEach(async ({ request }) => {
   while (created.length) await request.delete(`/api/plans/${created.pop()}`)
 })
-
 async function samplePlan(request, icons) {
-  const plan = await (await request.post('/api/plans/sample')).json()
-  created.push(plan.id)
-  const saved = await request.put(`/api/plans/${plan.id}`, { data: { name: plan.name, icons } })
-  expect(saved.status()).toBe(200)
-  return plan.id
+  const id = await makePlan(request, icons)
+  created.push(id)
+  return id
 }
 
 // A one-page PDF stored landscape (842 × 595) with /Rotate 90, so viewers show it portrait.
@@ -36,38 +43,6 @@ function rotatedPdf() {
   pdf += offsets.map((at) => `${String(at).padStart(10, '0')} 00000 n \n`).join('')
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
   return Buffer.from(pdf, 'latin1')
-}
-
-async function openEditor(page, id) {
-  await page.goto(`/plans/${id}/edit`)
-  // the first open compiles the editor in the dev server, so it gets longer than the default 5s
-  await expect(page.locator('main.canvas')).toHaveAttribute('aria-busy', 'false', {
-    timeout: 15_000,
-  })
-}
-
-// The colour Konva drew at a spot given in percent of the page, nudged by (dx, dy) CSS pixels.
-// The safety tile is 28px: 10px up-left of its centre is solid tile colour, clear of the symbol.
-const colourAt = (page, x, y, dx = -10, dy = -10) =>
-  page.locator('.icon-layer canvas').evaluate(
-    (canvas, at) => {
-      const box = canvas.getBoundingClientRect()
-      const ratio = canvas.width / box.width
-      const px = Math.round(((at.x / 100) * box.width + at.dx) * ratio)
-      const py = Math.round(((at.y / 100) * box.height + at.dy) * ratio)
-      return [...canvas.getContext('2d').getImageData(px, py, 1, 1).data.slice(0, 3)]
-    },
-    { x, y, dx, dy },
-  )
-const isRed = ([r, g, b]) => r > 150 && g < 80 && b < 80 // --safety-red #b3261e
-const isGreen = ([r, g, b]) => g > 90 && r < 60 && b < 110 // --safety-green #1d7348
-
-async function expectLayerOverPage(page) {
-  const pdfBox = await page.getByRole('img', { name: /^Page \d of the plan$/ }).boundingBox()
-  const layerBox = await page.locator('.icon-layer canvas').boundingBox()
-  for (const side of ['x', 'y', 'width', 'height']) {
-    expect(Math.abs(layerBox[side] - pdfBox[side])).toBeLessThanOrEqual(1)
-  }
 }
 
 test('Icons stay on the same spot of the plan when zooming and resizing', async ({
@@ -126,13 +101,6 @@ test('a page saved rotated is measured as it is displayed', async ({ page, reque
   // 50% across and 25% down the page as it appears, not as it is stored
   await expect.poll(() => colourAt(page, 50, 25).then(isRed)).toBe(true)
 })
-
-// The point on screen at (x, y) percent of the drawn page.
-async function screenPoint(page, x, y) {
-  const box = await page.locator('.icon-layer').boundingBox()
-  return { x: box.x + (x / 100) * box.width, y: box.y + (y / 100) * box.height }
-}
-const iconList = (page) => page.getByRole('list', { name: 'Icons on this page' })
 
 test('Users can place, move, and delete icons', async ({ page, request }) => {
   const id = await samplePlan(request, [])

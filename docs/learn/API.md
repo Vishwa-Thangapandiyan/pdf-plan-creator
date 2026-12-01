@@ -94,14 +94,14 @@ One plan with all its icons, sorted by page (opening it in the editor):
 
 | Status | `error` |
 |---|---|
-| 404 | `There's no plan 7. It may have been deleted.` (also for an id that can't be a plan, like `abc` or `0`) |
+| 404 | `There’s no plan 7. It may have been deleted.` (also for an id that can't be a plan, like `abc` or `0`) |
 
 ## GET /api/plans/:id/pdf
 The plan's original PDF, byte for byte, as `application/pdf`.
 
 | Status | `error` |
 |---|---|
-| 404 | `There's no plan 7. It may have been deleted.` |
+| 404 | `There’s no plan 7. It may have been deleted.` |
 | 404 | `The PDF for plan 7 is missing from the server. Upload it again as a new plan.` |
 
 ## PUT /api/plans/:id
@@ -142,19 +142,24 @@ Save a plan: its name and **all** its icons. The icons sent replace the ones sto
 | 400 | `Icon 1 needs a position_y: a number from 0 to 100.` |
 | 400 | `Icon 1 needs a position_x that is a number from 0 to 100 (it is "40").` |
 | 400 | `Icon 1 is off the page: position_x must be from 0 to 100 (it is 140).` |
-| 404 | `There's no plan 7. It may have been deleted.` |
+| 404 | `There’s no plan 7. It may have been deleted.` |
+
+## PATCH /api/plans/:id
+Rename a plan and leave its icons as they are (the dashboard's Rename). The body is JSON: `{"name": "Sai Residency, final"}`.
+
+**200**, the renamed plan with its icons. The errors are the name errors of `PUT` (`Give the plan a name.`, `Keep the name to 120 characters or fewer…`) and its 404.
 
 ## DELETE /api/plans/:id
 Delete the plan, its icons and its PDF file. **204 No Content**, with no body.
 
 | Status | `error` |
 |---|---|
-| 404 | `There's no plan 7. It may have been deleted.` (also on a second delete) |
+| 404 | `There’s no plan 7. It may have been deleted.` (also on a second delete) |
 
 ## Any route
 | Status | `error` |
 |---|---|
-| 404 | `There's nothing at GET /api/nope.` |
+| 404 | `There’s nothing at GET /api/nope.` |
 | 400 | `The request body isn't valid JSON.` |
 | 415 | `The request body's text encoding isn't supported. Send UTF-8.` |
 | 4xx | `The server couldn't read this request.` (any other unreadable request) |

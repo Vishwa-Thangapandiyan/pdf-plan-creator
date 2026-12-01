@@ -2,7 +2,7 @@
 import { ICON_DRAG_TYPE, ICON_TYPES, iconTypesIn } from '@/icon-types'
 import IconTile from '@/components/IconTile.vue'
 import AppIcon from '@/components/AppIcon.vue'
-import PdfPage from './PdfPage.vue'
+import PageList from './PageList.vue'
 
 // The left panel: the icon types (safety, then home and site) and the plan's pages.
 // An icon type is placed two ways: click it (it stays armed: each click on the plan places one,
@@ -31,7 +31,6 @@ const groups = [
   { id: 'safety', label: 'Safety icons' },
   { id: 'home', label: 'Home and site' },
 ]
-const countText = (n) => (n === 0 ? 'No icons yet' : n === 1 ? '1 icon' : `${n} icons`)
 </script>
 
 <template>
@@ -73,33 +72,6 @@ const countText = (n) => (n === 0 ? 'No icons yet' : n === 1 ? '1 icon' : `${n} 
       </p>
     </section>
 
-    <section class="group" aria-labelledby="g-pages">
-      <h2 id="g-pages" class="group-label">Pages</h2>
-      <button
-        v-for="n in pageCount"
-        :key="n"
-        type="button"
-        class="page-row"
-        :aria-current="n === page ? 'page' : undefined"
-        @click="page = n"
-      >
-        <span class="thumb" aria-hidden="true">
-          <PdfPage v-if="pdf" :pdf="pdf" :page-number="n" :width="62" />
-        </span>
-        <span>
-          <strong>Page {{ n }}</strong>
-          <small class="num">{{ countText(iconCounts[n - 1] ?? 0) }}</small>
-        </span>
-      </button>
-    </section>
+    <PageList v-model:page="page" :pdf="pdf" :page-count="pageCount" :icon-counts="iconCounts" />
   </aside>
 </template>
-
-<style scoped>
-/* a page drawn 62px wide inside the 64×46 frame (1px edge each side); a tall page shows its top */
-span.thumb {
-  width: 64px;
-  height: 46px;
-  overflow: hidden;
-}
-</style>

@@ -91,7 +91,7 @@ describe('the plans routes', () => {
     it.each(['999999', 'abc', '0', '1.5', '99999999999'])('answers 404 for plan %s', async (id) => {
       const res = await request(app).get(`/api/plans/${id}`)
       expect(res.status).toBe(404)
-      expect(res.body).toEqual({ error: `There's no plan ${id}. It may have been deleted.` })
+      expect(res.body).toEqual({ error: `There’s no plan ${id}. It may have been deleted.` })
     })
   })
 
@@ -193,7 +193,7 @@ describe('the plans routes', () => {
     it('answers 404 for a plan that does not exist', async () => {
       const res = await save(424242, { name: 'x', icons: [] })
       expect(res.status).toBe(404)
-      expect(res.body).toEqual({ error: "There's no plan 424242. It may have been deleted." })
+      expect(res.body).toEqual({ error: "There’s no plan 424242. It may have been deleted." })
     })
 
     describe('refuses a bad save, says why, and changes nothing', () => {
@@ -324,6 +324,28 @@ describe('the plans routes', () => {
     })
   })
 
+  describe('PATCH /api/plans/:id (rename)', () => {
+    const rename = (id, body) => request(app).patch(`/api/plans/${id}`).send(body)
+
+    it('renames the plan and leaves its icons as they are', async () => {
+      const plan = await createPlan()
+      await save(plan.id, { name: 'Old', icons: [sofa, stove] })
+      const res = await rename(plan.id, { name: '  New name ' })
+      expect(res.status).toBe(200)
+      expect(res.body.name).toBe('New name')
+      expect(res.body.icons).toHaveLength(2)
+    })
+
+    it('refuses a blank name, and a plan that isn’t there', async () => {
+      const plan = await createPlan()
+      expect((await rename(plan.id, { name: '  ' })).body).toEqual({
+        error: 'Give the plan a name.',
+      })
+      const res = await rename(424242, { name: 'x' })
+      expect(res.status).toBe(404)
+    })
+  })
+
   describe('DELETE /api/plans/:id', () => {
     it('removes the plan, its icons and its PDF', async () => {
       const keep = await createPlan('Keep')
@@ -352,7 +374,7 @@ describe('the plans routes', () => {
       await request(app).delete(`/api/plans/${plan.id}`)
       const res = await request(app).delete(`/api/plans/${plan.id}`)
       expect(res.status).toBe(404)
-      expect(res.body).toEqual({ error: `There's no plan ${plan.id}. It may have been deleted.` })
+      expect(res.body).toEqual({ error: `There’s no plan ${plan.id}. It may have been deleted.` })
     })
   })
 })

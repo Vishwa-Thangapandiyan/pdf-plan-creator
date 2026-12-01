@@ -48,6 +48,15 @@ export function createPlanStore(db) {
     // Saving: set the name and replace all the plan's icons with `icons`, in one transaction.
     // Either all of it is saved or none of it is, so a failed save never leaves a plan
     // with half its icons, and saving twice never duplicates them. Null if there's no such plan.
+    // Renames a plan and leaves its icons alone (the dashboard's Rename). Null if there's no such plan.
+    async rename(id, name) {
+      const { rows } = await db.query(
+        'UPDATE plans SET name = $2, updated_at = now() WHERE id = $1 RETURNING *',
+        [id, name],
+      )
+      return rows.length ? { ...planJson(rows[0]), icons: await iconsOf(db, id) } : null
+    },
+
     async save(id, { name, icons }) {
       const client = await db.connect() // a transaction needs one connection for every statement
       try {

@@ -10,9 +10,14 @@ import AppIcon from './AppIcon.vue'
 // `alert` makes it an alertdialog with no close button (a choice the person must make, like Leave without saving).
 // Esc and the close button both end in the dialog's own `close` event, which sets `open` back to false.
 const open = defineModel('open', { type: Boolean, required: true })
-const { title, alert = false } = defineProps({
+const {
+  title,
+  alert = false,
+  closeButton = true,
+} = defineProps({
   title: { type: String, required: true },
   alert: Boolean,
+  closeButton: { type: Boolean, default: true }, // false: no ✕ and no Esc (an upload under way has Cancel upload)
 })
 
 const dialog = useTemplateRef('dialog')
@@ -39,10 +44,17 @@ function close() {
     :role="alert ? 'alertdialog' : undefined"
     :aria-labelledby="titleId"
     @close="close"
+    @cancel="!closeButton && $event.preventDefault()"
   >
     <div class="dialog-head">
       <h2 :id="titleId">{{ title }}</h2>
-      <button v-if="!alert" type="button" class="iconbtn" aria-label="Close" @click="close">
+      <button
+        v-if="!alert && closeButton"
+        type="button"
+        class="iconbtn"
+        aria-label="Close"
+        @click="close"
+      >
         <AppIcon name="close" />
       </button>
     </div>

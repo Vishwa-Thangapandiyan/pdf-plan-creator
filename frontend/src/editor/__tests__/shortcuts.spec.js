@@ -45,7 +45,12 @@ describe('keyboard shortcuts', () => {
     expect(shortcutFor({ key: 'Delete', target: input })).toBeNull()
     expect(shortcutFor({ key: '?', target: inDialog })).toBeNull()
     expect(press('ArrowLeft', { altKey: true })).toBeNull()
-    expect(press('s', { ctrlKey: true })).toBeNull()
+    expect(press('p', { ctrlKey: true })).toBeNull()
+  })
+
+  it('Ctrl+S saves and F2 renames', () => {
+    expect(press('s', { ctrlKey: true })).toEqual({ action: 'save' })
+    expect(press('F2')).toEqual({ action: 'rename' })
   })
 
   it('leaves Enter to a focused button', () => {

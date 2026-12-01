@@ -5,7 +5,7 @@ import { HttpError } from '../http-error.js'
 // Every error reaches the browser as JSON with a sentence a person can act on.
 
 export function notFound(req, res) {
-  res.status(404).json({ error: `There's nothing at ${req.method} ${req.originalUrl}.` })
+  res.status(404).json({ error: `There’s nothing at ${req.method} ${req.originalUrl}.` })
 }
 
 // Errors from express.json() (the body reader) carry a `type`; give each one our own words.

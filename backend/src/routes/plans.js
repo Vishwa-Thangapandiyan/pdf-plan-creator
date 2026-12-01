@@ -122,6 +122,14 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
     res.json(plan)
   })
 
+  // PATCH /api/plans/:id: rename only, { "name": "..." }. The icons are left as they are, so a
+  // rename from the dashboard can't undo a save made in the editor meanwhile.
+  router.patch('/plans/:id', async (req, res) => {
+    const plan = await plans.rename(idOf(req), checkName(req.body?.name))
+    if (!plan) throw noSuchPlan(req.params.id)
+    res.json(plan)
+  })
+
   // DELETE /api/plans/:id: the plan, its icons and its PDF file.
   router.delete('/plans/:id', async (req, res) => {
     const pdfFileName = await plans.remove(idOf(req))
@@ -153,5 +161,5 @@ function sendCreated(res, plan) {
 }
 
 function noSuchPlan(id) {
-  return new HttpError(404, `There's no plan ${id}. It may have been deleted.`)
+  return new HttpError(404, `There’s no plan ${id}. It may have been deleted.`)
 }

@@ -12,6 +12,9 @@ import {
 import { fetchPlan } from '@/api/plans'
 import { openPdf, pdfErrorText } from '@/pdf/pdf'
 import { useIconHistory } from '@/editor/icon-history'
+import { useSaving } from '@/editor/use-saving'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { count } from '@/format'
 import { nudged, shortcutFor } from '@/editor/shortcuts'
 import AppShell from '@/components/AppShell.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -20,13 +23,21 @@ import EditorPalette from '@/components/editor/EditorPalette.vue'
 import EditorCanvas from '@/components/editor/EditorCanvas.vue'
 import EditorSide from '@/components/editor/EditorSide.vue'
 import KeyboardSheet from '@/components/editor/KeyboardSheet.vue'
+import PlanTitle from '@/components/editor/PlanTitle.vue'
+import AppDialog from '@/components/AppDialog.vue'
 import '@/styles/editor.css'
 
 // The editor (docs/DESIGN.md §2.1): icon types and pages on the left, the plan in the middle,
 // the Agent and Legend panel on the right. At 768–1180px the panel docks under the plan
 // (styles/editor.css, copied from the prototype), and it starts closed there. Closing the panel sets
 // data-panel="closed" on the frame, and editor.css hides it and gives the plan the room.
-const { id } = defineProps({ id: { type: String, required: true } })
+// mode 'view' is the viewer (/plans/:id): the same screen, read-only, with Edit plan and Back to
+// plans in the top bar. The prototype's view-mode styles key on html[data-mode="view"].
+const { id, mode = 'edit' } = defineProps({
+  id: { type: String, required: true },
+  mode: { type: String, default: 'edit' }, // 'edit' or 'view'
+})
+const viewing = computed(() => mode === 'view')
 
 const plan = ref(null)
 const error = ref('')
@@ -37,6 +48,20 @@ const tab = ref('legend') // the Agent tab opens first once the agent exists (St
 const selected = ref(null) // the selected icon's key
 const armed = ref(null) // the icon type a click on the plan places
 const history = useIconHistory() // the icons as edited, with undo (Save sends them, Step 4)
+watch(
+  viewing,
+  (isView, wasView) => {
+    if (isView) document.documentElement.dataset.mode = 'view'
+    else delete document.documentElement.dataset.mode
+    armed.value = null
+    selected.value = null
+    // Back to the viewer from the editor (after Leave without saving): show the plan as saved,
+    // not the edits that were just left behind.
+    if (isView && wasView === false) load()
+  },
+  { immediate: true, flush: 'sync' },
+)
+onBeforeUnmount(() => delete document.documentElement.dataset.mode)
 const panelOpen = ref(window.matchMedia?.('(min-width: 1181px)').matches ?? true)
 
 let loading = 0 // each load's number, so a slow earlier answer can't replace a newer one
@@ -53,6 +78,7 @@ async function load() {
     if (mine !== loading) return
     plan.value = loaded
     history.reset(loaded.icons)
+    saving.reset(loaded)
   } catch (err) {
     if (mine !== loading) return
     error.value = err.message
@@ -142,13 +168,65 @@ function follow(before) {
   if (!after.some((icon) => icon.key === selected.value)) selected.value = null
 }
 
-// Nothing is saved to the server until Save (Step 4), so say so, and warn before the tab closes.
-const unsaved = computed(() => history.canUndo.value)
+// ---- saving (editor/use-saving.js) ----
+const saving = useSaving({ planId: () => id, history })
+const unsaved = saving.unsaved
+const title = useTemplateRef('title')
+
+// "Plan saved" shows under Save for a few seconds, or until the next change.
+const justSaved = ref(false)
+let savedTimer = null
+async function save() {
+  justSaved.value = false
+  const ok = await saving.save()
+  if (!ok) return false
+  justSaved.value = true
+  clearTimeout(savedTimer)
+  savedTimer = setTimeout(() => (justSaved.value = false), 6000)
+  return true
+}
+watch(unsaved, (changed) => changed && (justSaved.value = false))
+onBeforeUnmount(() => clearTimeout(savedTimer))
+// "4 icons on 2 pages": the pages that have icons, not the PDF's page count
+const savedSummary = computed(() => {
+  const icons = history.icons.value
+  if (!icons.length) return 'no icons yet'
+  const pages = new Set(icons.map((icon) => icon.page_number)).size
+  return `${count(icons.length, 'icon')} on ${count(pages, 'page')}`
+})
+
+// Leaving with unsaved changes: closing the tab gets the browser's own question; leaving inside
+// the app (Plans, the logo) gets ours, with the choice to save first.
 function warnBeforeLeaving(event) {
-  if (unsaved.value) event.preventDefault() // the browser asks "Leave site?"
+  if (plan.value && unsaved.value && !viewing.value) event.preventDefault() // "Leave site?"
 }
 onMounted(() => window.addEventListener('beforeunload', warnBeforeLeaving))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeLeaving))
+
+const router = useRouter()
+const leavingTo = ref(null) // where the person was going when we asked
+const asking = computed({
+  get: () => !!leavingTo.value,
+  set: (open) => !open && (leavingTo.value = null),
+})
+let mayLeave = false
+onBeforeRouteLeave((to) => {
+  if (mayLeave || !plan.value || !unsaved.value || viewing.value) return true
+  leavingTo.value = to.fullPath
+  return false
+})
+function leave() {
+  const to = leavingTo.value
+  if (!to) return
+  mayLeave = true
+  leavingTo.value = null
+  router.push(to).finally(() => (mayLeave = false)) // the next leave asks again
+}
+async function saveAndLeave() {
+  if (saving.saving.value) return // a second click while the first save runs
+  if (await save()) leave()
+  else leavingTo.value = null // the failure shows under Save
+}
 
 // ---- keyboard shortcuts (editor/shortcuts.js says which key does what) ----
 const canvas = useTemplateRef('canvas')
@@ -157,6 +235,11 @@ const chosen = () => pageIcons.value.find((icon) => icon.key === selected.value)
 
 const ACTIONS = {
   help: () => (showKeys.value = true),
+  save: () => {
+    title.value?.finish() // a rename being typed is kept first
+    save()
+  },
+  rename: () => title.value?.start(),
   undo,
   redo,
   'zoom-in': () => canvas.value?.zoomIn(),
@@ -177,6 +260,8 @@ const ACTIONS = {
 // Keys that also mean something to the browser, always taken over in the editor (Ctrl+- at 25%
 // does nothing rather than shrink the whole screen). The others only when they act here.
 const TAKES_OVER = new Set([
+  'save',
+  'rename',
   'undo',
   'redo',
   'zoom-in',
@@ -201,9 +286,10 @@ function onKeydown(event) {
 // Below 768px the editor is view-only (DESIGN.md §2.1): a phone is too small to place icons
 // precisely, so the plan, its icons and the schedule show, and the tools and shortcuts don't.
 const phoneQuery = window.matchMedia?.('(max-width: 767px)')
-const editing = ref(!phoneQuery?.matches)
+const phone = ref(!!phoneQuery?.matches)
+const editing = computed(() => !phone.value && !viewing.value)
 function onPhoneChange(event) {
-  editing.value = !event.matches
+  phone.value = event.matches
   if (event.matches) {
     armed.value = null
     selected.value = null
@@ -223,16 +309,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     :data-panel="panelOpen ? 'open' : 'closed'"
   >
     <template #title>
-      <template v-if="plan">{{ plan.name }}</template>
+      <PlanTitle v-if="plan" ref="title" v-model="saving.name.value" :editable="!viewing" />
       <template v-else-if="error">Plan not opened</template>
       <span v-else class="skeleton title-bar"><span class="sr">Opening the plan…</span></span>
     </template>
 
-    <template v-if="plan && unsaved" #status>
-      <SaveStatus class="edit-only" state="unsaved" />
+    <template v-if="plan && saving.status.value && !viewing" #status>
+      <SaveStatus class="edit-only" :state="saving.status.value" :saved-at="saving.savedAt.value" />
     </template>
 
     <template v-if="plan" #actions>
+      <RouterLink class="btn btn-secondary view-only topbtn" to="/">Back to plans</RouterLink>
+      <RouterLink class="btn btn-primary view-only topbtn" :to="`/plans/${id}/edit`">
+        <AppIcon name="edit" :size="16" />Edit plan
+      </RouterLink>
       <div class="tb-group edit-only">
         <button
           type="button"
@@ -270,7 +360,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       >
         <AppIcon name="panel" />
       </button>
-      <!-- Save plan joins here with saving, in Step 4 -->
+      <button
+        id="save"
+        type="button"
+        class="btn btn-primary edit-only"
+        aria-keyshortcuts="Control+S"
+        title="Save · Ctrl+S"
+        :disabled="saving.saving.value || (!unsaved && !saving.failed.value)"
+        @click="save"
+      >
+        <!-- while saving the status beside the title says "Saving…"; the button just waits -->
+        <span class="save-label">Save plan</span><span class="save-short">Save</span>
+      </button>
     </template>
 
     <template v-if="plan">
@@ -294,6 +395,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :page-count="pageCount"
         :icons="pageIcons"
         :editable="editing"
+        :viewing="viewing"
+        :compact="phone"
         @retry="openDocument"
         @place="place"
         @move="move"
@@ -301,12 +404,63 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       />
       <EditorSide
         v-model:tab="tab"
+        v-model:page="page"
         :icons="history.icons.value"
         :page-count="pageCount"
-        :page="page"
+        :pdf="pdf"
+        :icon-counts="iconCounts"
+        :viewing="viewing"
         @close="panelOpen = false"
       />
       <KeyboardSheet v-model:open="showKeys" />
+
+      <!-- under Save: "Plan saved", or why it didn't save -->
+      <div v-if="justSaved" class="confirm edit-only" role="status">
+        <AppIcon name="check" class="saved-icon" />
+        <span
+          ><strong>Plan saved</strong> · <span class="num">{{ savedSummary }}</span></span
+        >
+        <RouterLink class="btn btn-quiet btn-sm" to="/">Back to plans</RouterLink>
+      </div>
+      <div v-else-if="saving.failed.value" class="confirm confirm-failed edit-only" role="alert">
+        <AppIcon name="alert" class="danger-icon" />
+        <span>{{ saving.failed.value }}</span>
+        <button type="button" class="btn btn-secondary btn-sm" @click="save">Try again</button>
+        <button
+          type="button"
+          class="iconbtn iconbtn-sm"
+          aria-label="Hide this note (Not saved stays beside the title)"
+          @click="saving.failed.value = ''"
+        >
+          <AppIcon name="close" :size="16" />
+        </button>
+      </div>
+
+      <AppDialog v-model:open="asking" title="Leave without saving?" alert>
+        <p>
+          You’ve changed “{{ saving.name.value }}” {{ saving.since.value }}. If you leave now, those
+          changes are lost.
+        </p>
+        <template #footer="{ close }">
+          <button type="button" class="btn btn-quiet left" autofocus @click="close">Stay</button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            :disabled="saving.saving.value"
+            @click="leave"
+          >
+            Leave without saving
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            :disabled="saving.saving.value"
+            @click="saveAndLeave"
+          >
+            Save and leave
+          </button>
+        </template>
+      </AppDialog>
     </template>
 
     <!-- loading: the real layout with grey bars, not a spinner (DESIGN.md §9.4) -->
@@ -350,5 +504,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 .failed {
   grid-column: 1 / -1;
+}
+#save {
+  margin-left: var(--s-1);
+}
+.saved-icon {
+  flex: none;
+  color: var(--ok-ink);
+}
+.danger-icon {
+  flex: none;
+  color: var(--danger);
 }
 </style>

@@ -1,5 +1,13 @@
 import { describe, it, expect, vi } from 'vitest'
-import { fetchPlan } from '../plans'
+import {
+  createSamplePlan,
+  deletePlan,
+  fetchPlan,
+  listPlans,
+  renamePlan,
+  savePlan,
+  uploadPlan,
+} from '../plans'
 
 const reply = (status, body) =>
   vi.fn(() => Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) }))
@@ -38,5 +46,116 @@ describe('fetchPlan', () => {
     const fetchMock = reply(404, { error: 'There’s no plan a/b.' })
     await fetchPlan('a/b', fetchMock).catch(() => {})
     expect(fetchMock).toHaveBeenCalledWith('/api/plans/a%2Fb')
+  })
+})
+
+describe('the other plan calls', () => {
+  it('lists the plans', async () => {
+    const fetchMock = reply(200, [{ id: 1 }])
+    await expect(listPlans(fetchMock)).resolves.toEqual([{ id: 1 }])
+    expect(fetchMock).toHaveBeenCalledWith('/api/plans')
+  })
+
+  it('makes a plan from the sample', async () => {
+    const fetchMock = reply(201, { id: 9 })
+    await expect(createSamplePlan(fetchMock)).resolves.toEqual({ id: 9 })
+    expect(fetchMock).toHaveBeenCalledWith('/api/plans/sample', { method: 'POST' })
+  })
+
+  it('saves the name and only the stored fields of each icon', async () => {
+    const fetchMock = reply(200, { id: 7 })
+    const icon = { key: 'new-1', page_number: 1, icon_type: 'tv', position_x: 5, position_y: 6 }
+    await savePlan(7, { name: 'Sai', icons: [icon] }, fetchMock)
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/plans/7')
+    expect(options.method).toBe('PUT')
+    expect(JSON.parse(options.body)).toEqual({
+      name: 'Sai',
+      icons: [{ page_number: 1, icon_type: 'tv', position_x: 5, position_y: 6 }],
+    })
+  })
+
+  it('renames with PATCH, sending only the name', async () => {
+    const fetchMock = reply(200, { id: 7, name: 'New name' })
+    await renamePlan(7, 'New name', fetchMock)
+    const [url, options] = fetchMock.mock.calls[0]
+    expect([url, options.method, JSON.parse(options.body)]).toEqual([
+      '/api/plans/7',
+      'PATCH',
+      { name: 'New name' },
+    ])
+  })
+
+  it('deletes, with nothing to read back', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve({ ok: true, status: 204 }))
+    await expect(deletePlan(7, fetchMock)).resolves.toBeNull()
+    expect(fetchMock).toHaveBeenCalledWith('/api/plans/7', { method: 'DELETE' })
+  })
+
+  it('says the server isn’t answering when the request can’t be sent', async () => {
+    const fetchMock = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+    await expect(listPlans(fetchMock)).rejects.toMatchObject({ status: 0 })
+  })
+})
+
+describe('uploadPlan', () => {
+  // a stand-in XMLHttpRequest the test drives by hand
+  class FakeXhr {
+    static last = null
+    upload = {}
+    constructor() {
+      FakeXhr.last = this
+    }
+    open(method, url) {
+      Object.assign(this, { method, url })
+    }
+    send(form) {
+      this.form = form
+    }
+    abort() {
+      this.onabort()
+    }
+    answer(status, response) {
+      Object.assign(this, { status, response })
+      this.onload()
+    }
+  }
+  const file = new File(['%PDF-1.7'], 'plan.pdf')
+
+  it('posts the name and the PDF as a form, reports progress, and returns the new plan', async () => {
+    const progress = []
+    const { promise } = uploadPlan(
+      { name: 'Sai', file, onProgress: (sent, total) => progress.push([sent, total]) },
+      FakeXhr,
+    )
+    const xhr = FakeXhr.last
+    expect([xhr.method, xhr.url]).toEqual(['POST', '/api/plans'])
+    expect(xhr.form.get('name')).toBe('Sai')
+    expect(xhr.form.get('pdf').name).toBe('plan.pdf')
+    xhr.upload.onprogress({ loaded: 5, total: 10 })
+    xhr.answer(201, { id: 11 })
+    await expect(promise).resolves.toEqual({ id: 11 })
+    expect(progress).toEqual([[5, 10]])
+  })
+
+  it('rejects with the API’s sentence and status', async () => {
+    const { promise } = uploadPlan({ name: 'Sai', file }, FakeXhr)
+    FakeXhr.last.answer(413, { error: 'This file is 23.8MB — the limit is 20MB.' })
+    await expect(promise).rejects.toMatchObject({
+      message: 'This file is 23.8MB — the limit is 20MB.',
+      status: 413,
+    })
+  })
+
+  it('can be cancelled, and says it was', async () => {
+    const { promise, cancel } = uploadPlan({ name: 'Sai', file }, FakeXhr)
+    cancel()
+    await expect(promise).rejects.toMatchObject({ cancelled: true })
+  })
+
+  it('says the server isn’t answering when the upload can’t be sent', async () => {
+    const { promise } = uploadPlan({ name: 'Sai', file }, FakeXhr)
+    FakeXhr.last.onerror()
+    await expect(promise).rejects.toMatchObject({ status: 0 })
   })
 })

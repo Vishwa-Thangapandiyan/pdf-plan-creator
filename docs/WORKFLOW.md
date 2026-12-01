@@ -22,7 +22,7 @@ flowchart LR
 
 ## Now
 
-**Step 4: Screens and saving**, on branch `step-4-screens`. Next is the first unticked task below. Step 3 is merged and tagged `step-3`.
+**Step 5: AI agent** (tutor mode: Vishwa writes `backend/src/agent/`), on branch `step-5-agent`. Next is the first unticked task below. Step 4 is merged and tagged `step-4`.
 
 ## Gates: what closes a step
 
@@ -115,13 +115,24 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 
 ## Step 4: Screens and saving (build) · `step-4-screens`
 
-- [ ] Dashboard register: thumbnail, name, pages, safety tally, dates ("29 Nov 2026"), View / Edit / ⋯; first-run (drop a PDF, or open the sample), loading and error states; drop a PDF anywhere
-- [ ] Create flow: pick or drop a PDF → name pre-filled → upload with progress → editor opens; too-big and not-a-PDF errors
-- [ ] Viewer: the editor read-only, with Edit plan and Back to plans
-- [ ] Save: status beside the title, the confirmation under Save, update without duplicates, save-failed, leave-without-saving, rename in place
-- [ ] Delete with confirmation
-- [ ] Check: icons are still in place after a browser refresh
-- [ ] `docs/learn/07`
+- [x] Dashboard register: thumbnail, name, pages, safety tally, dates ("29 Nov 2026"), View / Edit / ⋯; first-run (drop a PDF, or open the sample), loading and error states; dropping a PDF comes with the create flow, next
+- [x] Create flow: pick or drop a PDF → name pre-filled → upload with progress → editor opens; too-big and not-a-PDF errors
+- [x] Viewer: the editor read-only, with Edit plan and Back to plans
+- [x] Save: status beside the title, the confirmation under Save, update without duplicates, save-failed, leave-without-saving, rename in place
+- [x] Delete with confirmation
+- [x] Check: icons are still in place after a browser refresh
+- [x] `docs/learn/07`
+
+*Gate 4 record (1 Dec 2026):* all the fixes below are done; tests green: backend 92, frontend 232, e2e 23. Design review in `docs/design/reviews/step-4.md`. Teach-back: an overview build step, so one optional question (Undo back to the saved list counts as saved; `docs/learn/07` §4); Vishwa moved on to Step 5. Vishwa's OK given; merged and tagged `step-4`. Earlier note: tests green (backend 92, frontend 213, e2e 23). Independent reviews: spec and standards found no blockers; design critique 29/40 and 6.95/10. Fixed so far: dashboard rename uses a new name-only `PATCH /api/plans/:id`, so it can't undo an editor's save. **Still to fix before the gate closes:**
+- [x] Editor: no "Leave site?" before the plan has loaded; reload the plan when switching to the viewer, and reset `mayLeave` after leaving; disable the leave dialog's buttons while saving (double click on Save and leave throws); Ctrl+S while renaming commits the name, then saves
+- [x] Create dialog: a second Esc during upload cancels the upload; the server's file errors show as file errors, not name errors; checking a file disables Create until done, and a late result for an earlier file is ignored; size wording as the server's ("21.0MB", no "20MB — the limit is 20MB")
+- [x] Delete: no Esc while Deleting… (`close-button`); focus goes to the heading after delete; re-sort rows after a rename; blank rename checked in the browser, field stays focusable (readonly, not disabled), error in the danger colour
+- [x] Thumbnails share one PDF.js worker (`PDFWorker`), not one per row
+- [x] Disabled primary button made readable in the prototype's `ui.css` first, then copied; remove the two component overrides
+- [x] Copy: "Couldn’t load your plans: the server didn’t answer. They’re stored on the server, so nothing has been lost."; "Couldn’t save: the server didn’t answer. Your changes are still here." (offline) else "Couldn’t save. <sentence>"; "Plan saved · N icons on P pages" counting pages that have icons; "Sep" not "Sept" (format.js); leave dialog says "since it was created" for a never-saved plan, and a format.js helper instead of `slice(7)`; curly ’ in the API's 404 sentences (tests and API.md); "Try it on a sample plan" without "Or" on phones; the button stays "Save plan" while saving
+- [x] Focus and a11y: focus the name field after a file error is replaced; ⋯ menu arrow keys and close on Tab; editor rename hint via aria-describedby; progress row not a chatty live region; a ✕ on the save-failed note so it can be cleared from the side panel tabs
+- [x] Tests: beforeunload before load, failed and double-clicked Save and leave, viewer → editor through the router; PlansView test reads MAX_UPLOAD_MB instead of "20MB"
+- Deferred, with reasons: the phone's tap-to-zoom view (phones are view-only, and the browser's own pinch zoom works because the viewport doesn't block scaling) → Step 6; the page count in the New plan dialog (needs PDF.js to parse the file before upload) → Step 6; the drop overlay can't name the file (browsers hide it until the drop).
 
 ## Step 5: AI agent (TUTOR MODE: Vishwa writes `backend/src/agent/`; the panel UI is build mode) · `step-5-agent`
 

@@ -1,7 +1,7 @@
 // Opening a plan's PDF and drawing its pages, with PDF.js (pdfjs-dist 6).
 // PDF.js does the heavy work (reading the file) in a Web Worker, a second thread, so the editor
 // stays responsive while a big plan opens. Vite serves the worker file; `?url` gives its address.
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
+import { getDocument, GlobalWorkerOptions, PDFWorker } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 
 GlobalWorkerOptions.workerSrc = workerUrl
@@ -13,9 +13,26 @@ const MAX_PIXELS = 16_000_000
 /**
  * Starts opening the PDF at `url`. Await `.promise` for the document; call `.destroy()` when the
  * editor closes or opens another plan, to free the worker.
+ * `firstPageOnly`: for a thumbnail, fetch only the parts of the file page 1 needs (the server
+ * answers range requests), rather than the whole PDF, which may be 20MB.
  */
-export function openPdf(url) {
-  return getDocument({ url })
+export function openPdf(url, { firstPageOnly = false } = {}) {
+  if (!firstPageOnly) return getDocument({ url })
+  return getDocument({
+    url,
+    disableAutoFetch: true,
+    disableStream: true,
+    worker: thumbnailWorker(),
+  })
+}
+
+// The dashboard draws one thumbnail per plan. Without a shared worker, PDF.js starts a Web Worker
+// (a background thread) for each one: 30 plans, 30 threads. They share this one instead; closing
+// a thumbnail's document leaves a worker that was passed in running.
+let sharedWorker = null
+function thumbnailWorker() {
+  if (!sharedWorker || sharedWorker.destroyed) sharedWorker = new PDFWorker({ name: 'thumbnails' })
+  return sharedWorker
 }
 
 /**
