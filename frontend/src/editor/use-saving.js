@@ -1,5 +1,6 @@
 import { computed, ref, shallowRef } from 'vue'
 import { savePlan } from '@/api/plans'
+import { atOrOn } from '@/format'
 
 // Saving the plan being edited: its name and all its icons, in one PUT that replaces the stored
 // icons (so saving twice never duplicates them). Nothing is saved until Save is pressed.
@@ -12,9 +13,10 @@ export function useSaving({ planId, history }) {
   const savedName = ref('')
   const savedIcons = shallowRef(null) // the icon list as last saved
   const saving = ref(false)
-  const failed = ref('') // why the last save failed, as a sentence
+  const failed = ref('') // the sentence saying the last save failed, and why
   const savedAt = ref(null) // when this visit last saved (a Date)
   const lastSaved = ref(null) // when the plan was last saved at all (ISO), for the leave dialog
+  const created = ref(null) // when the plan was made (ISO): a plan never saved since says so
 
   const unsaved = computed(
     () => history.icons.value !== savedIcons.value || name.value !== savedName.value,
@@ -34,6 +36,7 @@ export function useSaving({ planId, history }) {
     failed.value = ''
     savedAt.value = null
     lastSaved.value = plan.updated_at
+    created.value = plan.created_at
   }
 
   /** Saves the name and icons as they are now. Returns true when it worked. */
@@ -51,12 +54,22 @@ export function useSaving({ planId, history }) {
       lastSaved.value = saved.updated_at
       return true
     } catch (err) {
-      failed.value = err.message
+      failed.value =
+        err.status === 0
+          ? 'Couldn’t save: the server didn’t answer. Your changes are still here.'
+          : `Couldn’t save. ${err.message} Your changes are still here.`
       return false
     } finally {
       saving.value = false
     }
   }
 
-  return { name, unsaved, status, saving, failed, savedAt, lastSaved, reset, save }
+  /** "since it was saved at 11:05", "since it was saved on 27 Nov 2026", "since it was created" */
+  const since = computed(() => {
+    if (!savedAt.value && lastSaved.value === created.value) return 'since it was created'
+    const at = savedAt.value?.toISOString() ?? lastSaved.value
+    return at ? `since it was saved ${atOrOn(at)}` : ''
+  })
+
+  return { name, unsaved, status, saving, failed, savedAt, lastSaved, since, reset, save }
 }

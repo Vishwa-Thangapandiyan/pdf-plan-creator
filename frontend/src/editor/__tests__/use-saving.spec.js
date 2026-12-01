@@ -71,11 +71,28 @@ describe('useSaving', () => {
   it('keeps the changes and says why when a save fails', async () => {
     const { history, saving } = loaded()
     history.move('saved-1', { x: 1, y: 1 })
-    api.savePlan.mockRejectedValue(new Error('The server isn’t answering.'))
+    api.savePlan.mockRejectedValue(
+      Object.assign(new Error('Give the plan a name.'), { status: 400 }),
+    )
     expect(await saving.save()).toBe(false)
     expect(saving.status.value).toBe('failed')
-    expect(saving.failed.value).toBe('The server isn’t answering.')
+    expect(saving.failed.value).toBe(
+      'Couldn’t save. Give the plan a name. Your changes are still here.',
+    )
+    api.savePlan.mockRejectedValue(Object.assign(new Error('offline'), { status: 0 }))
+    await saving.save()
+    expect(saving.failed.value).toBe(
+      'Couldn’t save: the server didn’t answer. Your changes are still here.',
+    )
     expect(saving.unsaved.value).toBe(true)
+  })
+
+  it('says when it was last saved, or that a never-saved plan was created', async () => {
+    const { saving } = loaded()
+    expect(saving.since.value).toMatch(/^since it was saved (at \d\d:\d\d|on \d+ \w{3} 2026)$/)
+    const fresh = loaded()
+    fresh.saving.reset({ ...PLAN, created_at: PLAN.updated_at })
+    expect(fresh.saving.since.value).toBe('since it was created')
   })
 
   it('doesn’t send a second save while one is under way', async () => {

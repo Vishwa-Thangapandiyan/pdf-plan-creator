@@ -30,7 +30,7 @@ function finish() {
 function cancel() {
   editing.value = false
 }
-defineExpose({ start })
+defineExpose({ start, finish })
 </script>
 
 <template>
@@ -42,11 +42,15 @@ defineExpose({ start })
       v-model="draft"
       class="input rename"
       maxlength="120"
-      title="Enter to save · Esc to cancel"
+      title="Enter to keep · Esc to cancel"
+      aria-describedby="rename-help"
       @keydown.enter.prevent="finish"
       @keydown.esc.stop.prevent="cancel"
       @blur="finish"
     />
+    <span id="rename-help" class="sr">
+      Enter keeps the new name, Esc cancels. The name is saved with the plan.
+    </span>
   </template>
   <button
     v-else-if="editable"

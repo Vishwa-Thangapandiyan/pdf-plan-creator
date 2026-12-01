@@ -14,7 +14,7 @@ import { openPdf, pdfErrorText } from '@/pdf/pdf'
 import { useIconHistory } from '@/editor/icon-history'
 import { useSaving } from '@/editor/use-saving'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
-import { savedWhen } from '@/format'
+import { count } from '@/format'
 import { nudged, shortcutFor } from '@/editor/shortcuts'
 import AppShell from '@/components/AppShell.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -50,11 +50,14 @@ const armed = ref(null) // the icon type a click on the plan places
 const history = useIconHistory() // the icons as edited, with undo (Save sends them, Step 4)
 watch(
   viewing,
-  (isView) => {
+  (isView, wasView) => {
     if (isView) document.documentElement.dataset.mode = 'view'
     else delete document.documentElement.dataset.mode
     armed.value = null
     selected.value = null
+    // Back to the viewer from the editor (after Leave without saving): show the plan as saved,
+    // not the edits that were just left behind.
+    if (isView && wasView === false) load()
   },
   { immediate: true, flush: 'sync' },
 )
@@ -184,15 +187,18 @@ async function save() {
 }
 watch(unsaved, (changed) => changed && (justSaved.value = false))
 onBeforeUnmount(() => clearTimeout(savedTimer))
+// "4 icons on 2 pages": the pages that have icons, not the PDF's page count
 const savedSummary = computed(() => {
-  const icons = history.icons.value.length
-  return `${icons === 1 ? '1 icon' : `${icons} icons`} on ${pageCount.value === 1 ? '1 page' : `${pageCount.value} pages`}`
+  const icons = history.icons.value
+  if (!icons.length) return 'no icons yet'
+  const pages = new Set(icons.map((icon) => icon.page_number)).size
+  return `${count(icons.length, 'icon')} on ${count(pages, 'page')}`
 })
 
 // Leaving with unsaved changes: closing the tab gets the browser's own question; leaving inside
 // the app (Plans, the logo) gets ours, with the choice to save first.
 function warnBeforeLeaving(event) {
-  if (unsaved.value && !viewing.value) event.preventDefault() // the browser asks "Leave site?"
+  if (plan.value && unsaved.value && !viewing.value) event.preventDefault() // "Leave site?"
 }
 onMounted(() => window.addEventListener('beforeunload', warnBeforeLeaving))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeLeaving))
@@ -211,22 +217,16 @@ onBeforeRouteLeave((to) => {
 })
 function leave() {
   const to = leavingTo.value
+  if (!to) return
   mayLeave = true
   leavingTo.value = null
-  router.push(to)
+  router.push(to).finally(() => (mayLeave = false)) // the next leave asks again
 }
 async function saveAndLeave() {
+  if (saving.saving.value) return // a second click while the first save runs
   if (await save()) leave()
   else leavingTo.value = null // the failure shows under Save
 }
-const sinceSaved = computed(() => {
-  const at = saving.savedAt.value?.toISOString() ?? saving.lastSaved.value
-  if (!at) return ''
-  const when = savedWhen(at)
-  return when.startsWith('Today')
-    ? ` since it was saved at ${when.slice(7)}`
-    : ` since it was saved on ${when}`
-})
 
 // ---- keyboard shortcuts (editor/shortcuts.js says which key does what) ----
 const canvas = useTemplateRef('canvas')
@@ -235,7 +235,10 @@ const chosen = () => pageIcons.value.find((icon) => icon.key === selected.value)
 
 const ACTIONS = {
   help: () => (showKeys.value = true),
-  save: () => save(),
+  save: () => {
+    title.value?.finish() // a rename being typed is kept first
+    save()
+  },
   rename: () => title.value?.start(),
   undo,
   redo,
@@ -366,10 +369,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :disabled="saving.saving.value || (!unsaved && !saving.failed.value)"
         @click="save"
       >
-        <template v-if="saving.saving.value">Saving…</template>
-        <template v-else>
-          <span class="save-label">Save plan</span><span class="save-short">Save</span>
-        </template>
+        <!-- while saving the status beside the title says "Saving…"; the button just waits -->
+        <span class="save-label">Save plan</span><span class="save-short">Save</span>
       </button>
     </template>
 
@@ -423,21 +424,39 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </div>
       <div v-else-if="saving.failed.value" class="confirm confirm-failed edit-only" role="alert">
         <AppIcon name="alert" class="danger-icon" />
-        <span>Couldn’t save: {{ saving.failed.value }} Your changes are still here.</span>
+        <span>{{ saving.failed.value }}</span>
         <button type="button" class="btn btn-secondary btn-sm" @click="save">Try again</button>
+        <button
+          type="button"
+          class="iconbtn iconbtn-sm"
+          aria-label="Hide this note (Not saved stays beside the title)"
+          @click="saving.failed.value = ''"
+        >
+          <AppIcon name="close" :size="16" />
+        </button>
       </div>
 
       <AppDialog v-model:open="asking" title="Leave without saving?" alert>
         <p>
-          You’ve changed “{{ saving.name.value }}”{{ sinceSaved }}. If you leave now, those changes
-          are lost.
+          You’ve changed “{{ saving.name.value }}” {{ saving.since.value }}. If you leave now, those
+          changes are lost.
         </p>
         <template #footer="{ close }">
           <button type="button" class="btn btn-quiet left" autofocus @click="close">Stay</button>
-          <button type="button" class="btn btn-secondary" @click="leave">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            :disabled="saving.saving.value"
+            @click="leave"
+          >
             Leave without saving
           </button>
-          <button type="button" class="btn btn-primary" @click="saveAndLeave">
+          <button
+            type="button"
+            class="btn btn-primary"
+            :disabled="saving.saving.value"
+            @click="saveAndLeave"
+          >
             Save and leave
           </button>
         </template>

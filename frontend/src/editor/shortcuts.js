@@ -19,6 +19,10 @@ const pressing = (target) => target?.closest?.('button, a[href], summary')
  * arm { type }, next-page, previous-page, save (Ctrl+S), rename (F2).
  */
 export function shortcutFor(event) {
+  // Ctrl+S saves from anywhere, even mid-rename, rather than open the browser's "Save page as"
+  if ((event.ctrlKey || event.metaKey) && (event.key === 's' || event.key === 'S')) {
+    return { action: 'save' }
+  }
   if (isTyping(event.target) || event.target?.closest?.('dialog') || event.altKey) return null
   const ctrl = event.ctrlKey || event.metaKey // ⌘ on a Mac
   const key = event.key
@@ -26,7 +30,6 @@ export function shortcutFor(event) {
   if (ctrl) {
     if (key === 'z' || key === 'Z') return { action: event.shiftKey ? 'redo' : 'undo' }
     if (key === 'y') return { action: 'redo' }
-    if (key === 's' || key === 'S') return { action: 'save' }
     if (key === '=' || key === '+') return { action: 'zoom-in' }
     if (key === '-') return { action: 'zoom-out' }
     return null

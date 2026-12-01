@@ -810,6 +810,7 @@ describe('EditorView: saving and renaming', () => {
     })
     expect(wrapper.get('.status').text()).toMatch(/^Saved at \d\d:\d\d$/)
     expect(wrapper.get('.confirm').text()).toContain('Plan saved · 4 icons on 2 pages')
+    // the button keeps its name while saving; the status beside the title says "Saving…"
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
   })
 
@@ -837,8 +838,9 @@ describe('EditorView: saving and renaming', () => {
     await flushPromises()
     expect(wrapper.get('.status').text()).toBe('Not saved')
     const alert = wrapper.get('.confirm-failed')
-    expect(alert.text()).toContain('Couldn’t save: The server isn’t answering.')
-    expect(alert.text()).toContain('Your changes are still here.')
+    expect(alert.text()).toContain(
+      'Couldn’t save: the server didn’t answer. Your changes are still here.',
+    )
     expect(layer(wrapper).props('icons')[0].position_x).toBe(1)
     await alert.get('button').trigger('click')
     await flushPromises()
@@ -944,5 +946,131 @@ describe('EditorView: leaving with unsaved changes', () => {
     await flushPromises()
     expect(fetch.mock.calls[1][1].method).toBe('PUT')
     expect(router.currentRoute.value.path).toBe('/')
+  })
+})
+
+describe('EditorView: Gate 4 fixes', () => {
+  const layer = (wrapper) => wrapper.findComponent({ name: 'IconLayer' })
+  const leaving = () => {
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+
+  it('doesn’t ask “Leave site?” for a plan that never opened', async () => {
+    await openEditor({ status: 404, body: { error: 'There’s no plan 7.' } })
+    expect(leaving()).toBe(false)
+  })
+
+  it('counts the pages that have icons in “Plan saved”', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN }, { status: 200, body: PLAN })
+    wrapper.findComponent({ name: 'EditorCanvas' }).vm.$emit('remove', 'saved-3') // page 2's only icon
+    await flushPromises()
+    await wrapper.get('#save').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.confirm').text()).toContain('2 icons on 1 page')
+  })
+
+  it('Ctrl+S while renaming keeps the new name, then saves it', async () => {
+    const { wrapper, fetchMock } = await openEditor(
+      { status: 200, body: PLAN },
+      { status: 200, body: PLAN },
+    )
+    await wrapper.get('button[aria-label="Rename plan: Sai Residency"]').trigger('click')
+    const field = wrapper.get('#rename')
+    await field.setValue('Typed, not yet kept')
+    // (the wrapper isn't in the document, so the key goes to the window, as it would bubble)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }))
+    await flushPromises()
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).name).toBe('Typed, not yet kept')
+  })
+
+  it('the save-failed note can be hidden; “Not saved” stays beside the title', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN }, new TypeError('offline'))
+    layer(wrapper).vm.$emit('move', 'saved-1', { x: 1, y: 2 })
+    await flushPromises()
+    await wrapper.get('#save').trigger('click')
+    await flushPromises()
+    await wrapper.get('.confirm-failed button[aria-label^="Hide"]').trigger('click')
+    expect(wrapper.find('.confirm-failed').exists()).toBe(false)
+    expect(wrapper.get('.status').text()).toBe('Unsaved changes')
+  })
+})
+
+describe('EditorView: leaving, through the router', () => {
+  async function inApp(path, ...replies) {
+    const { createRouter, createMemoryHistory, RouterView } = await import('vue-router')
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: { template: '<p>Plans</p>' } },
+        {
+          path: '/plans/:id',
+          component: EditorView,
+          props: (route) => ({ id: route.params.id, mode: 'view' }),
+        },
+        { path: '/plans/:id/edit', component: EditorView, props: true },
+      ],
+    })
+    answer(...replies)
+    router.push(path)
+    await router.isReady()
+    const wrapper = mount(RouterView, { global: { plugins: [router], stubs: { IconLayer: true } } })
+    await flushPromises()
+    return { wrapper, router }
+  }
+  const press = (wrapper, text) =>
+    wrapper
+      .find('dialog[open]')
+      .findAll('button')
+      .find((b) => b.text() === text)
+      .trigger('click')
+
+  it('viewer → Edit plan → change → Back: the viewer shows the plan as saved, and the next leave asks again', async () => {
+    const { wrapper, router } = await inApp(
+      '/plans/7',
+      { status: 200, body: PLAN }, // the viewer opens
+      { status: 200, body: PLAN }, // back in the viewer: the plan again, as saved
+    )
+    await router.push('/plans/7/edit')
+    await flushPromises()
+    wrapper.findComponent({ name: 'IconLayer' }).vm.$emit('move', 'saved-1', { x: 1, y: 2 })
+    await flushPromises()
+    await router.push('/plans/7')
+    await flushPromises()
+    await press(wrapper, 'Leave without saving')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/plans/7')
+    expect(wrapper.findComponent({ name: 'IconLayer' }).props('icons')[0].position_x).toBe(35)
+
+    await router.push('/plans/7/edit')
+    await flushPromises()
+    wrapper.findComponent({ name: 'IconLayer' }).vm.$emit('move', 'saved-1', { x: 3, y: 4 })
+    await flushPromises()
+    await router.push('/')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/plans/7/edit')
+    expect(wrapper.find('dialog[open]').text()).toContain('Leave without saving?')
+  })
+
+  it('Save and leave: a second click while saving does nothing; a failed save stays', async () => {
+    let fail
+    const { wrapper, router } = await inApp('/plans/7/edit', { status: 200, body: PLAN })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise((_, reject) => (fail = reject))),
+    )
+    wrapper.findComponent({ name: 'IconLayer' }).vm.$emit('move', 'saved-1', { x: 1, y: 2 })
+    await flushPromises()
+    await router.push('/')
+    await flushPromises()
+    await press(wrapper, 'Save and leave')
+    await flushPromises()
+    const buttons = wrapper.find('dialog[open]').findAll('.dialog-foot button')
+    expect(buttons.filter((b) => b.attributes('disabled') !== undefined)).toHaveLength(2)
+    fail(new TypeError('offline'))
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/plans/7/edit')
+    expect(wrapper.get('.confirm-failed').text()).toContain('Couldn’t save')
   })
 })
