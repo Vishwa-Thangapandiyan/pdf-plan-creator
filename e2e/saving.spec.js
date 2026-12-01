@@ -48,7 +48,7 @@ test('Icon positions can be saved to the database', async ({ page, request }) =>
   await page.getByRole('button', { name: 'Save plan' }).click()
   await expect(page.locator('.status')).toHaveText(/Saved at \d\d:\d\d$/)
   await expect(page.getByRole('status').filter({ hasText: 'Plan saved' })).toContainText(
-    '2 icons on 2 pages',
+    '2 icons on 1 page', // both on page 1
   )
 
   const icons = await stored(request, id)
