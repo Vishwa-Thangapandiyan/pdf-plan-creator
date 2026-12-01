@@ -1,6 +1,6 @@
 # 10 · Agents, explained with this app
 
-> ⏱ About 6 minutes · Code: none yet. You write `backend/src/agent/` in Step 5 (tutor mode). This page gives you the words first, so the code has somewhere to land.
+> ⏱ About 7 minutes · Code: none yet. You write `backend/src/agent/` in Step 5 (tutor mode). This page gives you the words first, so the code has somewhere to land.
 
 ## 🧭 In short
 
@@ -88,6 +88,23 @@ Free models on NVIDIA NIM come and go, and none is clearly best. So the model ca
 - **RAG** (retrieval-augmented generation): **search** a collection of notes for the pieces relevant to *this* request, and add only those. Our optional stretch: placement notes from the fire-safety codes.
 
 **The difference is the search step.** Grounding always sends the same kind of facts; RAG picks which ones per request.
+
+---
+
+## 7 · What did real models do? (1 Dec 2026)
+
+We asked two free models to "put a fire extinguisher in the kitchen" on the sample plan. The kitchen label is at **63.6, 58.1**.
+
+| | Image only | Image **plus room labels** |
+|---|---|---|
+| Nemotron 3.5 VL (default) | Once `640, 610`: **pixels, not percent** | `63.6, 58.1` ✅ |
+| Step 5 preview (backup) | `78, 63`: outside the kitchen | `63.6, 58.1` ✅ |
+
+Asked for "a TV in the gym", both called `ask_user`: there's no gym.
+
+**Two lessons for your code:**
+- **Grounding works.** Give the model the facts, and it stops guessing.
+- **Never trust the arguments.** `640` is a real answer a model gave. Your validation (#6) has to catch it.
 
 ---
 

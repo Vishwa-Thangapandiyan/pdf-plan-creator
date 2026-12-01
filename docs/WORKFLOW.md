@@ -137,7 +137,7 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 
 ## Step 5: AI agent (TUTOR MODE: Vishwa writes `backend/src/agent/`, the tools, loop and validation; the plumbing and the panel UI are build mode) · `step-5-agent`
 
-- [ ] (build) Free NVIDIA key; quick test of candidate models (image input plus a tool call); pick the default for `.env` (ADR 0003) · #1
+- [x] (build) Free NVIDIA key; quick test of candidate models (image input plus a tool call); pick the default for `.env` (ADR 0003) · #1: Nemotron 3.5 VL stays the default, Step 5 preview is the backup; grounding with room labels fixed the positions
 - [ ] (build) The model adapter: one function, provider and model set in `.env` (`nim` or `ollama`) · #2
 - [ ] (build) Current page to an image; room labels with positions from the PDF text layer (ADR 0002) · #3
 - [ ] Tools `place_icon(icon_type, page, x, y)` and `ask_user(question)` · #4
