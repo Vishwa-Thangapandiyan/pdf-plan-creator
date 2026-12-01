@@ -508,13 +508,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 #save {
   margin-left: var(--s-1);
 }
-/* Nothing to save: still readable (the template's faded primary is 1.6:1), plainly not active */
-#save:disabled,
-#save:disabled:hover {
-  background: var(--raised);
-  border-color: var(--border);
-  color: var(--muted);
-}
 .saved-icon {
   flex: none;
   color: var(--ok-ink);

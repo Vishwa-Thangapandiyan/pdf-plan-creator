@@ -52,7 +52,7 @@ h1,h2,h3,p{margin:0}
 .btn[disabled]{cursor:default;transform:none}
 .btn-primary{background:var(--text);color:#fff}
 .btn-primary:hover{background:#2c2e31;color:#fff}
-.btn-primary[disabled]{background:var(--control);color:#fff}
+.btn-primary[disabled],.btn-primary[disabled]:hover{background:var(--raised);border-color:var(--border);color:var(--muted)}   /* readable while off (6:1); white on --control was 1.6:1 */
 .btn-secondary{background:var(--surface);border-color:var(--control);color:var(--text)}
 .btn-secondary:hover{background:var(--raised);color:var(--text)}
 .btn-quiet{background:transparent;color:var(--text)}

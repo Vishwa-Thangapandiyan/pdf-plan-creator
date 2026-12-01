@@ -184,10 +184,4 @@ async function create() {
 .danger-icon {
   color: var(--danger);
 }
-/* "Creating…": readable while it can't be pressed (the template's faded primary is 1.6:1) */
-.btn-primary:disabled {
-  background: var(--raised);
-  border-color: var(--border);
-  color: var(--muted);
-}
 </style>
