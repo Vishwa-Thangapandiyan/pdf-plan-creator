@@ -22,7 +22,7 @@ flowchart LR
 
 ## Now
 
-**Step 4: Screens and saving**, on branch `step-4-screens`. Next is the first unticked task below. Step 3 is merged and tagged `step-3`.
+**Step 5: AI agent** (tutor mode: Vishwa writes `backend/src/agent/`), on branch `step-5-agent`. Next is the first unticked task below. Step 4 is merged and tagged `step-4`.
 
 ## Gates: what closes a step
 
@@ -123,7 +123,7 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 - [x] Check: icons are still in place after a browser refresh
 - [x] `docs/learn/07`
 
-*Gate 4 record (1 Dec 2026):* all the fixes below are done; tests green: backend 92, frontend 232, e2e 23. Design review in `docs/design/reviews/step-4.md`. Teach-back (overview) and Vishwa's OK pending. Earlier note: tests green (backend 92, frontend 213, e2e 23). Independent reviews: spec and standards found no blockers; design critique 29/40 and 6.95/10. Fixed so far: dashboard rename uses a new name-only `PATCH /api/plans/:id`, so it can't undo an editor's save. **Still to fix before the gate closes:**
+*Gate 4 record (1 Dec 2026):* all the fixes below are done; tests green: backend 92, frontend 232, e2e 23. Design review in `docs/design/reviews/step-4.md`. Teach-back: an overview build step, so one optional question (Undo back to the saved list counts as saved; `docs/learn/07` §4); Vishwa moved on to Step 5. Vishwa's OK given; merged and tagged `step-4`. Earlier note: tests green (backend 92, frontend 213, e2e 23). Independent reviews: spec and standards found no blockers; design critique 29/40 and 6.95/10. Fixed so far: dashboard rename uses a new name-only `PATCH /api/plans/:id`, so it can't undo an editor's save. **Still to fix before the gate closes:**
 - [x] Editor: no "Leave site?" before the plan has loaded; reload the plan when switching to the viewer, and reset `mayLeave` after leaving; disable the leave dialog's buttons while saving (double click on Save and leave throws); Ctrl+S while renaming commits the name, then saves
 - [x] Create dialog: a second Esc during upload cancels the upload; the server's file errors show as file errors, not name errors; checking a file disables Create until done, and a late result for an earlier file is ignored; size wording as the server's ("21.0MB", no "20MB — the limit is 20MB")
 - [x] Delete: no Esc while Deleting… (`close-button`); focus goes to the heading after delete; re-sort rows after a rename; blank rename checked in the browser, field stays focusable (readonly, not disabled), error in the danger colour
