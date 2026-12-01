@@ -161,5 +161,5 @@ function sendCreated(res, plan) {
 }
 
 function noSuchPlan(id) {
-  return new HttpError(404, `There's no plan ${id}. It may have been deleted.`)
+  return new HttpError(404, `There’s no plan ${id}. It may have been deleted.`)
 }

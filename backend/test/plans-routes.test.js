@@ -91,7 +91,7 @@ describe('the plans routes', () => {
     it.each(['999999', 'abc', '0', '1.5', '99999999999'])('answers 404 for plan %s', async (id) => {
       const res = await request(app).get(`/api/plans/${id}`)
       expect(res.status).toBe(404)
-      expect(res.body).toEqual({ error: `There's no plan ${id}. It may have been deleted.` })
+      expect(res.body).toEqual({ error: `There’s no plan ${id}. It may have been deleted.` })
     })
   })
 
@@ -193,7 +193,7 @@ describe('the plans routes', () => {
     it('answers 404 for a plan that does not exist', async () => {
       const res = await save(424242, { name: 'x', icons: [] })
       expect(res.status).toBe(404)
-      expect(res.body).toEqual({ error: "There's no plan 424242. It may have been deleted." })
+      expect(res.body).toEqual({ error: "There’s no plan 424242. It may have been deleted." })
     })
 
     describe('refuses a bad save, says why, and changes nothing', () => {
@@ -374,7 +374,7 @@ describe('the plans routes', () => {
       await request(app).delete(`/api/plans/${plan.id}`)
       const res = await request(app).delete(`/api/plans/${plan.id}`)
       expect(res.status).toBe(404)
-      expect(res.body).toEqual({ error: `There's no plan ${plan.id}. It may have been deleted.` })
+      expect(res.body).toEqual({ error: `There’s no plan ${plan.id}. It may have been deleted.` })
     })
   })
 })
