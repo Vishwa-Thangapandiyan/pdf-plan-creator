@@ -18,6 +18,7 @@ flowchart LR
 - **One step at a time, in this order.** A step starts only when the previous gate has passed. Step 6 is not a phase: its items are done as the step they belong to finishes (each step adds its own end-to-end tests and learning docs).
 - **Design before code.** A screen is changed in `docs/DESIGN.md` and the prototype in `docs/design/prototypes/` first, then in the Vue app. After Gate 0 the template is frozen as v1; changing it means editing DESIGN.md §9 and saying why.
 - **One branch per step:** `step-1-foundation`, `step-2-api`, and so on. One commit per task. When the gate passes, merge to `main` and tag it `step-N`.
+- **Every open task is a GitHub issue** ([pdf-plan-creator issues](https://github.com/Vishwa-Thangapandiyan/pdf-plan-creator/issues), one milestone per step, labelled `tutor mode` or `build mode`). Its number is at the end of the task line. The task's commit ends with `Closes #N`, so the issue closes when the step merges to `main`.
 - **Every session:** open this file, find **Now**, take the first unticked task, run the task loop (`AGENTS.md`), tick it, and commit. End the session by saying what changed and what Vishwa should read.
 
 ## Now
@@ -136,22 +137,24 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 
 ## Step 5: AI agent (TUTOR MODE: Vishwa writes `backend/src/agent/`; the panel UI is build mode) · `step-5-agent`
 
-- [ ] Free NVIDIA key; quick test of candidate models (image input plus a tool call); pick the default for `.env` (ADR 0003)
-- [ ] The model adapter: one function, provider and model set in `.env` (`nim` or `ollama`)
-- [ ] Current page to an image; room labels with positions from the PDF text layer (ADR 0002)
-- [ ] Tools `place_icon(icon_type, page, x, y)` and `ask_user(question)`
-- [ ] Agent loop by hand: call, run tools, stop when done, turn limit (ADR 0001)
-- [ ] Validation: known icon type, x and y within 0–100, current page only, ask instead of guessing
-- [ ] Swap the hand-written loop for the SDK's tool runner and compare
-- [ ] Panel UI (build): room labels list, progress steps, suggestions dashed until accepted, Accept all / Reject all, "Accept all and save", one-step undo of a reply, error and scanned-page states
-- [ ] Optional RAG stretch: placement notes from NBC 2016 Part 4 and IS 2190, labelled as good practice
+- [ ] Free NVIDIA key; quick test of candidate models (image input plus a tool call); pick the default for `.env` (ADR 0003) · #1
+- [ ] The model adapter: one function, provider and model set in `.env` (`nim` or `ollama`) · #2
+- [ ] Current page to an image; room labels with positions from the PDF text layer (ADR 0002) · #3
+- [ ] Tools `place_icon(icon_type, page, x, y)` and `ask_user(question)` · #4
+- [ ] Agent loop by hand: call, run tools, stop when done, turn limit (ADR 0001) · #5
+- [ ] Validation: known icon type, x and y within 0–100, current page only, ask instead of guessing · #6
+- [ ] Swap the hand-written loop for the SDK's tool runner and compare · #7
+- [ ] Panel UI (build): room labels list, progress steps, suggestions dashed until accepted, Accept all / Reject all, "Accept all and save", one-step undo of a reply, error and scanned-page states · #8
+- [ ] Optional RAG stretch: placement notes from NBC 2016 Part 4 and IS 2190, labelled as good practice · #9
+- [ ] Room name in the editor readout (deferred from Gate 3; needs #3) · #10
 
 **Gate 5 also needs:** the agent eval (below) run on every candidate model, with scores recorded.
 
 ## Step 6: Quality and delivery (alongside)
 
-- [ ] Sample plans in `samples/` (the 2-page `2bhk-sample.pdf` exists since Step 2): one free-to-use plan from online (licence noted) plus three drawn to IS 962 (text labels; scanned with no text; multi-page)
-- [ ] Playwright tests for every item on the spec's acceptance criteria list (built up step by step in `docs/ACCEPTANCE.md`)
-- [ ] Agent eval set (Vishwa): a box per room on each test plan, instructions with expected rooms; a placement passes inside the right box; a question about a room that doesn't exist passes. Results per model in `docs/evals/agent-scores.md`; re-run whenever the prompt, tools or model change
-- [ ] README, `docs/learn/API.md`, a short demo video
-- [ ] `docs/learn/08`, `09`
+- [ ] Sample plans in `samples/` (the 2-page `2bhk-sample.pdf` exists since Step 2): one free-to-use plan from online (licence noted) plus three drawn to IS 962 (text labels; scanned with no text; multi-page) · #11
+- [ ] Playwright tests for every item on the spec's acceptance criteria list (built up step by step in `docs/ACCEPTANCE.md`) · #12
+- [ ] Agent eval set (Vishwa): a box per room on each test plan, instructions with expected rooms; a placement passes inside the right box; a question about a room that doesn't exist passes. Results per model in `docs/evals/agent-scores.md`; re-run whenever the prompt, tools or model change · #13
+- [ ] README, `docs/learn/API.md`, a short demo video · #14
+- [ ] `docs/learn/08`, `09` · #15
+- [ ] Deferred from Gates 3–4: phone tap-to-zoom · #16; page count in the New plan dialog · #17; rulers kept in view when zoomed · #18; current page in the URL · #19
