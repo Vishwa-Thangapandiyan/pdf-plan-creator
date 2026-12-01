@@ -46,7 +46,7 @@ test('a file that is too big or not a PDF is refused before uploading, with what
   await pick(page, { name: 'site-plan-scan.pdf', mimeType: 'application/pdf', buffer: big })
   const dialog = page.getByRole('dialog', { name: 'New plan' })
   await expect(dialog).toContainText(
-    'This file is 21MB — the limit is 20MB. Saving the PDF again at a lower image quality usually brings it under.',
+    'This file is 21.0MB — the limit is 20MB. Saving the PDF again at a lower image quality usually brings it under.',
   )
   await expect(dialog.getByRole('button', { name: 'Create plan' })).toHaveCount(0)
 

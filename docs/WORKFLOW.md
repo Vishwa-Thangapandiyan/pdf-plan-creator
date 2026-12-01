@@ -125,7 +125,7 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 
 *Gate 4 (in progress, 1 Dec 2026):* tests green (backend 92, frontend 213, e2e 23). Independent reviews: spec and standards found no blockers; design critique 29/40 and 6.95/10. Fixed so far: dashboard rename uses a new name-only `PATCH /api/plans/:id`, so it can't undo an editor's save. **Still to fix before the gate closes:**
 - [x] Editor: no "Leave site?" before the plan has loaded; reload the plan when switching to the viewer, and reset `mayLeave` after leaving; disable the leave dialog's buttons while saving (double click on Save and leave throws); Ctrl+S while renaming commits the name, then saves
-- [ ] Create dialog: a second Esc during upload cancels the upload; the server's file errors show as file errors, not name errors; checking a file disables Create until done, and a late result for an earlier file is ignored; size wording as the server's ("21.0MB", no "20MB — the limit is 20MB")
+- [x] Create dialog: a second Esc during upload cancels the upload; the server's file errors show as file errors, not name errors; checking a file disables Create until done, and a late result for an earlier file is ignored; size wording as the server's ("21.0MB", no "20MB — the limit is 20MB")
 - [ ] Delete: no Esc while Deleting… (`close-button`); focus goes to the heading after delete; re-sort rows after a rename; blank rename checked in the browser, field stays focusable (readonly, not disabled), error in the danger colour
 - [ ] Thumbnails share one PDF.js worker (`PDFWorker`), not one per row
 - [ ] Disabled primary button made readable in the prototype's `ui.css` first, then copied; remove the two component overrides

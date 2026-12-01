@@ -14,6 +14,7 @@ const router = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('vue-router', async (original) => ({ ...(await original()), useRouter: () => router }))
 
 import PlansView from '../PlansView.vue'
+import { MAX_UPLOAD_MB } from '@/create/pdf-file'
 
 enableAutoUnmount(afterEach)
 beforeEach(() => {
@@ -230,7 +231,7 @@ describe('PlansView: starting a new plan', () => {
       .trigger('click')
     await wrapper.get('.foot-slot button').trigger('click')
     expect(click).toHaveBeenCalledTimes(2)
-    expect(wrapper.get('.foot-slot').text()).toContain('PDF only, up to 20MB.')
+    expect(wrapper.get('.foot-slot').text()).toContain(`PDF only, up to ${MAX_UPLOAD_MB}MB.`)
   })
 
   it('a picked PDF opens the New plan dialog with it', async () => {

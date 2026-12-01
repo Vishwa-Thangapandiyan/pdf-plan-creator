@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import AppDialog from '@/components/AppDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { uploadPlan } from '@/api/plans'
@@ -17,6 +17,7 @@ const name = ref('')
 const problem = ref('') // what's wrong with the file, as a sentence
 const serverError = ref('') // the API refused the upload
 const upload = ref(null) // { sent, total, cancel } while uploading
+const checking = ref(false) // reading the start of the file to see that it's a PDF
 
 watch(
   () => file,
@@ -25,10 +26,22 @@ watch(
     problem.value = ''
     if (!chosen) return
     name.value = nameFromFile(chosen.name)
-    problem.value = await problemWith(chosen)
+    checking.value = true
+    const found = await problemWith(chosen)
+    if (chosen !== file) return // another file was chosen meanwhile; its own check decides
+    problem.value = found
+    checking.value = false
+    if (!found) nextTick(() => document.getElementById('plan-name')?.focus())
   },
   { immediate: true },
 )
+
+// The dialog closed mid-upload (a second Esc can close a dialog whatever the page says): the
+// upload stops too, so it can't open a plan later from a dialog that's gone.
+watch(open, (isOpen) => !isOpen && upload.value?.cancel())
+
+// The server's refusals that are about the file show on the file; the rest on the name.
+const NAME_ERRORS = /^(Give the plan a name|Keep the name)/
 
 const size = computed(() => (file ? formatMb(file.size) : ''))
 const percent = computed(() =>
@@ -36,7 +49,7 @@ const percent = computed(() =>
 )
 
 async function create() {
-  if (upload.value || problem.value) return
+  if (upload.value || problem.value || checking.value) return
   serverError.value = ''
   if (!name.value.trim()) return (serverError.value = 'Give the plan a name.')
   const task = uploadPlan({
@@ -52,7 +65,9 @@ async function create() {
     emit('created', plan)
   } catch (err) {
     upload.value = null
-    if (!err.cancelled) serverError.value = err.message
+    if (err.cancelled) return
+    if (err.status >= 400 && !NAME_ERRORS.test(err.message)) problem.value = err.message
+    else serverError.value = err.message
   }
 }
 </script>
@@ -82,9 +97,9 @@ async function create() {
         <AppIcon name="alert" :size="16" class="error-icon" />{{ problem }}
       </p>
 
-      <div v-else-if="upload" class="upload" role="status">
+      <div v-else-if="upload" class="upload">
         <div class="row num">
-          <span>Uploading “{{ name.trim() }}”</span>
+          <span role="status">Uploading “{{ name.trim() }}”</span>
           <span>{{ formatProgress(upload.sent, upload.total) }}</span>
         </div>
         <div
@@ -108,6 +123,7 @@ async function create() {
           class="input"
           maxlength="120"
           autocomplete="off"
+          name="plan-name"
           :aria-invalid="!!serverError"
           aria-describedby="plan-name-help"
         />
@@ -141,7 +157,13 @@ async function create() {
       </template>
       <template v-else>
         <button type="button" class="btn btn-secondary" @click="close">Cancel</button>
-        <button type="submit" form="create-form" class="btn btn-primary" autofocus>
+        <button
+          type="submit"
+          form="create-form"
+          class="btn btn-primary"
+          :disabled="checking"
+          autofocus
+        >
           Create plan
         </button>
       </template>

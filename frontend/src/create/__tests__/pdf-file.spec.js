@@ -16,9 +16,12 @@ describe('checking a PDF before upload', () => {
     expect(await problemWith(file(`${' '.repeat(500)}%PDF-1.4`))).toBe('')
   })
 
-  it('says how big a file is, and the limit', async () => {
+  it('says how big a file is, and the limit, as the server does', async () => {
     expect(await problemWith(file('%PDF-', 'scan.pdf', 23.8 * MB), 20)).toBe(
       'This file is 23.8MB — the limit is 20MB. Saving the PDF again at a lower image quality usually brings it under.',
+    )
+    expect(await problemWith(file('%PDF-', 'scan.pdf', 20.01 * MB), 20)).toBe(
+      'This file is over the 20MB limit. Saving the PDF again at a lower image quality usually brings it under.',
     )
   })
 

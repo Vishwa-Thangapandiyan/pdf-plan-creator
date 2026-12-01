@@ -115,3 +115,48 @@ describe('CreatePlanDialog', () => {
     expect(wrapper.emitted('choose')).toHaveLength(1)
   })
 })
+
+describe('CreatePlanDialog: edges', () => {
+  it('closing mid-upload (a second Esc) stops the upload', async () => {
+    uploads.next = () => ({ promise: new Promise(() => {}) })
+    const wrapper = await dialog()
+    await wrapper.get('form').trigger('submit')
+    await wrapper.setProps({ open: false })
+    expect(uploads.calls[0].task.cancel).toHaveBeenCalled()
+  })
+
+  it('a refusal about the file shows on the file, with Choose another file', async () => {
+    uploads.next = () => ({
+      promise: Promise.reject(
+        Object.assign(new Error('This PDF can’t be opened: it may be damaged…'), { status: 400 }),
+      ),
+    })
+    const wrapper = await dialog()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('.file').classes()).toContain('file-error')
+    expect(wrapper.get('#file-err').text()).toBe('This PDF can’t be opened: it may be damaged…')
+    expect(button(wrapper, 'Choose another file')).toBeDefined()
+  })
+
+  it('a refusal about the name shows on the name', async () => {
+    uploads.next = () => ({
+      promise: Promise.reject(
+        Object.assign(new Error('Keep the name to 120 characters or fewer.'), { status: 400 }),
+      ),
+    })
+    const wrapper = await dialog()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('#plan-name-help').text()).toBe('Keep the name to 120 characters or fewer.')
+  })
+
+  it('a file chosen after a refused one is checked afresh, and an earlier, slower check is ignored', async () => {
+    const wrapper = await dialog(pdf('house-plan.pdf', 'PK…'))
+    expect(wrapper.find('.file-error').exists()).toBe(true)
+    await wrapper.setProps({ file: pdf('good.pdf') })
+    await flushPromises()
+    expect(wrapper.find('.file-error').exists()).toBe(false)
+    expect(wrapper.get('#plan-name').element.value).toBe('Good')
+  })
+})

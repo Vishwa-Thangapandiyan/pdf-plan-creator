@@ -25,14 +25,22 @@ export function formatProgress(sent, total) {
  */
 export async function problemWith(file, maxMb = MAX_UPLOAD_MB) {
   if (file.size === 0) return 'This file is empty. Choose the PDF again.'
-  if (file.size > maxMb * MB) {
-    return `This file is ${formatMb(file.size)} — the limit is ${maxMb}MB. Saving the PDF again at a lower image quality usually brings it under.`
-  }
+  if (file.size > maxMb * MB) return tooBig(file.size, maxMb)
   const start = new TextDecoder('latin1').decode(await file.slice(0, 1024).arrayBuffer())
   if (start.includes('%PDF-')) return ''
   return /\.pdf$/i.test(file.name)
     ? 'This isn’t a PDF, even though its name ends in .pdf. Open it in the program that made it and export or print it as a PDF.'
     : 'This isn’t a PDF. Choose a floor plan saved as a PDF.'
+}
+
+// Word for word the server's tooBigMessage (backend/src/pdf-files.js): the size to one decimal,
+// named only when it rounds above the limit ("20.0MB — the limit is 20MB" would read wrong).
+function tooBig(bytes, maxMb) {
+  const advice = 'Saving the PDF again at a lower image quality usually brings it under.'
+  if (bytes / MB >= maxMb + 0.05) {
+    return `This file is ${(bytes / MB).toFixed(1)}MB — the limit is ${maxMb}MB. ${advice}`
+  }
+  return `This file is over the ${maxMb}MB limit. ${advice}`
 }
 
 /** A plan name from a file name: "ground-floor-2bhk.pdf" → "Ground floor 2BHK". */
