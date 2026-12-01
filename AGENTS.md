@@ -15,8 +15,8 @@ A web app: upload a home floor plan PDF, place six icon types on it, save it as 
 
 | Area | Mode |
 |---|---|
-| Foundation, API, editor, screens, tests, the agent's panel UI | **Build:** the agent writes the code and its `docs/learn/` explanation; Vishwa reviews |
-| `backend/src/agent/` | **Tutor:** Vishwa writes every line; the agent teaches |
+| Foundation, API, editor, screens, tests, the agent's panel UI, and its plumbing: the model adapter (`backend/src/model/`) and page text (`backend/src/pages/`) | **Build:** the agent writes the code and its `docs/learn/` explanation; Vishwa reviews |
+| `backend/src/agent/`: the tools, the agent loop, validation (JavaScript) | **Tutor:** Vishwa writes every line; the agent teaches |
 
 **Tutor mode** (anything under `backend/src/agent/`). Vishwa is learning tool use, agent loops and RAG by building this, so the agent's job is to make him able to write it:
 - Teach each idea with a concrete example first, then the general version, briefly. One question at a time; small steps he can run and check.

@@ -23,7 +23,7 @@ flowchart LR
 
 ## Now
 
-**Step 5: AI agent** (tutor mode: Vishwa writes `backend/src/agent/`), on branch `step-5-agent`. Next is the first unticked task below. Step 4 is merged and tagged `step-4`.
+**Step 5: AI agent** (tutor mode: Vishwa writes `backend/src/agent/` in JavaScript; Claude builds the plumbing, #1–#3, and the panel UI), on branch `step-5-agent`. Vishwa's key is in `.env` (1 Dec 2026). Next is the first unticked task below. Step 4 is merged and tagged `step-4`.
 
 ## Gates: what closes a step
 
@@ -135,11 +135,11 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 - [x] Tests: beforeunload before load, failed and double-clicked Save and leave, viewer → editor through the router; PlansView test reads MAX_UPLOAD_MB instead of "20MB"
 - Deferred, with reasons: the phone's tap-to-zoom view (phones are view-only, and the browser's own pinch zoom works because the viewport doesn't block scaling) → Step 6; the page count in the New plan dialog (needs PDF.js to parse the file before upload) → Step 6; the drop overlay can't name the file (browsers hide it until the drop).
 
-## Step 5: AI agent (TUTOR MODE: Vishwa writes `backend/src/agent/`; the panel UI is build mode) · `step-5-agent`
+## Step 5: AI agent (TUTOR MODE: Vishwa writes `backend/src/agent/`, the tools, loop and validation; the plumbing and the panel UI are build mode) · `step-5-agent`
 
-- [ ] Free NVIDIA key; quick test of candidate models (image input plus a tool call); pick the default for `.env` (ADR 0003) · #1
-- [ ] The model adapter: one function, provider and model set in `.env` (`nim` or `ollama`) · #2
-- [ ] Current page to an image; room labels with positions from the PDF text layer (ADR 0002) · #3
+- [ ] (build) Free NVIDIA key; quick test of candidate models (image input plus a tool call); pick the default for `.env` (ADR 0003) · #1
+- [ ] (build) The model adapter: one function, provider and model set in `.env` (`nim` or `ollama`) · #2
+- [ ] (build) Current page to an image; room labels with positions from the PDF text layer (ADR 0002) · #3
 - [ ] Tools `place_icon(icon_type, page, x, y)` and `ask_user(question)` · #4
 - [ ] Agent loop by hand: call, run tools, stop when done, turn limit (ADR 0001) · #5
 - [ ] Validation: known icon type, x and y within 0–100, current page only, ask instead of guessing · #6
