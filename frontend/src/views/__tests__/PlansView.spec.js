@@ -116,7 +116,7 @@ describe('PlansView: the register', () => {
       body: PLANS,
     })
     expect(wrapper.get('[role="alert"]').text()).toContain(
-      'Couldn’t load your plans: The server isn’t answering.',
+      'Couldn’t load your plans: the server didn’t answer. They’re stored on the server, so nothing has been lost.',
     )
     await wrapper.get('[role="alert"] button').trigger('click')
     await flushPromises()
@@ -276,7 +276,9 @@ describe('PlansView: starting a new plan', () => {
     expect(wrapper.get('.first .slot').text()).toContain(
       'Drop a floor plan PDF on this page to start your first plan',
     )
-    expect(wrapper.get('.sample strong').text()).toBe('Or try it on a sample plan first')
+    expect(wrapper.get('.sample strong .only-wide').text()).toBe('Or try it on a sample plan first')
+    // on a phone there's no drop slot before it, so no "Or"
+    expect(wrapper.get('.sample strong .only-narrow-phone').text()).toBe('Try it on a sample plan')
   })
 })
 
@@ -353,5 +355,76 @@ describe('PlansView: delete', () => {
     expect(wrapper.get('dialog[open]').text()).toContain(
       'This deletes the plan and its PDF. It can’t be undone.',
     )
+  })
+})
+
+describe('PlansView: Gate 4 fixes', () => {
+  const more = (wrapper, i = 0) => rows(wrapper)[i].get('[aria-haspopup="menu"]')
+
+  it('a renamed plan moves to the top: it’s now the most recently saved', async () => {
+    const { wrapper } = await dashboard(
+      { status: 200, body: PLANS },
+      {
+        status: 200,
+        body: { ...PLANS[1], name: 'Flat 304, final', updated_at: '2099-01-01T00:00:00Z' },
+      },
+    )
+    await more(wrapper, 1).trigger('click')
+    await wrapper.get('[role="menuitem"]').trigger('click')
+    await wrapper.get('#rn').setValue('Flat 304, final')
+    await wrapper.get('#rn').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(rows(wrapper)[0].get('.name a').text()).toBe('Flat 304, final')
+  })
+
+  it('a blank name is refused before sending, and the field stays focused', async () => {
+    const { wrapper, fetchMock } = await dashboard({ status: 200, body: PLANS })
+    await more(wrapper).trigger('click')
+    await wrapper.get('[role="menuitem"]').trigger('click')
+    await wrapper.get('#rn').setValue('  ')
+    await wrapper.get('#rn').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('#rn-help').text()).toBe('Give the plan a name.')
+    expect(document.activeElement.id).toBe('rn')
+  })
+
+  it('the menu takes ↑ ↓ and closes when focus leaves it', async () => {
+    const { wrapper } = await dashboard({ status: 200, body: PLANS })
+    await more(wrapper).trigger('click')
+    const menu = wrapper.get('[role="menu"]')
+    const [renameItem, deleteItem] = menu.findAll('[role="menuitem"]')
+    renameItem.element.focus()
+    await menu.trigger('keydown', { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(deleteItem.element)
+    await menu.trigger('keydown', { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(renameItem.element)
+    await menu.trigger('focusout', { relatedTarget: document.body })
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+  })
+
+  it('after a delete, focus goes to the register’s heading; Esc can’t close it mid-delete', async () => {
+    let finish
+    const { wrapper } = await dashboard({ status: 200, body: PLANS })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise((resolve) => (finish = resolve))),
+    )
+    await more(wrapper).trigger('click')
+    await wrapper
+      .findAll('[role="menuitem"]')
+      .find((b) => b.text() === 'Delete plan…')
+      .trigger('click')
+    const dialog = wrapper.get('dialog[open]')
+    await dialog
+      .findAll('button')
+      .find((b) => b.text() === 'Delete plan')
+      .trigger('click')
+    const esc = new Event('cancel', { cancelable: true })
+    dialog.element.dispatchEvent(esc)
+    expect(esc.defaultPrevented).toBe(true)
+    finish({ ok: true, status: 204 })
+    await flushPromises()
+    expect(document.activeElement.id).toBe('lib-title')
   })
 })

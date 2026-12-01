@@ -38,9 +38,16 @@ async function load() {
   try {
     plans.value = await listPlans()
   } catch (err) {
-    error.value = err.message
+    // as the prototype: what happened, and that nothing is lost
+    error.value =
+      err.status === 0
+        ? 'Couldn’t load your plans: the server didn’t answer.'
+        : `Couldn’t load your plans. ${err.message}`
   }
 }
+// newest save first, as the API sends them (kept after a rename)
+const newestFirst = (a, b) =>
+  a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : 0
 onMounted(load)
 
 const meta = computed(() => plans.value && count(plans.value.length, 'plan'))
@@ -82,6 +89,16 @@ function onKeydown(event) {
   const id = menuFor.value
   menuFor.value = null
   document.querySelector(`[data-menu="${id}"]`)?.focus()
+}
+// ↑ ↓ move between the menu's items; Tab out of it closes it
+function onMenuKey(event) {
+  const items = [...event.currentTarget.querySelectorAll('[role="menuitem"]')]
+  const at = items.indexOf(document.activeElement)
+  const step = event.key === 'ArrowDown' ? 1 : -1
+  items[(at + step + items.length) % items.length]?.focus()
+}
+function onMenuFocusOut(event) {
+  if (!event.currentTarget.contains(event.relatedTarget)) menuFor.value = null
 }
 onMounted(() => {
   document.addEventListener('click', closeMenu)
@@ -167,6 +184,8 @@ async function confirmDelete() {
   }
   plans.value = plans.value.filter((p) => p.id !== d.plan.id)
   deleting.value = null
+  // the row (and its ⋯ button) is gone, so focus goes to the register's heading
+  nextTick(() => document.getElementById('lib-title')?.focus())
 }
 const deleteWhat = (plan) =>
   plan.icon_count
@@ -189,15 +208,22 @@ async function finishRename() {
   if (!r || r.saving) return
   const plan = plans.value.find((p) => p.id === r.id)
   if (r.name.trim() === plan.name) return (renaming.value = null)
+  if (!r.name.trim()) return refuseRename(r, 'Give the plan a name.')
   r.saving = true
   try {
     const saved = await renamePlan(r.id, r.name.trim())
     Object.assign(plan, { name: saved.name, updated_at: saved.updated_at })
+    plans.value.sort(newestFirst) // it's now the most recently saved
     renaming.value = null
   } catch (err) {
-    r.error = err.message
     r.saving = false
+    refuseRename(r, err.message)
   }
+}
+// the sentence under the field, and the field focused again to fix it
+function refuseRename(r, message) {
+  r.error = message
+  nextTick(() => document.getElementById('rn')?.focus())
 }
 </script>
 
@@ -216,7 +242,7 @@ async function finishRename() {
         <div class="first">
           <p class="note note-error" role="alert">
             <AppIcon name="alert" class="danger-icon" />
-            <span>Couldn’t load your plans: {{ error }}</span>
+            <span> {{ error }} They’re stored on the server, so nothing has been lost. </span>
             <button type="button" class="btn btn-secondary btn-sm" @click="load">Try again</button>
           </p>
         </div>
@@ -264,7 +290,10 @@ async function finishRename() {
           <div class="sample">
             <img class="thumb" :src="sampleImage" alt="" />
             <span>
-              <strong>Or try it on a sample plan first</strong>
+              <strong
+                ><span class="only-wide">Or try it on a sample plan first</span
+                ><span class="only-narrow-phone">Try it on a sample plan</span></strong
+              >
               <small class="num">2BHK Residence · 2 pages drawn to IS 962 · no icons yet</small>
             </span>
             <button
@@ -283,7 +312,7 @@ async function finishRename() {
       <!-- the register -->
       <section v-else>
         <div class="library-head">
-          <h2 id="lib-title">Saved plans</h2>
+          <h2 id="lib-title" tabindex="-1">Saved plans</h2>
           <span class="meta num">{{ meta }}</span>
         </div>
         <table class="register">
@@ -318,7 +347,8 @@ async function finishRename() {
                     maxlength="120"
                     aria-describedby="rn-help"
                     :aria-invalid="!!renaming.error"
-                    :disabled="renaming.saving"
+                    :readonly="renaming.saving"
+                    :aria-busy="renaming.saving"
                     @keydown.enter.prevent="finishRename"
                     @keydown.esc.stop="renaming = null"
                     @blur="finishRename"
@@ -372,7 +402,14 @@ async function finishRename() {
                   >
                     <AppIcon name="more" />
                   </button>
-                  <div v-if="menuFor === plan.id" class="menu" role="menu">
+                  <div
+                    v-if="menuFor === plan.id"
+                    class="menu"
+                    role="menu"
+                    @keydown.down.prevent="onMenuKey"
+                    @keydown.up.prevent="onMenuKey"
+                    @focusout="onMenuFocusOut"
+                  >
                     <button type="button" role="menuitem" @click="startRename(plan)">Rename</button>
                     <hr />
                     <button type="button" role="menuitem" class="danger" @click="askDelete(plan)">
@@ -417,6 +454,7 @@ async function finishRename() {
     <AppDialog
       v-model:open="askingDelete"
       :title="deleting ? `Delete “${deleting.plan.name}”?` : 'Delete plan?'"
+      :close-button="!deleting?.busy"
       alert
     >
       <p v-if="deleting">{{ deleteWhat(deleting.plan) }}</p>
@@ -444,6 +482,13 @@ async function finishRename() {
 </template>
 
 <style scoped>
+/* a refused rename: the sentence in the danger colour (the register's small text is muted) */
+.register .name small.error-text {
+  color: var(--danger);
+}
+#lib-title:focus {
+  outline: none; /* focused only to keep keyboard users in place after a delete */
+}
 /* the thumbnail frame holds page 1 drawn 94px wide; a tall page shows its top */
 .plan-thumb {
   display: block;
