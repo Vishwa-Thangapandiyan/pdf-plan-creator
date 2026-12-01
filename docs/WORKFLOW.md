@@ -23,7 +23,7 @@ flowchart LR
 
 ## Now
 
-**Step 5: AI agent** (tutor mode: Vishwa writes `backend/src/agent/` in JavaScript; Claude builds the plumbing, #1–#3, and the panel UI), on branch `step-5-agent`. Vishwa's key is in `.env` (1 Dec 2026). Next is the first unticked task below. Step 4 is merged and tagged `step-4`.
+**Step 5: AI agent** (tutor mode: Vishwa writes `backend/src/agent/` in JavaScript; Claude built the plumbing, #1–#3, and builds the panel UI), on branch `step-5-agent`. Next: Vishwa writes the tools (#4). Vishwa's key is in `.env` (1 Dec 2026). Next is the first unticked task below. Step 4 is merged and tagged `step-4`.
 
 ## Gates: what closes a step
 
@@ -139,7 +139,7 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 
 - [x] (build) Free NVIDIA key; quick test of candidate models (image input plus a tool call); pick the default for `.env` (ADR 0003) · #1: Nemotron 3.5 VL stays the default, Step 5 preview is the backup; grounding with room labels fixed the positions
 - [x] (build) The model adapter: one function, provider and model set in `.env` (`nim` or `ollama`) · #2: `createChat(config.model)` in `backend/src/model/chat.js`
-- [ ] (build) Current page to an image; room labels with positions from the PDF text layer (ADR 0002) · #3
+- [x] (build) Current page to an image; room labels with positions from the PDF text layer (ADR 0002) · #3: `readPage(pdfBytes, page)` in `backend/src/pages/read-page.js`
 - [ ] Tools `place_icon(icon_type, page, x, y)` and `ask_user(question)` · #4
 - [ ] Agent loop by hand: call, run tools, stop when done, turn limit (ADR 0001) · #5
 - [ ] Validation: known icon type, x and y within 0–100, current page only, ask instead of guessing · #6

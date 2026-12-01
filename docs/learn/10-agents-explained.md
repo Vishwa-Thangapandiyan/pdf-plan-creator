@@ -1,6 +1,6 @@
 # 10 · Agents, explained with this app
 
-> ⏱ About 7 minutes · Code: none yet. You write `backend/src/agent/` in Step 5 (tutor mode). This page gives you the words first, so the code has somewhere to land.
+> ⏱ About 8 minutes · Code: none yet. You write `backend/src/agent/` in Step 5 (tutor mode). This page gives you the words first, so the code has somewhere to land.
 
 ## 🧭 In short
 
@@ -105,6 +105,21 @@ Asked for "a TV in the gym", both called `ask_user`: there's no gym.
 **Two lessons for your code:**
 - **Grounding works.** Give the model the facts, and it stops guessing.
 - **Never trust the arguments.** `640` is a real answer a model gave. Your validation (#6) has to catch it.
+
+---
+
+## 8 · What's ready for you to call?
+
+Two functions do the plumbing, so your code only does the agent part:
+
+| Function | Give it | You get back |
+|---|---|---|
+| `createChat(config.model)` in `backend/src/model/chat.js` | Once: the settings from `.env`. Then `chat({ messages, tools })` | `{ message, finishReason, usage }` |
+| `readPage(pdfBytes, page)` in `backend/src/pages/read-page.js` | The PDF and a page number | `{ image, labels }`, e.g. `{ text: 'KITCHEN', x: 63.7, y: 58.1 }` |
+
+- `finishReason` is `'stop'` (it answered) or `'tool_calls'` (it wants tools run). That one word drives your loop.
+- `labels` holds **every** line of text with two or more letters, so title-block words like "GROUND FLOOR PLAN" are in it too. A scanned page gives an empty list.
+- When something fails, both throw an error whose message says what to do (no key, the model is busy, there's no such page).
 
 ---
 
