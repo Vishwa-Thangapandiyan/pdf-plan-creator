@@ -11,19 +11,19 @@ flowchart LR
   G1 --> S2["Step 2<br/>Backend API"] --> G2{{Gate 2}}
   G2 --> S3["Step 3<br/>PDF editor"] --> G3{{Gate 3}}
   G3 --> S4["Step 4<br/>Screens and saving"] --> G4{{Gate 4}}
-  G4 --> S5["Step 5<br/>AI agent<br/>(tutor mode)"] --> G5{{Gate 5}}
+  G4 --> S5["Step 5<br/>AI agent"] --> G5{{Gate 5}}
   S6["Step 6: quality and delivery<br/>(runs alongside 1–5)"] -.-> G5
 ```
 
 - **One step at a time, in this order.** A step starts only when the previous gate has passed. Step 6 is not a phase: its items are done as the step they belong to finishes (each step adds its own end-to-end tests and learning docs).
 - **Design before code.** A screen is changed in `docs/DESIGN.md` and the prototype in `docs/design/prototypes/` first, then in the Vue app. After Gate 0 the template is frozen as v1; changing it means editing DESIGN.md §9 and saying why.
 - **One branch per step:** `step-1-foundation`, `step-2-api`, and so on. One commit per task. When the gate passes, merge to `main` and tag it `step-N`.
-- **Every open task is a GitHub issue** ([pdf-plan-creator issues](https://github.com/Vishwa-Thangapandiyan/pdf-plan-creator/issues), one milestone per step, labelled `tutor mode` or `build mode`). Its number is at the end of the task line. The task's commit ends with `Closes #N`, so the issue closes when the step merges to `main`.
+- **Every open task is a GitHub issue** ([pdf-plan-creator issues](https://github.com/Vishwa-Thangapandiyan/pdf-plan-creator/issues), one milestone per step, labelled `build mode` (`tutor mode` on older issues)). Its number is at the end of the task line. The task's commit ends with `Closes #N`, so the issue closes when the step merges to `main`.
 - **Every session:** open this file, find **Now**, take the first unticked task, run the task loop (`AGENTS.md`), tick it, and commit. End the session by saying what changed and what Vishwa should read.
 
 ## Now
 
-**Step 5: AI agent** (tutor mode: Vishwa writes `backend/src/agent/` in JavaScript; Claude built the plumbing, #1–#3, and builds the panel UI), on branch `step-5-agent`. Next: Vishwa writes the tools (#4). Vishwa's key is in `.env` (1 Dec 2026). Next is the first unticked task below. Step 4 is merged and tagged `step-4`.
+**Step 5: AI agent** (build mode since 3 Dec 2026: Claude writes `backend/src/agent/` too, and Vishwa learns it by reading `docs/learn/12-agent-code.md`, which puts the Python version beside each idea), on branch `step-5-agent`. Vishwa's key is in `.env` (1 Dec 2026). Next is the first unticked task below. Step 4 is merged and tagged `step-4`.
 
 ## Gates: what closes a step
 
@@ -135,12 +135,12 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 - [x] Tests: beforeunload before load, failed and double-clicked Save and leave, viewer → editor through the router; PlansView test reads MAX_UPLOAD_MB instead of "20MB"
 - Deferred, with reasons: the phone's tap-to-zoom view (phones are view-only, and the browser's own pinch zoom works because the viewport doesn't block scaling) → Step 6; the page count in the New plan dialog (needs PDF.js to parse the file before upload) → Step 6; the drop overlay can't name the file (browsers hide it until the drop).
 
-## Step 5: AI agent (TUTOR MODE: Vishwa writes `backend/src/agent/`, the tools, loop and validation; the plumbing and the panel UI are build mode) · `step-5-agent`
+## Step 5: AI agent (build mode; Vishwa reads the agent code to learn it) · `step-5-agent`
 
 - [x] (build) Free NVIDIA key; quick test of candidate models (image input plus a tool call); pick the default for `.env` (ADR 0003) · #1: Nemotron 3.5 VL stays the default, Step 5 preview is the backup; grounding with room labels fixed the positions
 - [x] (build) The model adapter: one function, provider and model set in `.env` (`nim` or `ollama`) · #2: `createChat(config.model)` in `backend/src/model/chat.js`
 - [x] (build) Current page to an image; room labels with positions from the PDF text layer (ADR 0002) · #3: `readPage(pdfBytes, page)` in `backend/src/pages/read-page.js`
-- [ ] Tools `place_icon(icon_type, page, x, y)` and `ask_user(question)` · #4
+- [x] Tools `place_icon(icon_type, page, x, y)` and `ask_user(question)` · #4: in `backend/src/agent/tools.js`, with a `room` input added; on the sample, "kitchen" gave KITCHEN 65, 60 and "gym" gave a question naming the closest rooms
 - [ ] Agent loop by hand: call, run tools, stop when done, turn limit (ADR 0001) · #5
 - [ ] Validation: known icon type, x and y within 0–100, current page only, ask instead of guessing · #6
 - [ ] Swap the hand-written loop for the SDK's tool runner and compare · #7
@@ -154,7 +154,7 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 
 - [ ] Sample plans in `samples/` (the 2-page `2bhk-sample.pdf` exists since Step 2): one free-to-use plan from online (licence noted) plus three drawn to IS 962 (text labels; scanned with no text; multi-page) · #11
 - [ ] Playwright tests for every item on the spec's acceptance criteria list (built up step by step in `docs/ACCEPTANCE.md`) · #12
-- [ ] Agent eval set (Vishwa): a box per room on each test plan, instructions with expected rooms; a placement passes inside the right box; a question about a room that doesn't exist passes. Results per model in `docs/evals/agent-scores.md`; re-run whenever the prompt, tools or model change · #13
+- [ ] Agent eval set: a box per room on each test plan, instructions with expected rooms; a placement passes inside the right box; a question about a room that doesn't exist passes. Results per model in `docs/evals/agent-scores.md`; re-run whenever the prompt, tools or model change · #13
 - [ ] README, `docs/learn/API.md`, a short demo video · #14
 - [ ] `docs/learn/08`, `09` · #15
 - [ ] Deferred from Gates 3–4: phone tap-to-zoom · #16; page count in the New plan dialog · #17; rulers kept in view when zoomed · #18; current page in the URL · #19

@@ -5,7 +5,7 @@
 //   cd backend
 //   node --env-file=../.env scripts/try-tools.mjs "put a fire extinguisher in the kitchen"
 //
-// It imports `tools` from src/agent/tools.js, the file you write.
+// It imports `tools` from src/agent/tools.js.
 
 import { readFileSync } from 'node:fs'
 import { loadConfig } from '../src/config.js'
