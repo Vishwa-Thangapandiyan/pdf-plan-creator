@@ -26,7 +26,10 @@ const says = (content) => ({ role: 'assistant', content })
 const kitchen = { icon_type: 'fire_extinguisher', page: 1, room: 'KITCHEN', x: 65, y: 60 }
 const page = {
   image: 'data:image/png;base64,AAAA',
-  labels: [{ text: 'KITCHEN', x: 63.7, y: 58.1 }],
+  labels: [
+    { text: 'KITCHEN', x: 63.7, y: 58.1 },
+    { text: 'LIVING / DINING', x: 39.3, y: 60.8 },
+  ],
   pageNumber: 1,
   instruction: 'put a fire extinguisher in the kitchen',
 }
@@ -117,6 +120,28 @@ describe('runAgent', () => {
     ])
   })
 
+  it('checks every placement, and keeps refusing a model that never gets it right', async () => {
+    const inPixels = call('place_icon', { ...kitchen, x: 640, y: 610 })
+    const { chat, sent } = scriptedModel(asks(inPixels))
+
+    const result = await runAgent({ chat, ...page })
+
+    expect(result).toMatchObject({ suggestions: [], stoppedAtLimit: true })
+    expect(sent).toHaveLength(TURN_LIMIT)
+    expect(sent[1].messages.at(-1).content).toBe(
+      'Error: x is 640, but positions are percent from 0 to 100. It looks like pixels; use ' +
+        'percent of the page instead. The room label positions you were given use the same unit.',
+    )
+  })
+
+  it('keeps the good placements of a reply and refuses only the bad one', async () => {
+    const good = call('place_icon', kitchen)
+    const bad = call('place_icon', { ...kitchen, icon_type: 'gym_mat' })
+    const { chat } = scriptedModel(asks(good, bad), says('Done.'))
+    const { suggestions } = await runAgent({ chat, ...page })
+    expect(suggestions.map((icon) => icon.icon_type)).toEqual(['fire_extinguisher'])
+  })
+
   it('refuses an empty question', async () => {
     const { chat, sent } = scriptedModel(asks(call('ask_user', { question: ' ' })), says('Ok.'))
     const result = await runAgent({ chat, ...page })
@@ -129,7 +154,8 @@ describe('describePage', () => {
   it('lists the text on the page with positions, then the instruction', () => {
     expect(describePage(page.labels, 2, 'add a sofa')).toBe(
       'Page 2 of a floor plan, shown in the picture. Text printed on the page, with the centre ' +
-        'of each as x, y in percent: KITCHEN at 63.7, 58.1.\nInstruction: add a sofa',
+        'of each as x, y in percent: KITCHEN at 63.7, 58.1; LIVING / DINING at 39.3, 60.8.\n' +
+        'Instruction: add a sofa',
     )
   })
 

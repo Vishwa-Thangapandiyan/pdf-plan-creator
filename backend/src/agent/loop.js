@@ -9,6 +9,7 @@
 
 import { ICON_TYPES } from '../icon-types.js'
 import { tools } from './tools.js'
+import { checkPlacement } from './validate.js'
 
 export const TURN_LIMIT = 5 // model calls per instruction; a confused model can't loop forever
 
@@ -72,7 +73,7 @@ export async function runAgent({
     // Run every tool it asked for, and answer each one by its id.
     let question = null
     for (const call of calls) {
-      const outcome = runTool(call, { pageNumber })
+      const outcome = runTool(call, { pageNumber, labels })
       if (outcome.icon) suggestions.push(outcome.icon)
       if (outcome.question) question = outcome.question
       messages.push({ role: 'tool', tool_call_id: call.id, content: outcome.result })
@@ -87,7 +88,7 @@ export async function runAgent({
 
 // Does what one tool call asks, and says what happened in a sentence for the model.
 // Returns { result, icon? , question? }.
-export function runTool(call, { pageNumber }) {
+export function runTool(call, { pageNumber, labels = [] }) {
   const name = call.function?.name
   let args
   try {
@@ -98,13 +99,9 @@ export function runTool(call, { pageNumber }) {
   }
 
   if (name === 'place_icon') {
-    const icon = {
-      icon_type: args.icon_type,
-      page_number: args.page ?? pageNumber,
-      position_x: args.x,
-      position_y: args.y,
-      room: args.room ?? null,
-    }
+    // The harness: every placement is checked before it becomes a suggestion (validate.js).
+    const { icon, error } = checkPlacement(args, { pageNumber, labels })
+    if (error) return { result: `Error: ${error}` }
     return {
       icon,
       result: `Suggested ${icon.icon_type} in ${icon.room} at ${icon.position_x}, ${icon.position_y}.`,

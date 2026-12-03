@@ -117,6 +117,43 @@ def run_agent(chat, image, labels, page_number, instruction, turn_limit=5):
 
 ---
 
+## 3 · Why check what the model sends? (`validate.js`, #6)
+
+On 1 Dec a model sent **x: 640**, in pixels, for a page measured in percent. Saved as it was, that icon would sit far off the page. So **the harness never trusts the model's inputs**: `checkPlacement()` checks every `place_icon` before it becomes a suggestion.
+
+| Check | Refusal sent back to the model |
+|---|---|
+| One of the six icon types | `"gym_mat" isn't an icon type. Use one of: …` |
+| The page it was shown | `You can only place icons on page 1…` |
+| x and y are numbers, 0–100 | `x is 640, but positions are percent… It looks like pixels` |
+| The room is on this page | `There's no room called "GYM"… call ask_user` |
+
+A refusal isn't a crash. It goes back as the tool's result (`Error: …`), so **the model reads it and fixes itself** next turn. A model that never gets it right stops at the turn limit with nothing placed.
+
+```python
+def check_placement(args, page_number, labels):
+    icon_type, page = args.get("icon_type"), args.get("page", page_number)
+    x, y, room = args.get("x"), args.get("y"), args.get("room")
+    if icon_type not in ICON_TYPES:
+        return {"error": f"{icon_type!r} isn't an icon type. Use one of: {', '.join(ICON_TYPES)}."}
+    if page != page_number:
+        return {"error": f"You can only place icons on page {page_number}."}
+    for axis, value in (("x", x), ("y", y)):
+        if not isinstance(value, (int, float)) or not 0 <= value <= 100:
+            return {"error": f"{axis} is {value}, but positions are percent from 0 to 100."}
+    if labels and not any(same_room(label["text"], room) for label in labels):
+        return {"error": f"There's no room called {room!r} on this page. Call ask_user."}
+    return {"icon": {"icon_type": icon_type, "page_number": page,
+                     "position_x": x, "position_y": y, "room": room}}
+```
+
+<details><summary>More: why check when the tool's schema already says 0–100?</summary>
+
+The schema is a **request**, not a guarantee: models mostly follow it, sometimes don't. Some APIs can enforce a schema strictly ("structured outputs"), but the free NIM models here don't promise it. Our check is the one that can't be skipped. The editor and the database check the same rules again when the person saves.
+</details>
+
+---
+
 ## 📖 Words
 
 | Word | Meaning |
@@ -127,6 +164,8 @@ def run_agent(chat, image, labels, page_number, instruction, turn_limit=5):
 | Tool call | The model's request: a tool name plus its inputs as a JSON string |
 | Turn | One model call and the tools it asked for |
 | Turn limit | The most turns per instruction (5), so a confused model can't loop forever |
+| Harness | Our code around the model: the loop, the checks, what goes into each request |
+| Validation | Checking inputs before acting on them; here, every tool call the model sends |
 
 ## ✅ Check yourself
 
@@ -134,6 +173,7 @@ def run_agent(chat, image, labels, page_number, instruction, turn_limit=5):
 2. Why is `icon_type` an `enum` and not just a `string`?
 3. The model's inputs arrive as a string. What must the loop do before using them?
 4. How does the loop know the model has finished?
+5. The model sends x: 640. What happens next?
 
 <details><summary>Answers</summary>
 
@@ -141,6 +181,7 @@ def run_agent(chat, image, labels, page_number, instruction, turn_limit=5):
 2. So it can only pick one of the six types the database accepts.
 3. Parse the JSON (`JSON.parse` / `json.loads`), and handle it failing.
 4. Its reply has no tool calls: it answered in words.
+5. `checkPlacement()` refuses it; the refusal goes back as the tool result, and the model tries again next turn.
 </details>
 
 ## 🧪 Try it
