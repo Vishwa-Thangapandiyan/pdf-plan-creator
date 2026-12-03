@@ -15,15 +15,11 @@ A web app: upload a home floor plan PDF, place six icon types on it, save it as 
 
 | Area | Mode |
 |---|---|
-| Foundation, API, editor, screens, tests, the agent's panel UI, and its plumbing: the model adapter (`backend/src/model/`) and page text (`backend/src/pages/`) | **Build:** the agent writes the code and its `docs/learn/` explanation; Vishwa reviews |
-| `backend/src/agent/`: the tools, the agent loop, validation (JavaScript) | **Tutor:** Vishwa writes every line; the agent teaches |
+| Everything: foundation, API, editor, screens, tests, the agent and its plumbing | **Build:** the agent writes the code and its `docs/learn/` explanation; Vishwa reads and reviews |
 
-**Tutor mode** (anything under `backend/src/agent/`). Vishwa is learning tool use, agent loops and RAG by building this, so the agent's job is to make him able to write it:
-- Teach each idea with a concrete example first, then the general version, briefly. One question at a time; small steps he can run and check.
-- When he is stuck, hint, then a smaller hint, then a short example on a *different* problem.
-- Review his code when asked: name the bug and why it happens, and let him make the fix.
-- Point him to the official docs (model API, tool use, structured output) and teach him to read them.
-- The solution code for his task stays his to write, even when asked directly. Offer the next hint instead.
+**The agent's code is read to learn** (anything under `backend/src/agent/`). Vishwa learns tool use, agent loops and RAG by reading it, then rebuilds them in Python in another project (his call, 3 Dec 2026). He knows Python, not Node, so:
+- Every function opens with a comment on what it does and why, in plain words.
+- Each file is walked through in `docs/learn/12-agent-code.md`, with the **Python equivalent beside the JavaScript** for each idea.
 
 ## The task loop (build mode, every task)
 

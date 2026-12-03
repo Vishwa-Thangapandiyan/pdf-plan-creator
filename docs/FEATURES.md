@@ -75,7 +75,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | "Back to plans" is the spec's "Back to Dashboard" button (the dashboard's title is Plans) | Spec | 4 |
 | Phone layout: page buttons, plan, schedule underneath; tap the plan for a full-screen pinch-zoom view | Ours | 4 |
 
-## Agent (Step 5; Vishwa writes the agent, Claude builds the panel)
+## Agent (Step 5)
 | Feature | Source | Step |
 |---|---|---|
 | Type an instruction ("Add fire extinguishers by the kitchen door and the main entrance") | Spec | 5 |

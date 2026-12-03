@@ -1,6 +1,6 @@
 # 10 · Agents, explained with this app
 
-> ⏱ About 8 minutes · Code: none yet. You write `backend/src/agent/` in Step 5 (tutor mode). This page gives you the words first, so the code has somewhere to land.
+> ⏱ About 8 minutes · Code: `backend/src/agent/` (walked through in `12-agent-code.md`). This page gives you the words first, so the code has somewhere to land.
 
 ## 🧭 In short
 
