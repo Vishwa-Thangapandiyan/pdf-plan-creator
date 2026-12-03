@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { readPage } from '../src/pages/read-page.js'
+import { readLabels, readPage } from '../src/pages/read-page.js'
 import { pdfBytes } from './helpers/fixtures.js'
 
 const sample = readFileSync(new URL('../../samples/2bhk-sample.pdf', import.meta.url))
@@ -95,6 +95,11 @@ describe('readPage', () => {
       status: 400,
       message: `There’s no page ${page}: this plan has 2 pages.`,
     })
+  })
+
+  it('reads the same labels without drawing the page, for the Agent tab', async () => {
+    expect(await readLabels(sample, 1)).toEqual((await readPage(sample, 1)).labels)
+    await expect(readLabels(sample, 3)).rejects.toMatchObject({ status: 400 })
   })
 
   it('leaves the bytes it was given as they were', async () => {

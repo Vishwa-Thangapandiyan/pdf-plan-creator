@@ -44,7 +44,13 @@ const error = ref('')
 const gone = ref(false) // a 404: the plan was deleted, so trying again can't help
 const page = ref(1)
 const zoom = ref(100)
-const tab = ref('legend') // the Agent tab opens first once the agent exists (Step 5)
+// The Agent tab opens first when editing; the viewer and phones (which can't edit) show the Legend.
+const tab = ref(
+  mode !== 'view' && window.matchMedia?.('(min-width: 768px)').matches !== false
+    ? 'agent'
+    : 'legend',
+)
+const linked = ref(null) // a suggestion pointed at in the Agent tab, outlined on the plan
 const selected = ref(null) // the selected icon's key
 const armed = ref(null) // the icon type a click on the plan places
 const history = useIconHistory() // the icons as edited, with undo (Save sends them, Step 4)
@@ -53,6 +59,7 @@ watch(
   (isView, wasView) => {
     if (isView) document.documentElement.dataset.mode = 'view'
     else delete document.documentElement.dataset.mode
+    if (wasView !== undefined) tab.value = isView ? 'legend' : 'agent'
     armed.value = null
     selected.value = null
     // Back to the viewer from the editor (after Leave without saving): show the plan as saved,
@@ -114,10 +121,17 @@ onBeforeUnmount(() => pdfTask?.destroy())
 // before the API counted pages, so those show one page until then).
 const pageCount = computed(() => pdf.value?.numPages ?? plan.value?.page_count ?? 1)
 const iconsOn = (number) => history.icons.value.filter((icon) => icon.page_number === number)
+// the pages list counts the plan's icons, not suggestions waiting to be accepted
 const iconCounts = computed(() =>
-  Array.from({ length: pageCount.value }, (_, i) => iconsOn(i + 1).length),
+  Array.from(
+    { length: pageCount.value },
+    (_, i) => iconsOn(i + 1).filter((icon) => !icon.suggested).length,
+  ),
 )
-const pageIcons = computed(() => iconsOn(page.value))
+// suggestions show only where they can be reviewed: not on a phone, not in the viewer
+const pageIcons = computed(() =>
+  iconsOn(page.value).filter((icon) => editing.value || !icon.suggested),
+)
 watch(page, () => (selected.value = null)) // the selection belongs to the page it's on
 
 // ---- editing: each change goes through the history, so it can be undone ----
@@ -146,6 +160,25 @@ function remove(key) {
   history.remove(key)
   if (selected.value === key) selected.value = null
 }
+// ---- the agent's suggestions (AgentPanel.vue): one change each, so each can be undone ----
+function suggest(list) {
+  history.suggest(list)
+}
+function accept(keys) {
+  history.accept(keys)
+}
+function reject(keys) {
+  history.removeAll(keys)
+  if (keys.includes(selected.value)) selected.value = null
+}
+const waiting = computed(() => history.icons.value.filter((icon) => icon.suggested))
+// pointing at a suggestion's row in the panel, or clicking it, shows it on its page
+function showSuggestion(key) {
+  const icon = history.icons.value.find((i) => i.key === key)
+  if (icon && icon.page_number !== page.value) page.value = icon.page_number
+  selected.value = key
+}
+
 function undo() {
   const before = history.icons.value
   history.undo()
@@ -169,6 +202,21 @@ function follow(before) {
 }
 
 // ---- saving (editor/use-saving.js) ----
+// Save with suggestions still waiting asks first: they aren't part of the plan until accepted.
+const askingSave = ref(false)
+function requestSave() {
+  if (waiting.value.length) askingSave.value = true
+  else save()
+}
+async function acceptAllAndSave() {
+  askingSave.value = false
+  accept(waiting.value.map((icon) => icon.key))
+  await save()
+}
+function saveWithout() {
+  askingSave.value = false
+  save()
+}
 const saving = useSaving({ planId: () => id, history })
 const unsaved = saving.unsaved
 const title = useTemplateRef('title')
@@ -237,8 +285,10 @@ const ACTIONS = {
   help: () => (showKeys.value = true),
   save: () => {
     title.value?.finish() // a rename being typed is kept first
-    save()
+    requestSave()
   },
+  accept: () => chosen()?.suggested && accept([selected.value]),
+  reject: () => chosen()?.suggested && reject([selected.value]),
   rename: () => title.value?.start(),
   undo,
   redo,
@@ -279,7 +329,8 @@ function onKeydown(event) {
     TAKES_OVER.has(shortcut.action) ||
     (shortcut.action === 'nudge' && chosen()) ||
     (shortcut.action === 'delete' && chosen() && !armed.value) ||
-    (shortcut.action === 'place' && armed.value)
+    (shortcut.action === 'place' && armed.value) ||
+    (['accept', 'reject'].includes(shortcut.action) && chosen()?.suggested)
   if (acts) event.preventDefault() // so Ctrl+Z doesn't also undo in the page, arrows don't scroll
   ACTIONS[shortcut.action](shortcut)
 }
@@ -359,6 +410,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         @click="panelOpen = !panelOpen"
       >
         <AppIcon name="panel" />
+        <span v-if="waiting.length" class="badge num" aria-hidden="true">{{ waiting.length }}</span>
       </button>
       <button
         id="save"
@@ -366,8 +418,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         class="btn btn-primary edit-only"
         aria-keyshortcuts="Control+S"
         title="Save · Ctrl+S"
-        :disabled="saving.saving.value || (!unsaved && !saving.failed.value)"
-        @click="save"
+        :disabled="saving.saving.value || (!unsaved && !saving.failed.value && !waiting.length)"
+        @click="requestSave"
       >
         <!-- while saving the status beside the title says "Saving…"; the button just waits -->
         <span class="save-label">Save plan</span><span class="save-short">Save</span>
@@ -397,10 +449,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :editable="editing"
         :viewing="viewing"
         :compact="phone"
+        :linked="linked"
         @retry="openDocument"
         @place="place"
         @move="move"
         @remove="remove"
+        @accept="(key) => accept([key])"
+        @reject="(key) => reject([key])"
       />
       <EditorSide
         v-model:tab="tab"
@@ -410,7 +465,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :pdf="pdf"
         :icon-counts="iconCounts"
         :viewing="viewing"
+        :plan-id="id"
         @close="panelOpen = false"
+        @suggest="suggest"
+        @accept="accept"
+        @reject="reject"
+        @link="linked = $event"
+        @select="showSuggestion"
       />
       <KeyboardSheet v-model:open="showKeys" />
 
@@ -435,6 +496,34 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <AppIcon name="close" :size="16" />
         </button>
       </div>
+
+      <AppDialog v-model:open="askingSave" title="Save plan">
+        <p>
+          {{ count(waiting.length, 'suggestion') }}
+          {{ waiting.length === 1 ? 'hasn’t' : 'haven’t' }} been accepted. If you save now,
+          {{ waiting.length === 1 ? 'it won’t' : 'they won’t' }} be part of the plan.
+        </p>
+        <template #footer="{ close }">
+          <button type="button" class="btn btn-quiet left" @click="close">Cancel</button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            :disabled="saving.saving.value || !unsaved"
+            @click="saveWithout"
+          >
+            Save without {{ waiting.length === 1 ? 'it' : 'them' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            autofocus
+            :disabled="saving.saving.value"
+            @click="acceptAllAndSave"
+          >
+            Accept all and save
+          </button>
+        </template>
+      </AppDialog>
 
       <AppDialog v-model:open="asking" title="Leave without saving?" alert>
         <p>

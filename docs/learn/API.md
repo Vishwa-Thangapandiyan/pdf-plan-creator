@@ -156,6 +156,16 @@ Delete the plan, its icons and its PDF file. **204 No Content**, with no body.
 |---|---|
 | 404 | `There’s no plan 7. It may have been deleted.` (also on a second delete) |
 
+## GET /api/plans/:id/pages/:page/labels
+The text printed on one page, with the centre of each line in percent from the top-left: what the agent is told, and what the editor's Agent tab lists as the rooms you can name. A scanned page has none.
+
+**200**: `{ "labels": [ { "text": "KITCHEN", "x": 63.7, "y": 58.1 }, … ] }`
+
+| Status | `error` |
+|---|---|
+| 400 | `There’s no page 3: this plan has 2 pages.` |
+| 404 | `There’s no plan 7. It may have been deleted.` |
+
 ## POST /api/plans/:id/agent
 Ask the agent for suggested icons on one page. The body is JSON: `{"page": 1, "instruction": "put a fire extinguisher in the kitchen"}`. **Nothing is saved**: the person accepts or rejects each suggestion, then saves with `PUT`. Takes a few seconds (one model call per turn, up to 5).
 

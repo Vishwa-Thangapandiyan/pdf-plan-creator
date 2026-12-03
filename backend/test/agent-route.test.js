@@ -116,3 +116,32 @@ describe('POST /api/plans/:id/agent', () => {
     expect(res.body.error).toMatch(/limit was reached/)
   })
 })
+
+describe('GET /api/plans/:id/pages/:page/labels', () => {
+  let db, uploadDir, app
+  beforeAll(async () => {
+    db = await freshTestDatabase()
+    uploadDir = await mkdtemp(path.join(tmpdir(), 'plancreator-labels-'))
+    app = createApp({ db, uploadDir, maxUploadMb: 1 })
+  })
+  afterAll(async () => {
+    await db?.end()
+    if (uploadDir) await rm(uploadDir, { recursive: true, force: true })
+  })
+
+  it('lists the text on the page with positions in percent', async () => {
+    const plan = (await request(app).post('/api/plans/sample').expect(201)).body
+    const res = await request(app).get(`/api/plans/${plan.id}/pages/2/labels`).expect(200)
+    expect(res.body.labels).toContainEqual(expect.objectContaining({ text: 'FIRST FLOOR PLAN' }))
+  })
+
+  it.each(['3', '0', 'abc'])('refuses page %s with a sentence', async (page) => {
+    const plan = (await request(app).post('/api/plans/sample').expect(201)).body
+    const res = await request(app).get(`/api/plans/${plan.id}/pages/${page}/labels`).expect(400)
+    expect(res.body.error).toMatch(/: this plan has 2 pages\.$/)
+  })
+
+  it('answers 404 for a plan that does not exist', async () => {
+    await request(app).get('/api/plans/999999/pages/1/labels').expect(404)
+  })
+})

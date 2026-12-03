@@ -16,7 +16,8 @@ const pressing = (target) => target?.closest?.('button, a[href], summary')
  * The action a key press asks for, or null when it's not a shortcut (or the person is typing,
  * or a dialog is open). Actions: help, undo, redo, zoom-in, zoom-out, fit, escape, delete,
  * place (Enter: the armed type at the centre of the view), nudge { dx, dy } in percent,
- * arm { type }, next-page, previous-page, save (Ctrl+S), rename (F2).
+ * arm { type }, next-page, previous-page, save (Ctrl+S), rename (F2), accept and reject (A, R: the
+ * selected suggestion).
  */
 export function shortcutFor(event) {
   // Ctrl+S saves from anywhere, even mid-rename, rather than open the browser's "Save page as"
@@ -40,6 +41,8 @@ export function shortcutFor(event) {
   if (key === 'Escape') return { action: 'escape' }
   if (key === 'Delete' || key === 'Backspace') return { action: 'delete' }
   if (key === 'Enter' && !pressing(event.target)) return { action: 'place' }
+  if (key === 'a' || key === 'A') return { action: 'accept' }
+  if (key === 'r' || key === 'R') return { action: 'reject' }
   if (key === 'PageDown') return { action: 'next-page' }
   if (key === 'PageUp') return { action: 'previous-page' }
   if (NUDGE[key]) {
@@ -63,6 +66,7 @@ export const SHEET = [
   { does: 'Move the selected icon 0.1% (with Shift, 1%)', keys: [['←'], ['→'], ['↑'], ['↓']] },
   { does: 'Choose an icon type (in the order listed)', keys: [['1'], ['…'], ['6']] },
   { does: 'Delete the selected icon', keys: [['Delete']] },
+  { does: 'Accept · reject the selected suggestion', keys: [['A'], ['R']], separator: '·' },
   { does: 'Rename the plan', keys: [['F2']] },
   {
     does: 'Undo · redo',

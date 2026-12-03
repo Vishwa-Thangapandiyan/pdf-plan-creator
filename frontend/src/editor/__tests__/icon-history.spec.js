@@ -78,4 +78,59 @@ describe('the icon history', () => {
     history.redo()
     expect(history.icons.value).toHaveLength(2)
   })
+
+  describe('suggested icons from the agent', () => {
+    const fromAgent = [
+      {
+        page_number: 1,
+        icon_type: 'fire_extinguisher',
+        position_x: 65,
+        position_y: 60,
+        room: 'KITCHEN',
+      },
+      { page_number: 1, icon_type: 'tv', position_x: 40, position_y: 60, room: 'LIVING / DINING' },
+    ]
+
+    it('adds a whole reply as one change, marked as suggested with its room', () => {
+      const history = loaded()
+      const keys = history.suggest(fromAgent)
+      expect(keys).toHaveLength(2)
+      expect(history.icons.value.slice(2)).toEqual([
+        { key: keys[0], ...fromAgent[0], suggested: true },
+        { key: keys[1], ...fromAgent[1], suggested: true },
+      ])
+      history.undo() // one undo takes back the whole reply
+      expect(history.icons.value).toHaveLength(2)
+    })
+
+    it('accepts suggestions into ordinary icons, and undo puts them back as suggestions', () => {
+      const history = loaded()
+      const [first, second] = history.suggest(fromAgent)
+      history.accept([first])
+      expect(history.icons.value.find((i) => i.key === first)).toEqual({
+        key: first,
+        page_number: 1,
+        icon_type: 'fire_extinguisher',
+        position_x: 65,
+        position_y: 60,
+      })
+      expect(history.icons.value.find((i) => i.key === second).suggested).toBe(true)
+      history.undo()
+      expect(history.icons.value.find((i) => i.key === first).suggested).toBe(true)
+    })
+
+    it('rejects several at once in one change, and ignores keys it doesn’t have', () => {
+      const history = loaded()
+      const keys = history.suggest(fromAgent)
+      history.removeAll(keys)
+      expect(history.icons.value).toHaveLength(2)
+      history.undo()
+      expect(history.icons.value).toHaveLength(4)
+      const before = history.icons.value
+      history.removeAll(['nope'])
+      history.accept(['saved-4']) // not a suggestion: nothing to accept
+      history.suggest([])
+      expect(history.icons.value).toBe(before)
+    })
+  })
 })

@@ -34,6 +34,7 @@ const {
   editable = true,
   viewing = false,
   compact = false,
+  linked = null,
 } = defineProps({
   pdf: Object, // the PDF.js document, or null while it opens
   pdfError: String,
@@ -42,12 +43,13 @@ const {
   editable: { type: Boolean, default: true }, // false below 768px, and in the viewer
   viewing: Boolean, // the viewer: a saved plan to look at, with no editing hints
   compact: Boolean, // a phone: smaller icons
+  linked: String, // a suggestion pointed at in the Agent tab
 })
 const page = defineModel('page', { type: Number, required: true })
 const zoom = defineModel('zoom', { type: Number, required: true })
 const selected = defineModel('selected', { type: String, default: null }) // an icon's key
 const armed = defineModel('armed', { type: String, default: null }) // the icon type a click places
-const emit = defineEmits(['retry', 'place', 'move', 'remove'])
+const emit = defineEmits(['retry', 'place', 'move', 'remove', 'accept', 'reject'])
 
 // ---- the selected icon, and what the rulers mark ----
 const chosen = computed(() => icons.find((icon) => icon.key === selected.value) ?? null)
@@ -59,6 +61,9 @@ const mark = computed(
     null,
 )
 const label = (type) => ICON_TYPES[type]?.label ?? type
+// the agent's suggestions are counted apart: they aren't on the plan until accepted
+const waiting = computed(() => icons.filter((icon) => icon.suggested).length)
+const placed = computed(() => icons.length - waiting.value)
 // in a sentence: "a fire extinguisher", but "a TV"
 const inSentence = (text) => (text === text.toUpperCase() ? text : text.toLowerCase())
 const fmt = (n) => n.toFixed(2)
@@ -312,6 +317,7 @@ function onClickCapture(event) {
             :height="shownHeight"
             :icons="icons"
             :selected="selected"
+            :linked="linked"
             :armed="armed"
             :editable="editable"
             :compact="compact"
@@ -339,7 +345,36 @@ function onClickCapture(event) {
     </div>
 
     <div v-show="!armed" class="overlay readout" role="status" aria-live="polite">
-      <template v-if="chosen">
+      <template v-if="chosen?.suggested">
+        <span class="id">
+          <span class="what">{{ label(chosen.icon_type) }} <span class="tag">Suggested</span></span>
+          <small>{{ chosen.room }}</small>
+        </span>
+        <span class="xy2 num" title="Position as a percentage of the page, from the top-left">
+          <span>{{ fmt(mark.x) }}% across</span><span>{{ fmt(mark.y) }}% down</span>
+        </span>
+        <button
+          type="button"
+          class="iconbtn iconbtn-sm edit-only"
+          :aria-label="`Accept ${label(chosen.icon_type)}`"
+          aria-keyshortcuts="A"
+          title="Accept · A"
+          @click="emit('accept', chosen.key)"
+        >
+          <AppIcon name="check" />
+        </button>
+        <button
+          type="button"
+          class="iconbtn iconbtn-sm edit-only"
+          :aria-label="`Reject ${label(chosen.icon_type)}`"
+          aria-keyshortcuts="R"
+          title="Reject · R"
+          @click="emit('reject', chosen.key)"
+        >
+          <AppIcon name="close" />
+        </button>
+      </template>
+      <template v-else-if="chosen">
         <span class="what">{{ label(chosen.icon_type) }}</span>
         <span class="xy num" title="Position as a percentage of the page, from the top-left">
           {{ fmt(mark.x) }}% across · {{ fmt(mark.y) }}% down
@@ -355,6 +390,10 @@ function onClickCapture(event) {
           <AppIcon name="trash" />
         </button>
       </template>
+      <span v-else-if="waiting" class="idle num">
+        {{ placed ? `${count(placed, 'icon')} on this page` : 'No icons on this page yet' }} ·
+        {{ count(waiting, 'suggestion') }} to review
+      </span>
       <span v-else-if="icons.length" class="idle num">
         {{ count(icons.length, 'icon') }} on this page<template v-if="editable">
           · click one to select it</template

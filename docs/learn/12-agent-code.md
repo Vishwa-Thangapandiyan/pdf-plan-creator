@@ -171,6 +171,37 @@ The OpenAI SDK has the loop built in: `client.chat.completions.runTools()`. You 
 
 ---
 
+## 5 · What does the person see? (the Agent tab, #8)
+
+You open a plan. The **Agent** tab lists the rooms it can read (`KITCHEN`, `BEDROOM 1`…); click one to add it to your instruction. You type *"put a fire extinguisher in the kitchen"* and press Enter. It shows its steps and a Stop button. The answer comes back, and the icon appears **dashed** on the plan.
+
+```mermaid
+flowchart LR
+  A[Type, Send] --> B[POST /agent]
+  B --> C[Suggestions: dashed]
+  C -- Accept --> D[Ordinary icons]
+  C -- Reject --> E[Gone]
+  D --> F[Save]
+```
+
+**A suggestion is an ordinary icon with `suggested: true`** in the editor's icon history (`frontend/src/editor/icon-history.js`). That one flag gives everything else:
+
+| Because of the flag… | Where |
+|---|---|
+| it's drawn in a dashed box | `IconLayer.vue` |
+| Save leaves it out, and it isn't an "unsaved change" | `api/plans.js`, `use-saving.js` |
+| Accept clears the flag; Reject removes it; one Ctrl+Z undoes either, or a whole reply | `icon-history.js` |
+| Save with suggestions waiting asks: "Accept all and save" or "Save without them" | `EditorView.vue` |
+
+The panel itself is `frontend/src/components/editor/AgentPanel.vue`. There's no Python version of this part: it's the browser side, and in a Python project it would be whatever UI you build. The idea carries over, though: **the model only ever suggests, and a person decides.**
+
+<details><summary>More: answering the agent's question</summary>
+
+The agent remembers nothing between requests. So when it asks *"Did you mean CAR PARKING?"* and you answer *"yes"*, the panel sends all three together: your first instruction, its question and your answer. Python: `f"{first}\nYou asked: {question}\nThe answer: {answer}"`.
+</details>
+
+---
+
 ## 📖 Words
 
 | Word | Meaning |
@@ -183,6 +214,7 @@ The OpenAI SDK has the loop built in: `client.chat.completions.runTools()`. You 
 | Turn limit | The most turns per instruction (5), so a confused model can't loop forever |
 | Harness | Our code around the model: the loop, the checks, what goes into each request |
 | Validation | Checking inputs before acting on them; here, every tool call the model sends |
+| Suggested icon | An icon the agent proposed, dashed on the plan until a person accepts it |
 
 ## ✅ Check yourself
 
@@ -192,6 +224,7 @@ The OpenAI SDK has the loop built in: `client.chat.completions.runTools()`. You 
 4. How does the loop know the model has finished?
 5. The model sends x: 640. What happens next?
 6. Name one thing the SDK's runner hides that our loop shows.
+7. Why doesn't a suggested icon get saved?
 
 <details><summary>Answers</summary>
 
@@ -201,6 +234,7 @@ The OpenAI SDK has the loop built in: `client.chat.completions.runTools()`. You 
 4. Its reply has no tool calls: it answered in words.
 5. `checkPlacement()` refuses it; the refusal goes back as the tool result, and the model tries again next turn.
 6. That it hit the turn limit (it ends quietly), or the messages it builds, or its retries.
+7. It still has `suggested: true`; Save sends only accepted icons, so a person decides first.
 </details>
 
 ## 🧪 Try it

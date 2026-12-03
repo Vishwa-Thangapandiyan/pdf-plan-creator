@@ -5,9 +5,9 @@ import { atOrOn } from '@/format'
 // Saving the plan being edited: its name and all its icons, in one PUT that replaces the stored
 // icons (so saving twice never duplicates them). Nothing is saved until Save is pressed.
 //
-// "Unsaved" means the icon list isn't the one last saved, or the name changed. Every edit makes a
-// new list (icon-history.js), so comparing lists is enough, and undoing back to the saved list
-// counts as saved again.
+// "Unsaved" means the plan's icons aren't the ones last saved, or the name changed. Suggested
+// icons the agent made don't count: they aren't part of the plan until accepted, and Save leaves
+// them out. Undoing back to the saved icons counts as saved again.
 export function useSaving({ planId, history }) {
   const name = ref('') // the name as edited (renamed in the top bar)
   const savedName = ref('')
@@ -19,7 +19,7 @@ export function useSaving({ planId, history }) {
   const created = ref(null) // when the plan was made (ISO): a plan never saved since says so
 
   const unsaved = computed(
-    () => history.icons.value !== savedIcons.value || name.value !== savedName.value,
+    () => !samePlan(history.icons.value, savedIcons.value) || name.value !== savedName.value,
   )
   /** What the status beside the title says: unsaved, saving, saved, failed, or nothing. */
   const status = computed(() => {
@@ -72,4 +72,24 @@ export function useSaving({ planId, history }) {
   })
 
   return { name, unsaved, status, saving, failed, savedAt, lastSaved, since, reset, save }
+}
+
+// The same accepted icons, in the same places? Every edit makes a new list, so the same list
+// object means nothing changed; otherwise compare the accepted icons one by one.
+function samePlan(a, b) {
+  if (a === b) return true
+  if (!a || !b) return false
+  const placed = (list) => list.filter((icon) => !icon.suggested)
+  const [x, y] = [placed(a), placed(b)]
+  return (
+    x.length === y.length &&
+    x.every(
+      (icon, i) =>
+        icon.key === y[i].key &&
+        icon.icon_type === y[i].icon_type &&
+        icon.page_number === y[i].page_number &&
+        icon.position_x === y[i].position_x &&
+        icon.position_y === y[i].position_y,
+    )
+  )
 }

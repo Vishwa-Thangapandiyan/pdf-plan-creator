@@ -16,6 +16,24 @@ import { HttpError } from '../http-error.js'
 const IMAGE_WIDTH = 1024 // wide enough to read the plan, small enough to send quickly
 
 export async function readPage(pdfBytes, pageNumber, { imageWidth = IMAGE_WIDTH } = {}) {
+  return withPage(pdfBytes, pageNumber, async (page, pdf) => {
+    const viewport = page.getViewport({ scale: 1 }) // the page as displayed, rotation included
+    const labels = labelsOn(await page.getTextContent(), viewport)
+    const image = await pictureOf(page, pdf, imageWidth / viewport.width)
+    return { image, labels }
+  })
+}
+
+// Only the labels, without drawing the page: what the editor's Agent tab lists before anything
+// is asked (GET /api/plans/:id/pages/:page/labels).
+export async function readLabels(pdfBytes, pageNumber) {
+  return withPage(pdfBytes, pageNumber, async (page) =>
+    labelsOn(await page.getTextContent(), page.getViewport({ scale: 1 })),
+  )
+}
+
+// Opens the PDF, checks the page number, and hands `use` the page; closes the PDF afterwards.
+async function withPage(pdfBytes, pageNumber, use) {
   // PDF.js takes over the bytes it's given, so hand it a copy and keep the original intact.
   const task = getDocument({ data: new Uint8Array(pdfBytes), verbosity: 0 })
   try {
@@ -24,11 +42,7 @@ export async function readPage(pdfBytes, pageNumber, { imageWidth = IMAGE_WIDTH 
       const pages = pdf.numPages === 1 ? '1 page' : `${pdf.numPages} pages`
       throw new HttpError(400, `There’s no page ${pageNumber}: this plan has ${pages}.`)
     }
-    const page = await pdf.getPage(pageNumber)
-    const viewport = page.getViewport({ scale: 1 }) // the page as displayed, rotation included
-    const labels = labelsOn(await page.getTextContent(), viewport)
-    const image = await pictureOf(page, pdf, imageWidth / viewport.width)
-    return { image, labels }
+    return await use(await pdf.getPage(pageNumber), pdf)
   } finally {
     await task.destroy()
   }

@@ -1,0 +1,192 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+
+const api = vi.hoisted(() => ({ fetchLabels: vi.fn(), askAgent: vi.fn() }))
+vi.mock('@/api/plans', () => api)
+import AgentPanel from '../AgentPanel.vue'
+
+const LABELS = [
+  { text: 'KITCHEN', x: 63.7, y: 58.1 },
+  { text: 'CAR PARKING', x: 14.8, y: 60.8 },
+]
+const SUGGESTED = {
+  key: 'new-1',
+  page_number: 1,
+  icon_type: 'fire_extinguisher',
+  position_x: 65,
+  position_y: 60,
+  suggested: true,
+  room: 'KITCHEN',
+}
+
+beforeEach(() => {
+  api.fetchLabels.mockReset().mockResolvedValue(LABELS)
+  api.askAgent.mockReset()
+})
+
+async function panel(props = {}) {
+  const wrapper = mount(AgentPanel, { props: { planId: 7, page: 1, suggestions: [], ...props } })
+  await flushPromises()
+  return wrapper
+}
+async function ask(wrapper, words) {
+  await wrapper.get('textarea').setValue(words)
+  await wrapper.get('form').trigger('submit')
+}
+
+describe('AgentPanel', () => {
+  it('lists the room labels the agent can read, and a click adds one to the instruction', async () => {
+    const wrapper = await panel()
+    expect(api.fetchLabels).toHaveBeenCalledWith(7, 1)
+    expect(wrapper.text()).toContain('Room labels the agent can read on page 1')
+    await wrapper.get('textarea').setValue('put a TV in')
+    await wrapper.findAll('.labels button')[1].trigger('click')
+    expect(wrapper.get('textarea').element.value).toBe('put a TV in CAR PARKING')
+  })
+
+  it('says when a page has no text, like a scan', async () => {
+    api.fetchLabels.mockResolvedValue([])
+    const wrapper = await panel()
+    expect(wrapper.text()).toContain('Page 1 has no text the agent can read')
+  })
+
+  it('shows its steps while it works, with Stop, and nothing can be sent meanwhile', async () => {
+    let finish
+    api.askAgent.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const wrapper = await panel()
+    await ask(wrapper, 'put a fire extinguisher in the kitchen')
+
+    expect(api.askAgent).toHaveBeenCalledWith(
+      7,
+      { page: 1, instruction: 'put a fire extinguisher in the kitchen' },
+      { signal: expect.any(AbortSignal) },
+    )
+    expect(wrapper.get('.steps').text()).toContain('Read 2 labels on page 1')
+    expect(wrapper.get('.steps').text()).toContain('Choosing where each icon goes…')
+    expect(wrapper.get('textarea').attributes('disabled')).toBeDefined()
+
+    finish({
+      suggestions: [SUGGESTED],
+      question: null,
+      reply: 'Placed one.',
+      stopped_at_limit: false,
+    })
+    await flushPromises()
+    expect(wrapper.emitted('suggest')).toEqual([[[SUGGESTED]]])
+    expect(wrapper.text()).toContain('Placed one.')
+    expect(wrapper.find('.steps').exists()).toBe(false)
+  })
+
+  it('Stop cancels the request and says nothing changed', async () => {
+    api.askAgent.mockImplementation(
+      (id, body, { signal }) =>
+        new Promise((resolve, reject) =>
+          signal.addEventListener('abort', () =>
+            reject(Object.assign(new Error('Stopped.'), { cancelled: true })),
+          ),
+        ),
+    )
+    const wrapper = await panel()
+    await ask(wrapper, 'add a sofa')
+    await wrapper.get('.decide button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Stopped. Nothing was suggested; your plan hasn’t changed.')
+    expect(wrapper.emitted('suggest')).toBeUndefined()
+  })
+
+  it('shows a question, and sends the answer together with the first instruction', async () => {
+    api.askAgent.mockResolvedValueOnce({
+      suggestions: [],
+      question: 'I can’t find a garage on page 1. Did you mean CAR PARKING?',
+      reply: null,
+    })
+    const wrapper = await panel()
+    await ask(wrapper, 'put a fire extinguisher in the garage')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Did you mean CAR PARKING?')
+    expect(wrapper.get('textarea').attributes('placeholder')).toBe('Your answer')
+
+    api.askAgent.mockResolvedValueOnce({ suggestions: [], question: null, reply: 'Done.' })
+    await ask(wrapper, 'yes, car parking')
+    await flushPromises()
+    expect(api.askAgent.mock.calls[1][1].instruction).toBe(
+      'put a fire extinguisher in the garage\n' +
+        'You asked: I can’t find a garage on page 1. Did you mean CAR PARKING?\n' +
+        'The answer: yes, car parking',
+    )
+    expect(wrapper.get('.turn-you').text()).toContain('yes, car parking')
+  })
+
+  it('shows the API’s error, and Try again sends the same instruction', async () => {
+    api.askAgent.mockRejectedValueOnce(new Error('The model is busy. Try again in a minute.'))
+    const wrapper = await panel()
+    await ask(wrapper, 'add a sofa')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain(
+      'The model is busy. Try again in a minute. Nothing was suggested; your plan hasn’t changed.',
+    )
+    api.askAgent.mockResolvedValueOnce({ suggestions: [], question: null, reply: 'Done.' })
+    await wrapper.get('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(api.askAgent.mock.calls[1][1].instruction).toBe('add a sofa')
+    expect(wrapper.text()).toContain('Done.')
+  })
+
+  it('says when the agent hit its turn limit', async () => {
+    api.askAgent.mockResolvedValue({
+      suggestions: [],
+      question: null,
+      reply: null,
+      stopped_at_limit: true,
+    })
+    const wrapper = await panel()
+    await ask(wrapper, 'fill every room')
+    await flushPromises()
+    expect(wrapper.text()).toContain('stopped after 5 rounds without finishing')
+  })
+
+  it('lists suggestions to accept or reject, one at a time or all together', async () => {
+    const tv = { ...SUGGESTED, key: 'new-2', icon_type: 'tv', room: 'LIVING / DINING' }
+    api.askAgent.mockResolvedValue({ suggestions: [], question: null, reply: 'Placed two.' })
+    const wrapper = await panel()
+    await ask(wrapper, 'add a fire extinguisher and a TV')
+    await flushPromises()
+    await wrapper.setProps({ suggestions: [SUGGESTED, tv] })
+
+    const rows = wrapper.findAll('.listbox li')
+    expect(rows.map((row) => row.text())).toEqual(['Fire extinguisherKITCHEN', 'TVLIVING / DINING'])
+    await rows[1].trigger('mouseenter')
+    expect(wrapper.emitted('link').at(-1)).toEqual(['new-2'])
+    await wrapper.get('[aria-label="Accept TV, LIVING / DINING"]').trigger('click')
+    expect(wrapper.emitted('accept')).toEqual([[['new-2']]])
+    expect(wrapper.text()).toContain('Accepted 1 TV on page 1. Undo puts it back as a suggestion.')
+
+    await wrapper.findAll('.decide button').at(1).trigger('click') // Reject both
+    expect(wrapper.emitted('reject')).toEqual([[['new-1', 'new-2']]])
+    expect(wrapper.text()).toContain('Rejected 2 icons. Undo brings them back.')
+  })
+
+  it('keeps each page’s exchange, and reads each page’s labels once', async () => {
+    api.askAgent.mockResolvedValue({ suggestions: [], question: null, reply: 'Done on page 1.' })
+    const wrapper = await panel()
+    await ask(wrapper, 'add a sofa')
+    await flushPromises()
+    await wrapper.setProps({ page: 2 })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Room labels the agent can read on page 2')
+    await wrapper.setProps({ page: 1 })
+    expect(wrapper.text()).toContain('Done on page 1.')
+    expect(api.fetchLabels).toHaveBeenCalledTimes(2)
+  })
+
+  it('Enter sends, Shift+Enter doesn’t', async () => {
+    api.askAgent.mockResolvedValue({ suggestions: [], question: null, reply: 'Done.' })
+    const wrapper = await panel()
+    const box = wrapper.get('textarea')
+    await box.setValue('add a sofa')
+    await box.trigger('keydown', { key: 'Enter', shiftKey: true })
+    expect(api.askAgent).not.toHaveBeenCalled()
+    await box.trigger('keydown', { key: 'Enter' })
+    expect(api.askAgent).toHaveBeenCalledTimes(1)
+  })
+})

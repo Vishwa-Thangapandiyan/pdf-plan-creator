@@ -68,8 +68,9 @@ async function openEditor(...replies) {
   const fetchMock = answer(...replies)
   const wrapper = mount(EditorView, {
     props: { id: '7' },
-    // the icon layer needs a real canvas (Konva); it has its own tests and an e2e check
-    global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true } },
+    // the icon layer needs a real canvas (Konva), and the Agent tab calls the API itself; both have
+    // their own tests and an e2e check
+    global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true, AgentPanel: true } },
   })
   await flushPromises()
   return { wrapper, fetchMock }
@@ -160,26 +161,27 @@ describe('EditorView', () => {
     expect(toggle.attributes('aria-expanded')).toBe('true')
   })
 
-  it('opens on the Legend tab (the agent arrives in Step 5); the tabs switch by click or arrow key', async () => {
+  it('opens on the Agent tab; the tabs switch by click or arrow key', async () => {
     const { wrapper } = await openEditor({ status: 200, body: PLAN })
     const agentTab = wrapper.get('#tab-agent')
-    expect(wrapper.get('#tab-legend').attributes('aria-selected')).toBe('true')
-    expect(wrapper.get('#p-agent').attributes('hidden')).toBeDefined()
-    await agentTab.trigger('click')
+    const legendTab = wrapper.get('#tab-legend')
     expect(agentTab.attributes('aria-selected')).toBe('true')
     expect(wrapper.get('#p-legend').attributes('hidden')).toBeDefined()
-    expect(wrapper.get('#p-agent').attributes('hidden')).toBeUndefined()
-    await agentTab.trigger('keydown', { key: 'ArrowRight' })
-    expect(wrapper.get('#tab-legend').attributes('aria-selected')).toBe('true')
-    expect(wrapper.get('#tab-legend').attributes('tabindex')).toBe('0')
-    expect(agentTab.attributes('tabindex')).toBe('-1')
+    await legendTab.trigger('click')
+    expect(legendTab.attributes('aria-selected')).toBe('true')
+    expect(wrapper.get('#p-agent').attributes('hidden')).toBeDefined()
+    expect(wrapper.get('#p-legend').attributes('hidden')).toBeUndefined()
+    await legendTab.trigger('keydown', { key: 'ArrowLeft' })
+    expect(agentTab.attributes('aria-selected')).toBe('true')
+    expect(agentTab.attributes('tabindex')).toBe('0')
+    expect(legendTab.attributes('tabindex')).toBe('-1')
   })
 
   it('shows the layout in grey while the plan is opening', async () => {
     answer({ status: 200, body: PLAN })
     const wrapper = mount(EditorView, {
       props: { id: '7' },
-      global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true } },
+      global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true, AgentPanel: true } },
     })
     expect(wrapper.get('main.canvas').attributes('aria-busy')).toBe('true')
     expect(wrapper.get('[role="status"]').text()).toBe('Opening the plan…')
@@ -726,7 +728,7 @@ describe('EditorView: the viewer (mode view)', () => {
     const fetchMock = answer({ status: 200, body: PLAN })
     const wrapper = mount(EditorView, {
       props: { id: '7', mode: 'view' },
-      global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true } },
+      global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true, AgentPanel: true } },
     })
     await flushPromises()
     return { wrapper, fetchMock }
@@ -884,7 +886,7 @@ describe('EditorView: leaving with unsaved changes', () => {
     router.push('/plans/7/edit')
     await router.isReady()
     const wrapper = mount(RouterView, {
-      global: { plugins: [router], stubs: { IconLayer: true } },
+      global: { plugins: [router], stubs: { IconLayer: true, AgentPanel: true } },
     })
     await flushPromises()
     return { wrapper, router }
@@ -1015,7 +1017,9 @@ describe('EditorView: leaving, through the router', () => {
     answer(...replies)
     router.push(path)
     await router.isReady()
-    const wrapper = mount(RouterView, { global: { plugins: [router], stubs: { IconLayer: true } } })
+    const wrapper = mount(RouterView, {
+      global: { plugins: [router], stubs: { IconLayer: true, AgentPanel: true } },
+    })
     await flushPromises()
     return { wrapper, router }
   }
@@ -1072,5 +1076,87 @@ describe('EditorView: leaving, through the router', () => {
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/plans/7/edit')
     expect(wrapper.get('.confirm-failed').text()).toContain('Couldn’t save')
+  })
+})
+
+describe('EditorView: the agent’s suggestions', () => {
+  const agent = (wrapper) => wrapper.findComponent({ name: 'AgentPanel' })
+  const layer = (wrapper) => wrapper.findComponent({ name: 'IconLayer' })
+  const FROM_AGENT = [
+    {
+      page_number: 1,
+      icon_type: 'fire_extinguisher',
+      position_x: 65,
+      position_y: 60,
+      room: 'KITCHEN',
+    },
+    { page_number: 1, icon_type: 'tv', position_x: 40, position_y: 60, room: 'LIVING / DINING' },
+  ]
+  async function withSuggestions(...replies) {
+    const opened = await openEditor({ status: 200, body: PLAN }, ...replies)
+    agent(opened.wrapper).vm.$emit('suggest', FROM_AGENT)
+    await flushPromises()
+    return opened
+  }
+
+  it('draws suggestions on the plan and counts them on the Agent tab, not in the plan', async () => {
+    const { wrapper } = await withSuggestions()
+    const icons = layer(wrapper).props('icons')
+    expect(icons.filter((icon) => icon.suggested)).toHaveLength(2)
+    expect(agent(wrapper).props('suggestions')).toHaveLength(2)
+    expect(wrapper.get('#tab-agent .badge').text()).toBe('2')
+    expect(wrapper.find('.status').exists()).toBe(false) // suggestions aren't unsaved changes
+  })
+
+  it('A accepts the selected suggestion and R rejects one; undo takes each back', async () => {
+    const { wrapper } = await withSuggestions()
+    const [first, second] = agent(wrapper)
+      .props('suggestions')
+      .map((icon) => icon.key)
+    layer(wrapper).vm.$emit('select', first)
+    await flushPromises()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+    await flushPromises()
+    expect(
+      agent(wrapper)
+        .props('suggestions')
+        .map((icon) => icon.key),
+    ).toEqual([second])
+    expect(wrapper.get('.status').text()).toBe('Unsaved changes')
+
+    layer(wrapper).vm.$emit('select', second)
+    await flushPromises()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }))
+    await flushPromises()
+    expect(layer(wrapper).props('icons')).toHaveLength(3) // two saved, one accepted
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }))
+    await flushPromises()
+    expect(agent(wrapper).props('suggestions')).toHaveLength(1)
+  })
+
+  it('Save with suggestions waiting asks first; Accept all and save saves them', async () => {
+    const { wrapper, fetchMock } = await withSuggestions({
+      status: 200,
+      body: { ...PLAN, updated_at: new Date().toISOString() },
+    })
+    await wrapper.get('#save').trigger('click')
+    const dialog = wrapper.get('dialog[open]')
+    expect(dialog.text()).toContain('2 suggestions haven’t been accepted.')
+    expect(dialog.get('.btn-secondary').attributes('disabled')).toBeDefined() // nothing else to save
+    await dialog.get('.btn-primary').trigger('click')
+    await flushPromises()
+    const sent = JSON.parse(fetchMock.mock.calls[1][1].body)
+    expect(sent.icons).toHaveLength(5)
+    expect(agent(wrapper).props('suggestions')).toEqual([])
+  })
+
+  it('the readout’s Accept and Reject act on the selected suggestion', async () => {
+    const { wrapper } = await withSuggestions()
+    const [first] = agent(wrapper)
+      .props('suggestions')
+      .map((icon) => icon.key)
+    wrapper.findComponent({ name: 'EditorCanvas' }).vm.$emit('reject', first)
+    await flushPromises()
+    expect(agent(wrapper).props('suggestions')).toHaveLength(1)
   })
 })

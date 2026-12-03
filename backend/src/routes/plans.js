@@ -5,7 +5,7 @@ import { HttpError } from '../http-error.js'
 import { checkPdf, countPages, createPdfStore, tooBigMessage } from '../pdf-files.js'
 import { checkAgentRequest, checkName, checkSave, planIdFrom } from '../plan-input.js'
 import { createPlanStore } from '../plan-store.js'
-import { readPage } from '../pages/read-page.js'
+import { readLabels, readPage } from '../pages/read-page.js'
 import { runAgent } from '../agent/loop.js'
 
 // The sample plan behind "Or try it on a sample plan first": two pages drawn to IS 962,
@@ -131,6 +131,16 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
     const plan = await plans.rename(idOf(req), checkName(req.body?.name))
     if (!plan) throw noSuchPlan(req.params.id)
     res.json(plan)
+  })
+
+  // GET /api/plans/:id/pages/:page/labels: the text printed on one page, with where it sits
+  // (percent, as the agent is given it). The Agent tab lists these as the rooms it can name.
+  router.get('/plans/:id/pages/:page/labels', async (req, res) => {
+    const row = await plans.stored(idOf(req))
+    if (!row) throw noSuchPlan(req.params.id)
+    const page = /^[1-9]\d{0,4}$/.test(req.params.page) ? Number(req.params.page) : NaN
+    const pdf = await readFile(pdfs.pathOf(row.pdf_file_path))
+    res.json({ labels: await readLabels(pdf, page) })
   })
 
   // POST /api/plans/:id/agent: { page, instruction } → suggested icons for that page, or a
