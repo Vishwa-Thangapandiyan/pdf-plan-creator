@@ -143,7 +143,7 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 - [x] Tools `place_icon(icon_type, page, x, y)` and `ask_user(question)` · #4: in `backend/src/agent/tools.js`, with a `room` input added; on the sample, "kitchen" gave KITCHEN 65, 60 and "gym" gave a question naming the closest rooms
 - [x] Agent loop by hand: call, run tools, stop when done, turn limit (ADR 0001) · #5: `runAgent()` in `backend/src/agent/loop.js`, 5 turns, and `POST /api/plans/:id/agent`; on the sample, two- and three-icon instructions finished in 2 turns
 - [x] Validation: known icon type, x and y within 0–100, current page only, ask instead of guessing · #6: `checkPlacement()` in `backend/src/agent/validate.js`; a refusal goes back to the model as the tool result, and a room not on the page is refused so it asks
-- [ ] Swap the hand-written loop for the SDK's tool runner and compare · #7
+- [x] Swap the hand-written loop for the SDK's tool runner and compare · #7: `runAgentWithSdk()` in `backend/src/agent/loop-sdk.js` (OpenAI SDK 7.59, a dev dependency) passes the same scenarios and gave the same suggestions live; we keep our own loop (`docs/learn/12-agent-code.md` §4)
 - [ ] Panel UI (build): room labels list, progress steps, suggestions dashed until accepted, Accept all / Reject all, "Accept all and save", one-step undo of a reply, error and scanned-page states · #8
 - [ ] Optional RAG stretch: placement notes from NBC 2016 Part 4 and IS 2190, labelled as good practice · #9
 - [ ] Room name in the editor readout (deferred from Gate 3; needs #3) · #10

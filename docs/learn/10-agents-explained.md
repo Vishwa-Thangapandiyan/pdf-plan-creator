@@ -71,7 +71,7 @@ Claude Code, the tool building this project with you, is itself a harness.
 | **Workflow** | our code, always A → B → C | render the page, then read room labels, then start the loop |
 | **Agent** | the model, each turn | place icons, or ask you a question first |
 | **Orchestration** | — | the fixed steps *around* the loop (the workflow row) |
-| **Framework** | a library gives you the loop | you write it by hand first, then swap in the SDK's tool runner (ADR 0001) |
+| **Framework** | a library gives you the loop | the loop is written by hand, then compared with the SDK's tool runner: we kept our own (`12-agent-code.md` §4) |
 
 So ours is **a small workflow with an agent inside it**.
 

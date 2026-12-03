@@ -154,6 +154,23 @@ The schema is a **request**, not a guarantee: models mostly follow it, sometimes
 
 ---
 
+## 4 · Our loop or the SDK's? (`loop-sdk.js`, #7)
+
+The OpenAI SDK has the loop built in: `client.chat.completions.runTools()`. You give each tool a `function` to run, and it calls the model, runs them, answers each, and repeats. NIM speaks the same API, so it works with our model. We ran both on the same tests and the same sample plan, and they gave the same suggestions.
+
+| | Our loop (`runAgent`) | SDK (`runAgentWithSdk`) |
+|---|---|---|
+| Lines (no comments) | 65 | 58 |
+| `messages` and tool answers | we build them, you can read every step | the runner builds them (`runner.messages`) |
+| Stop on a question | `return` | `runner.abort()`, then catch the abort error it throws |
+| Turn limit | returns `stoppedAtLimit: true` | `maxChatCompletions`; ends **quietly**, so we inspect the last reply to know |
+| Broken JSON, unknown tool | our sentences | the SDK's own wording (`Invalid tool_call: …`) |
+| Errors and retries | `chat.js`: one sentence per error, no hidden retries | its own error classes; retries twice by default |
+
+**We keep our own loop.** With two tools, the SDK saves about 7 lines, and stopping on a question or at the limit gets harder to see. A framework earns its place with many tools, streaming, or parallel calls. Python SDKs have similar runners, and §2 is what they do inside.
+
+---
+
 ## 📖 Words
 
 | Word | Meaning |
@@ -174,6 +191,7 @@ The schema is a **request**, not a guarantee: models mostly follow it, sometimes
 3. The model's inputs arrive as a string. What must the loop do before using them?
 4. How does the loop know the model has finished?
 5. The model sends x: 640. What happens next?
+6. Name one thing the SDK's runner hides that our loop shows.
 
 <details><summary>Answers</summary>
 
@@ -182,6 +200,7 @@ The schema is a **request**, not a guarantee: models mostly follow it, sometimes
 3. Parse the JSON (`JSON.parse` / `json.loads`), and handle it failing.
 4. Its reply has no tool calls: it answered in words.
 5. `checkPlacement()` refuses it; the refusal goes back as the tool result, and the model tries again next turn.
+6. That it hit the turn limit (it ends quietly), or the messages it builds, or its retries.
 </details>
 
 ## 🧪 Try it
