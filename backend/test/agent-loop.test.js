@@ -1,0 +1,139 @@
+import { describe, it, expect } from 'vitest'
+import { runAgent, describePage, TURN_LIMIT } from '../src/agent/loop.js'
+import { tools } from '../src/agent/tools.js'
+
+// A fake model that gives the scripted replies in order, and remembers what it was sent each
+// time (a copy, because the loop keeps adding to the same list).
+function scriptedModel(...replies) {
+  const sent = []
+  const chat = async (request) => {
+    sent.push(structuredClone(request))
+    const message = replies[Math.min(sent.length - 1, replies.length - 1)]
+    return { message, finishReason: message.tool_calls ? 'tool_calls' : 'stop' }
+  }
+  return { chat, sent }
+}
+
+let nextId = 0
+const call = (name, args) => ({
+  id: `call-${++nextId}`,
+  type: 'function',
+  function: { name, arguments: typeof args === 'string' ? args : JSON.stringify(args) },
+})
+const asks = (...calls) => ({ role: 'assistant', content: null, tool_calls: calls })
+const says = (content) => ({ role: 'assistant', content })
+
+const kitchen = { icon_type: 'fire_extinguisher', page: 1, room: 'KITCHEN', x: 65, y: 60 }
+const page = {
+  image: 'data:image/png;base64,AAAA',
+  labels: [{ text: 'KITCHEN', x: 63.7, y: 58.1 }],
+  pageNumber: 1,
+  instruction: 'put a fire extinguisher in the kitchen',
+}
+
+describe('runAgent', () => {
+  it('runs one tool call, sends the result back, and stops when the model answers in words', async () => {
+    const placing = call('place_icon', kitchen)
+    const { chat, sent } = scriptedModel(asks(placing), says('Placed a fire extinguisher.'))
+
+    const result = await runAgent({ chat, ...page })
+
+    expect(result).toEqual({
+      suggestions: [
+        {
+          icon_type: 'fire_extinguisher',
+          page_number: 1,
+          position_x: 65,
+          position_y: 60,
+          room: 'KITCHEN',
+        },
+      ],
+      question: null,
+      reply: 'Placed a fire extinguisher.',
+      stoppedAtLimit: false,
+    })
+    expect(sent).toHaveLength(2)
+    // The first call: instructions, the page as words and a picture, and both tools.
+    const [system, user] = sent[0].messages
+    expect(system.role).toBe('system')
+    expect(user.content[0].text).toContain('KITCHEN at 63.7, 58.1')
+    expect(user.content[1]).toEqual({ type: 'image_url', image_url: { url: page.image } })
+    expect(sent[0].tools).toEqual(tools)
+    expect(sent[0].temperature).toBe(0)
+    // The second call carries the model's request and our answer, matched by id.
+    const [, , request, answer] = sent[1].messages
+    expect(request).toEqual({ role: 'assistant', content: '', tool_calls: [placing] })
+    expect(answer).toEqual({
+      role: 'tool',
+      tool_call_id: placing.id,
+      content: 'Suggested fire_extinguisher in KITCHEN at 65, 60.',
+    })
+  })
+
+  it('runs several tool calls from one reply, answering each', async () => {
+    const sofa = { icon_type: 'sofa', page: 1, room: 'LIVING / DINING', x: 39, y: 61 }
+    const calls = [call('place_icon', kitchen), call('place_icon', sofa)]
+    const { chat, sent } = scriptedModel(asks(...calls), says('Done.'))
+
+    const { suggestions } = await runAgent({ chat, ...page })
+
+    expect(suggestions.map((icon) => icon.icon_type)).toEqual(['fire_extinguisher', 'sofa'])
+    const answers = sent[1].messages.filter((message) => message.role === 'tool')
+    expect(answers.map((answer) => answer.tool_call_id)).toEqual(calls.map((c) => c.id))
+  })
+
+  it('stops and returns the question when the model asks the person', async () => {
+    const question = 'I can’t find a gym on this page. Did you mean Bedroom 1?'
+    const { chat, sent } = scriptedModel(asks(call('ask_user', { question })), says('unused'))
+
+    const result = await runAgent({ chat, ...page, instruction: 'put a TV in the gym' })
+
+    expect(result).toEqual({ suggestions: [], question, reply: null, stoppedAtLimit: false })
+    expect(sent).toHaveLength(1)
+  })
+
+  it('stops at the turn limit if the model never finishes, keeping what it placed', async () => {
+    const { chat, sent } = scriptedModel(asks(call('place_icon', kitchen)))
+
+    const result = await runAgent({ chat, ...page })
+
+    expect(sent).toHaveLength(TURN_LIMIT)
+    expect(result.stoppedAtLimit).toBe(true)
+    expect(result.suggestions).toHaveLength(TURN_LIMIT)
+  })
+
+  it('tells the model about broken JSON and unknown tools, so it can try again', async () => {
+    const broken = call('place_icon', '{"icon_type": "sofa", ')
+    const unknown = call('draw_wall', {})
+    const { chat, sent } = scriptedModel(asks(broken, unknown), says('Sorry.'))
+
+    const { suggestions } = await runAgent({ chat, ...page })
+
+    expect(suggestions).toEqual([])
+    const answers = sent[1].messages.filter((message) => message.role === 'tool')
+    expect(answers.map((answer) => answer.content)).toEqual([
+      'Error: the inputs for place_icon weren’t valid JSON. Send them again.',
+      'Error: there’s no tool called draw_wall. Use place_icon or ask_user.',
+    ])
+  })
+
+  it('refuses an empty question', async () => {
+    const { chat, sent } = scriptedModel(asks(call('ask_user', { question: ' ' })), says('Ok.'))
+    const result = await runAgent({ chat, ...page })
+    expect(result.question).toBeNull()
+    expect(sent[1].messages.at(-1).content).toBe('Error: ask_user needs a question. Send it again.')
+  })
+})
+
+describe('describePage', () => {
+  it('lists the text on the page with positions, then the instruction', () => {
+    expect(describePage(page.labels, 2, 'add a sofa')).toBe(
+      'Page 2 of a floor plan, shown in the picture. Text printed on the page, with the centre ' +
+        'of each as x, y in percent: KITCHEN at 63.7, 58.1.\nInstruction: add a sofa',
+    )
+  })
+
+  it('says so when a page has no text, like a scan', () => {
+    expect(describePage([], 1, 'add a sofa')).toContain('No text could be read on this page')
+  })
+})

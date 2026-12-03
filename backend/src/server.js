@@ -1,11 +1,17 @@
 import { loadConfig } from './config.js'
 import { createPool } from './db.js'
 import { createApp } from './app.js'
+import { createChat } from './model/chat.js'
 
 // Start-up: read settings, open the database pool, build the app, listen on the port.
 const config = loadConfig()
 const db = createPool(config.databaseUrl)
-const app = createApp({ db, uploadDir: config.uploadDir, maxUploadMb: config.maxUploadMb })
+const app = createApp({
+  db,
+  uploadDir: config.uploadDir,
+  maxUploadMb: config.maxUploadMb,
+  chat: createChat(config.model), // a missing key is reported when the agent is used, not here
+})
 
 const server = app.listen(config.port, () => {
   console.log(`Plan Creator API on http://localhost:${config.port} (health: /api/health)`)

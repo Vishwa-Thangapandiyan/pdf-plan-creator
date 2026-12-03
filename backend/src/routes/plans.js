@@ -3,8 +3,10 @@ import { readFile } from 'node:fs/promises'
 import multer from 'multer'
 import { HttpError } from '../http-error.js'
 import { checkPdf, countPages, createPdfStore, tooBigMessage } from '../pdf-files.js'
-import { checkName, checkSave, planIdFrom } from '../plan-input.js'
+import { checkAgentRequest, checkName, checkSave, planIdFrom } from '../plan-input.js'
 import { createPlanStore } from '../plan-store.js'
+import { readPage } from '../pages/read-page.js'
+import { runAgent } from '../agent/loop.js'
 
 // The sample plan behind "Or try it on a sample plan first": two pages drawn to IS 962,
 // built by samples/make-sample-pdf.mjs.
@@ -14,7 +16,8 @@ const SAMPLE_NAME = '2BHK Residence (sample)'
 // The plans API: every route, its fields and its errors are listed in docs/learn/API.md.
 // Each route checks its input (plan-input.js), then calls the store (plan-store.js, the SQL)
 // and the PDF files (pdf-files.js).
-export function plansRouter({ db, uploadDir, maxUploadMb }) {
+// `chat` is the model (src/model/chat.js); without one, the agent route says it isn't set up.
+export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
   const router = Router()
   const plans = createPlanStore(db)
   const pdfs = createPdfStore(uploadDir)
@@ -128,6 +131,26 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
     const plan = await plans.rename(idOf(req), checkName(req.body?.name))
     if (!plan) throw noSuchPlan(req.params.id)
     res.json(plan)
+  })
+
+  // POST /api/plans/:id/agent: { page, instruction } → suggested icons for that page, or a
+  // question. Nothing is saved: the person accepts or rejects each suggestion in the editor.
+  router.post('/plans/:id/agent', async (req, res) => {
+    const row = await plans.stored(idOf(req))
+    if (!row) throw noSuchPlan(req.params.id)
+    const { page, instruction } = checkAgentRequest(req.body, { pageCount: row.page_count })
+    if (!chat) throw new HttpError(503, 'The agent isn’t set up on this server.')
+
+    const pdf = await readFile(pdfs.pathOf(row.pdf_file_path))
+    const { image, labels } = await readPage(pdf, page)
+    const result = await runAgent({ chat, image, labels, pageNumber: page, instruction })
+    res.json({
+      suggestions: result.suggestions,
+      question: result.question,
+      reply: result.reply,
+      stopped_at_limit: result.stoppedAtLimit,
+      labels, // the room names the agent was given, for the panel
+    })
   })
 
   // DELETE /api/plans/:id: the plan, its icons and its PDF file.

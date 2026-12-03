@@ -1,0 +1,118 @@
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
+import request from 'supertest'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { createApp } from '../src/app.js'
+import { freshTestDatabase } from './helpers/test-db.js'
+
+// POST /api/plans/:id/agent, on the sample plan, with a fake model in place of the real one.
+describe('POST /api/plans/:id/agent', () => {
+  let db, uploadDir, sent
+  const placing = {
+    id: 'c1',
+    type: 'function',
+    function: {
+      name: 'place_icon',
+      arguments: '{"icon_type":"tv","page":1,"room":"BEDROOM 1","x":17,"y":28}',
+    },
+  }
+  // Asks for one icon, then says it's done.
+  async function chat(req) {
+    sent.push(req)
+    return sent.length === 1
+      ? { message: { role: 'assistant', content: null, tool_calls: [placing] } }
+      : { message: { role: 'assistant', content: 'Placed a TV in Bedroom 1.' } }
+  }
+
+  const appWith = (options) => createApp({ db, uploadDir, maxUploadMb: 1, ...options })
+  async function samplePlan(app) {
+    return (await request(app).post('/api/plans/sample').expect(201)).body
+  }
+
+  beforeAll(async () => {
+    db = await freshTestDatabase()
+    uploadDir = await mkdtemp(path.join(tmpdir(), 'plancreator-agent-'))
+  })
+  afterAll(async () => {
+    await db?.end()
+    if (uploadDir) await rm(uploadDir, { recursive: true, force: true })
+  })
+  beforeEach(async () => {
+    sent = []
+    await db.query('DELETE FROM plans')
+  })
+
+  it('reads the page, runs the agent and returns its suggestions and the room labels', async () => {
+    const app = appWith({ chat })
+    const plan = await samplePlan(app)
+
+    const res = await request(app)
+      .post(`/api/plans/${plan.id}/agent`)
+      .send({ page: 1, instruction: '  put a TV in bedroom 1 ' })
+      .expect(200)
+
+    expect(res.body).toMatchObject({
+      suggestions: [
+        { icon_type: 'tv', page_number: 1, position_x: 17, position_y: 28, room: 'BEDROOM 1' },
+      ],
+      question: null,
+      reply: 'Placed a TV in Bedroom 1.',
+      stopped_at_limit: false,
+    })
+    expect(res.body.labels).toContainEqual({ text: 'KITCHEN', x: expect.any(Number), y: 58.1 })
+    // The model was given page 1's labels, the trimmed instruction and a picture.
+    const text = sent[0].messages[1].content[0].text
+    expect(text).toContain('BEDROOM 1 at 17.2, 26.1')
+    expect(text).toMatch(/Instruction: put a TV in bedroom 1$/)
+    // Nothing was saved: the plan still has no icons.
+    expect((await request(app).get(`/api/plans/${plan.id}`)).body.icons).toEqual([])
+  })
+
+  it.each([
+    [{ page: 1 }, /Type an instruction/],
+    [{ page: 1, instruction: '   ' }, /Type an instruction/],
+    [{ page: 1, instruction: 'x'.repeat(501) }, /500 characters or fewer \(this one has 501\)/],
+    [{ instruction: 'add a sofa' }, /as a number from 1 \(this plan has 2 pages\)/],
+    [{ page: 3, instruction: 'add a sofa' }, /this plan has 2 pages/],
+    [{ page: '1', instruction: 'add a sofa' }, /as a number from 1/],
+  ])('refuses %j with a sentence saying what to send', async (body, message) => {
+    const app = appWith({ chat })
+    const plan = await samplePlan(app)
+    const res = await request(app).post(`/api/plans/${plan.id}/agent`).send(body).expect(400)
+    expect(res.body.error).toMatch(message)
+    expect(sent).toEqual([])
+  })
+
+  it('answers 404 for a plan that does not exist', async () => {
+    const res = await request(appWith({ chat }))
+      .post('/api/plans/999999/agent')
+      .send({ page: 1, instruction: 'add a sofa' })
+      .expect(404)
+    expect(res.body.error).toBe('There’s no plan 999999. It may have been deleted.')
+  })
+
+  it('says the agent isn’t set up when the server has no model', async () => {
+    const app = appWith({})
+    const plan = await samplePlan(app)
+    const res = await request(app)
+      .post(`/api/plans/${plan.id}/agent`)
+      .send({ page: 1, instruction: 'add a sofa' })
+      .expect(503)
+    expect(res.body.error).toBe('The agent isn’t set up on this server.')
+  })
+
+  it('passes on the model’s own errors, which say what to do', async () => {
+    const { HttpError } = await import('../src/http-error.js')
+    const failing = async () => {
+      throw new HttpError(503, 'The model’s limit was reached. Wait a minute and try again.')
+    }
+    const app = appWith({ chat: failing })
+    const plan = await samplePlan(app)
+    const res = await request(app)
+      .post(`/api/plans/${plan.id}/agent`)
+      .send({ page: 1, instruction: 'add a sofa' })
+      .expect(503)
+    expect(res.body.error).toMatch(/limit was reached/)
+  })
+})

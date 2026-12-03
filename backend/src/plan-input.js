@@ -84,6 +84,33 @@ function checkIcon(icon, index, pageCount) {
   return { page_number, icon_type, position_x, position_y }
 }
 
+export const INSTRUCTION_MAX = 500
+
+// The body of POST /api/plans/:id/agent: { "page": 1, "instruction": "put a fire extinguisher in
+// the kitchen" }. `pageCount` is how many pages the plan has. Returns { page, instruction }.
+export function checkAgentRequest(body, { pageCount }) {
+  const { page, instruction: raw } = body && typeof body === 'object' ? body : {}
+  const instruction = typeof raw === 'string' ? raw.trim() : ''
+  if (!instruction) {
+    throw new HttpError(400, 'Type an instruction, like “put a fire extinguisher in the kitchen”.')
+  }
+  const length = [...instruction].length
+  if (length > INSTRUCTION_MAX) {
+    throw new HttpError(
+      400,
+      `Keep the instruction to ${INSTRUCTION_MAX} characters or fewer (this one has ${length}).`,
+    )
+  }
+  if (!Number.isInteger(page) || page < 1 || page > pageCount) {
+    const pages = pageCount === 1 ? '1 page' : `${pageCount} pages`
+    throw new HttpError(
+      400,
+      `Send the page the instruction is for, as a number from 1 (this plan has ${pages}).`,
+    )
+  }
+  return { page, instruction }
+}
+
 // "7" → 7. Anything that can't be a plan id (abc, 0, 1.5, too large) → null, which the routes
 // answer with 404: there's no such plan, whatever was typed.
 export function planIdFrom(raw) {
