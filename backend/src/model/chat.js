@@ -13,13 +13,15 @@ import { HttpError } from '../http-error.js'
 // it has answered, 'tool_calls' when it wants tools run, 'length' when it ran out of tokens.
 // Failures throw an HttpError whose message says what to do; nothing here prints the key.
 
-const TWO_MINUTES = 120_000
+const ONE_MINUTE = 60_000 // per model call; a run makes up to 5 (loop.js)
 
-export function createChat(settings, { fetchImpl = fetch, timeoutMs = TWO_MINUTES } = {}) {
+export function createChat(settings, { fetchImpl = fetch, timeoutMs = ONE_MINUTE } = {}) {
   const { provider, baseUrl, modelId, apiKey } = settings
   const url = `${baseUrl.replace(/\/$/, '')}/chat/completions`
 
-  return async function chat({ messages, tools, maxTokens = 2048, temperature }) {
+  // `signal` (optional) stops the call early: the route passes one that aborts when the person
+  // presses Stop. The timeout still applies; whichever comes first wins.
+  return async function chat({ messages, tools, maxTokens = 2048, temperature, signal }) {
     if (provider === 'nim' && !apiKey) {
       throw new HttpError(
         503,
@@ -40,14 +42,16 @@ export function createChat(settings, { fetchImpl = fetch, timeoutMs = TWO_MINUTE
           ...(apiKey && { Authorization: `Bearer ${apiKey}` }),
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: signal
+          ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])
+          : AbortSignal.timeout(timeoutMs),
       })
     } catch (err) {
       throw notAnswered(err, provider, url, timeoutMs)
     }
 
     const reply = await res.json().catch(() => null)
-    if (!res.ok) throw refused(res.status, modelId)
+    if (!res.ok) throw refused(res.status, { provider, modelId })
 
     const choice = reply?.choices?.[0]
     if (!choice?.message) {
@@ -59,6 +63,8 @@ export function createChat(settings, { fetchImpl = fetch, timeoutMs = TWO_MINUTE
 
 // The request never got an answer: a timeout, or the service couldn't be reached.
 function notAnswered(err, provider, url, timeoutMs) {
+  // Stopped on purpose; nobody is waiting for this answer (status 499: the client closed).
+  if (err.name === 'AbortError') return new HttpError(499, 'Stopped.')
   if (err.name === 'TimeoutError') {
     return new HttpError(
       504,
@@ -75,23 +81,33 @@ function notAnswered(err, provider, url, timeoutMs) {
 }
 
 // The service answered with an error status.
-function refused(status, modelId) {
+function refused(status, { provider, modelId }) {
+  const setting = provider === 'nim' ? 'MODEL_ID' : 'OLLAMA_MODEL_ID'
   if (status === 401 || status === 403) {
     return new HttpError(
       502,
-      'NVIDIA refused the key in .env (NVIDIA_API_KEY). Make a new one at build.nvidia.com/settings/api-keys.',
+      provider === 'nim'
+        ? 'NVIDIA refused the key in .env (NVIDIA_API_KEY). Make a new one at build.nvidia.com/settings/api-keys.'
+        : `Ollama refused the request (HTTP ${status}). Check OLLAMA_BASE_URL in .env.`,
     )
   }
   if (status === 404 || status === 410) {
     return new HttpError(
       502,
-      `The model ${modelId} isn’t available. Set MODEL_ID in .env to another model (docs/adr/0003).`,
+      `The model ${modelId} isn’t available. Set ${setting} in .env to another model (docs/adr/0003).`,
     )
   }
   if (status === 429) {
     return new HttpError(
       503,
       'The free model’s limit was reached (about 40 requests a minute). Wait a minute, then try again.',
+    )
+  }
+  // The request itself was refused: trying the same thing again won't help.
+  if (status === 400 || status === 413 || status === 422) {
+    return new HttpError(
+      502,
+      `The model couldn’t take this request (HTTP ${status}). Try a shorter instruction; if it keeps happening, set ${setting} in .env to another model (docs/adr/0003).`,
     )
   }
   return new HttpError(

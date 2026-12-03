@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import request from 'supertest'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -57,10 +57,11 @@ describe('POST /api/plans/:id/agent', () => {
         { icon_type: 'tv', page_number: 1, position_x: 17, position_y: 28, room: 'BEDROOM 1' },
       ],
       question: null,
+      answers: [],
       reply: 'Placed a TV in Bedroom 1.',
       stopped_at_limit: false,
+      turn_limit: 5,
     })
-    expect(res.body.labels).toContainEqual({ text: 'KITCHEN', x: expect.any(Number), y: 58.1 })
     // The model was given page 1's labels, the trimmed instruction and a picture.
     const text = sent[0].messages[1].content[0].text
     expect(text).toContain('BEDROOM 1 at 17.2, 26.1')
@@ -76,12 +77,69 @@ describe('POST /api/plans/:id/agent', () => {
     [{ instruction: 'add a sofa' }, /as a number from 1 \(this plan has 2 pages\)/],
     [{ page: 3, instruction: 'add a sofa' }, /this plan has 2 pages/],
     [{ page: '1', instruction: 'add a sofa' }, /as a number from 1/],
+    [{ page: 1, instruction: 'a', follow_up: { answer: 'yes' } }, /Send the agent’s question/],
+    [{ page: 1, instruction: 'a', follow_up: { question: 'Garage?' } }, /Type an answer/],
+    [
+      { page: 1, instruction: 'a', follow_up: { question: 'Garage?', answer: 'y'.repeat(501) } },
+      /Keep the answer to 500 characters or fewer \(this one has 501\)/,
+    ],
+    [
+      {
+        page: 1,
+        instruction: 'a',
+        follow_up: { question: 'Garage?', answer: 'yes', placed: [{ icon_type: 'bed' }] },
+      },
+      /each with an icon type and a room/,
+    ],
   ])('refuses %j with a sentence saying what to send', async (body, message) => {
     const app = appWith({ chat })
     const plan = await samplePlan(app)
     const res = await request(app).post(`/api/plans/${plan.id}/agent`).send(body).expect(400)
     expect(res.body.error).toMatch(message)
     expect(sent).toEqual([])
+  })
+
+  it('sends an answer to the agent’s question with the instruction, however long they are together', async () => {
+    const app = appWith({ chat })
+    const plan = await samplePlan(app)
+    const instruction = 'i'.repeat(500)
+    await request(app)
+      .post(`/api/plans/${plan.id}/agent`)
+      .send({
+        page: 1,
+        instruction,
+        follow_up: {
+          question: 'q'.repeat(300),
+          answer: 'yes',
+          placed: [{ icon_type: 'tv', room: 'KITCHEN' }],
+        },
+      })
+      .expect(200)
+    const text = sent[0].messages[1].content[0].text
+    expect(text).toContain(`Instruction: ${instruction}\nYou asked the person: ${'q'.repeat(300)}`)
+    expect(text).toContain('Their answer: yes')
+    expect(text).toContain('tv in KITCHEN')
+  })
+
+  it('stops the model calls when the browser closes the request (Stop)', async () => {
+    let signal
+    const slow = (body) =>
+      new Promise((resolve, reject) => {
+        signal = body.signal
+        body.signal.addEventListener('abort', () =>
+          reject(Object.assign(new Error('x'), { name: 'AbortError' })),
+        )
+      })
+    const app = appWith({ chat: slow })
+    const plan = await samplePlan(app)
+    const call = request(app)
+      .post(`/api/plans/${plan.id}/agent`)
+      .send({ page: 1, instruction: 'add a sofa' })
+    call.catch(() => {}) // the aborted request rejects; that's the point
+    await vi.waitFor(() => expect(signal).toBeDefined())
+    expect(signal.aborted).toBe(false)
+    call.abort()
+    await vi.waitFor(() => expect(signal.aborted).toBe(true))
   })
 
   it('answers 404 for a plan that does not exist', async () => {
@@ -133,12 +191,16 @@ describe('GET /api/plans/:id/pages/:page/labels', () => {
     const plan = (await request(app).post('/api/plans/sample').expect(201)).body
     const res = await request(app).get(`/api/plans/${plan.id}/pages/2/labels`).expect(200)
     expect(res.body.labels).toContainEqual(expect.objectContaining({ text: 'FIRST FLOOR PLAN' }))
+    // the rooms leave out the title block
+    const rooms = res.body.rooms.map((label) => label.text)
+    expect(rooms).not.toContain('FIRST FLOOR PLAN')
+    expect(rooms.length).toBeGreaterThan(0)
   })
 
   it.each(['3', '0', 'abc'])('refuses page %s with a sentence', async (page) => {
     const plan = (await request(app).post('/api/plans/sample').expect(201)).body
-    const res = await request(app).get(`/api/plans/${plan.id}/pages/${page}/labels`).expect(400)
-    expect(res.body.error).toMatch(/: this plan has 2 pages\.$/)
+    const res = await request(app).get(`/api/plans/${plan.id}/pages/${page}/labels`).expect(404)
+    expect(res.body.error).toBe('That page isn’t in this plan. It has pages 1 to 2.')
   })
 
   it('answers 404 for a plan that does not exist', async () => {

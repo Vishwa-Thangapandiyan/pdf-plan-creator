@@ -6,7 +6,8 @@ import { checkPdf, countPages, createPdfStore, tooBigMessage } from '../pdf-file
 import { checkAgentRequest, checkName, checkSave, planIdFrom } from '../plan-input.js'
 import { createPlanStore } from '../plan-store.js'
 import { readLabels, readPage } from '../pages/read-page.js'
-import { runAgent } from '../agent/loop.js'
+import { TURN_LIMIT, runAgent } from '../agent/loop.js'
+import { roomLabels } from '../agent/rooms.js'
 
 // The sample plan behind "Or try it on a sample plan first": two pages drawn to IS 962,
 // built by samples/make-sample-pdf.mjs.
@@ -138,9 +139,15 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
   router.get('/plans/:id/pages/:page/labels', async (req, res) => {
     const row = await plans.stored(idOf(req))
     if (!row) throw noSuchPlan(req.params.id)
-    const page = /^[1-9]\d{0,4}$/.test(req.params.page) ? Number(req.params.page) : NaN
+    const page = Number(req.params.page)
+    if (!/^[1-9]\d{0,4}$/.test(req.params.page) || page > row.page_count) {
+      const pages = row.page_count === 1 ? 'only page 1' : `pages 1 to ${row.page_count}`
+      throw new HttpError(404, `That page isn’t in this plan. It has ${pages}.`)
+    }
     const pdf = await readFile(pdfs.pathOf(row.pdf_file_path))
-    res.json({ labels: await readLabels(pdf, page) })
+    const labels = await readLabels(pdf, page)
+    // labels: all the text, as the agent reads it. rooms: the ones the agent may place icons in.
+    res.json({ labels, rooms: roomLabels(labels) })
   })
 
   // POST /api/plans/:id/agent: { page, instruction } → suggested icons for that page, or a
@@ -148,18 +155,35 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
   router.post('/plans/:id/agent', async (req, res) => {
     const row = await plans.stored(idOf(req))
     if (!row) throw noSuchPlan(req.params.id)
-    const { page, instruction } = checkAgentRequest(req.body, { pageCount: row.page_count })
+    const { page, instruction, followUp } = checkAgentRequest(req.body, {
+      pageCount: row.page_count,
+    })
     if (!chat) throw new HttpError(503, 'The agent isn’t set up on this server.')
+
+    // Stop in the browser (or leaving the page) closes the request; stop the model calls too, so
+    // a cancelled run doesn't keep using the free quota. 'close' also fires after a normal
+    // answer, when there's nothing left to stop.
+    const stop = new AbortController()
+    res.on('close', () => res.writableFinished || stop.abort())
 
     const pdf = await readFile(pdfs.pathOf(row.pdf_file_path))
     const { image, labels } = await readPage(pdf, page)
-    const result = await runAgent({ chat, image, labels, pageNumber: page, instruction })
+    const result = await runAgent({
+      chat,
+      image,
+      labels,
+      pageNumber: page,
+      instruction,
+      followUp,
+      signal: stop.signal,
+    })
     res.json({
       suggestions: result.suggestions,
       question: result.question,
+      answers: result.answers,
       reply: result.reply,
       stopped_at_limit: result.stoppedAtLimit,
-      labels, // the room names the agent was given, for the panel
+      turn_limit: TURN_LIMIT,
     })
   })
 

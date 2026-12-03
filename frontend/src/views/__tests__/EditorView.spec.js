@@ -919,6 +919,30 @@ describe('EditorView: leaving with unsaved changes', () => {
     expect(router.currentRoute.value.path).toBe('/plans/7/edit')
   })
 
+  it('asks before leaving with the agent’s suggestions still waiting, though nothing else changed', async () => {
+    const { wrapper, router } = await inApp({ status: 200, body: PLAN })
+    wrapper
+      .findComponent({ name: 'AgentPanel' })
+      .vm.$emit('suggest', [
+        { page_number: 1, icon_type: 'tv', position_x: 40, position_y: 60, room: 'KITCHEN' },
+      ])
+    await flushPromises()
+    await router.push('/')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/plans/7/edit')
+    const text = dialog(wrapper).text()
+    expect(text).toContain(
+      '1 suggestion from the agent hasn’t been accepted, and it will be gone too.',
+    )
+    expect(text).not.toContain('You’ve changed')
+    // nothing to save, so only Stay and Leave
+    expect(
+      dialog(wrapper)
+        .findAll('button')
+        .map((b) => b.text()),
+    ).not.toContain('Save and leave')
+  })
+
   it('Leave without saving goes, and nothing is saved', async () => {
     const { wrapper, router } = await inApp({ status: 200, body: PLAN })
     await changeSomething(wrapper)
@@ -1142,6 +1166,10 @@ describe('EditorView: the agent’s suggestions', () => {
     await wrapper.get('#save').trigger('click')
     const dialog = wrapper.get('dialog[open]')
     expect(dialog.text()).toContain('2 suggestions haven’t been accepted.')
+    expect(dialog.findAll('.waiting-list li').map((li) => li.text())).toEqual([
+      'Fire extinguisher · KITCHEN · page 1',
+      'TV · LIVING / DINING · page 1',
+    ])
     expect(dialog.get('.btn-secondary').attributes('disabled')).toBeDefined() // nothing else to save
     await dialog.get('.btn-primary').trigger('click')
     await flushPromises()

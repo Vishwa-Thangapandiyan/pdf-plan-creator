@@ -15,6 +15,7 @@ import { useIconHistory } from '@/editor/icon-history'
 import { useSaving } from '@/editor/use-saving'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { count } from '@/format'
+import { ICON_TYPES } from '@/icon-types'
 import { nudged, shortcutFor } from '@/editor/shortcuts'
 import AppShell from '@/components/AppShell.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -245,8 +246,12 @@ const savedSummary = computed(() => {
 
 // Leaving with unsaved changes: closing the tab gets the browser's own question; leaving inside
 // the app (Plans, the logo) gets ours, with the choice to save first.
+// Suggestions waiting count too: they'd be lost, and the person hasn't looked at them yet.
+const wouldLose = computed(
+  () => !!plan.value && !viewing.value && (unsaved.value || waiting.value.length > 0),
+)
 function warnBeforeLeaving(event) {
-  if (plan.value && unsaved.value && !viewing.value) event.preventDefault() // "Leave site?"
+  if (wouldLose.value) event.preventDefault() // "Leave site?"
 }
 onMounted(() => window.addEventListener('beforeunload', warnBeforeLeaving))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeLeaving))
@@ -259,7 +264,7 @@ const asking = computed({
 })
 let mayLeave = false
 onBeforeRouteLeave((to) => {
-  if (mayLeave || !plan.value || !unsaved.value || viewing.value) return true
+  if (mayLeave || !wouldLose.value) return true
   leavingTo.value = to.fullPath
   return false
 })
@@ -503,6 +508,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           {{ waiting.length === 1 ? 'hasn’t' : 'haven’t' }} been accepted. If you save now,
           {{ waiting.length === 1 ? 'it won’t' : 'they won’t' }} be part of the plan.
         </p>
+        <ul class="waiting-list">
+          <li v-for="icon in waiting" :key="icon.key">
+            {{ ICON_TYPES[icon.icon_type].label }} · {{ icon.room }} · page
+            {{ icon.page_number }}
+          </li>
+        </ul>
         <template #footer="{ close }">
           <button type="button" class="btn btn-quiet left" @click="close">Cancel</button>
           <button
@@ -526,9 +537,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </AppDialog>
 
       <AppDialog v-model:open="asking" title="Leave without saving?" alert>
-        <p>
+        <p v-if="unsaved">
           You’ve changed “{{ saving.name.value }}” {{ saving.since.value }}. If you leave now, those
           changes are lost.
+        </p>
+        <p v-if="waiting.length">
+          {{ count(waiting.length, 'suggestion') }} from the agent
+          {{ waiting.length === 1 ? 'hasn’t' : 'haven’t' }} been accepted, and
+          {{ waiting.length === 1 ? 'it' : 'they' }} will be gone too.
         </p>
         <template #footer="{ close }">
           <button type="button" class="btn btn-quiet left" autofocus @click="close">Stay</button>
@@ -541,6 +557,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             Leave without saving
           </button>
           <button
+            v-if="unsaved"
             type="button"
             class="btn btn-primary"
             :disabled="saving.saving.value"
@@ -580,6 +597,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </template>
 
 <style scoped>
+.waiting-list {
+  margin: var(--s-2) 0 0;
+  padding-left: var(--s-4);
+  color: var(--muted);
+}
 .title-bar {
   display: inline-block;
   width: 180px;

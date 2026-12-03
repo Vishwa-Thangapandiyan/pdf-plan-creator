@@ -3,6 +3,7 @@
 // as the tool's result, so the model can correct itself on its next turn.
 
 import { ICON_TYPES } from '../icon-types.js'
+import { findRoom, roomLabels } from './rooms.js'
 
 // Checks one place_icon's inputs against the page the agent was shown.
 // Returns { icon } when they're good, or { error } saying what to fix.
@@ -46,21 +47,25 @@ export function checkPlacement(args, { pageNumber, labels }) {
   if (typeof room !== 'string' || !room.trim()) {
     return { error: 'Say which room the icon goes in, written as its label on the page.' }
   }
-  if (labels.length > 0 && !labels.some((label) => sameRoom(label.text, room))) {
-    return {
-      error: `There’s no room called “${room.trim()}” on this page. Use a room label from the page, or call ask_user to ask which room was meant.`,
+  const rooms = roomLabels(labels)
+  let name = room.trim()
+  if (rooms.length > 0) {
+    const found = findRoom(rooms, name)
+    if (found.matches?.length > 1) {
+      const names = found.matches.map((label) => label.text).join(', ')
+      return {
+        error: `“${name}” could be any of: ${names}. Use one of those labels exactly, or call ask_user to ask which was meant.`,
+      }
     }
+    if (!found.room) {
+      return {
+        error: `There’s no room called “${name}” on this page. Use a room label from the page, or call ask_user to ask which room was meant.`,
+      }
+    }
+    name = found.room // as printed on the plan, so the person sees the same words
   }
 
   return {
-    icon: { icon_type, page_number: page, position_x: x, position_y: y, room: room.trim() },
+    icon: { icon_type, page_number: page, position_x: x, position_y: y, room: name },
   }
-}
-
-// "Living / Dining" is the label "LIVING / DINING", and "Kitchen" matches "KITCHEN 3.0 × 2.4":
-// case and spacing don't matter, and the label may say more than the room name.
-function sameRoom(labelText, room) {
-  const plain = (text) => text.toUpperCase().replace(/\s+/g, ' ').trim()
-  const [label, wanted] = [plain(labelText), plain(room)]
-  return label === wanted || (wanted.length >= 3 && label.includes(wanted))
 }

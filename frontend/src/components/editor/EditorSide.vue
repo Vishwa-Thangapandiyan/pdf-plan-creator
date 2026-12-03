@@ -114,7 +114,12 @@ const tabs = [
       aria-labelledby="tab-legend"
       :hidden="tab !== 'legend'"
     >
-      <IconSchedule :icons="placed" :page-count="pageCount" :page="page">
+      <IconSchedule
+        :icons="placed"
+        :page-count="pageCount"
+        :page="page"
+        :waiting="viewing ? 0 : waiting.length"
+      >
         <PageList
           v-if="viewing"
           v-model:page="page"

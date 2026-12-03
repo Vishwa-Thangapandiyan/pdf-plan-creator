@@ -127,6 +127,7 @@ On 1 Dec a model sent **x: 640**, in pixels, for a page measured in percent. Sav
 | The page it was shown | `You can only place icons on page 1…` |
 | x and y are numbers, 0–100 | `x is 640, but positions are percent… It looks like pixels` |
 | The room is on this page | `There's no room called "GYM"… call ask_user` |
+| …and is only one room | `"bedroom" could be any of: BEDROOM 1, BEDROOM 2…` |
 
 A refusal isn't a crash. It goes back as the tool's result (`Error: …`), so **the model reads it and fixes itself** next turn. A model that never gets it right stops at the turn limit with nothing placed.
 
@@ -141,11 +142,17 @@ def check_placement(args, page_number, labels):
     for axis, value in (("x", x), ("y", y)):
         if not isinstance(value, (int, float)) or not 0 <= value <= 100:
             return {"error": f"{axis} is {value}, but positions are percent from 0 to 100."}
-    if labels and not any(same_room(label["text"], room) for label in labels):
-        return {"error": f"There's no room called {room!r} on this page. Call ask_user."}
+    rooms = room_labels(labels)            # rooms.js: the labels, minus the title block
+    if rooms:
+        matches = find_room(rooms, room)   # by the label, or whole words of it
+        if len(matches) != 1:
+            return {"error": f"There's no single room called {room!r} on this page. Call ask_user."}
+        room = matches[0]["text"]          # "living" → "LIVING / DINING", as printed
     return {"icon": {"icon_type": icon_type, "page_number": page,
                      "position_x": x, "position_y": y, "room": room}}
 ```
+
+**Which room?** `rooms.js` decides, for the checks and for the panel's chips alike. Whole words only: "living" finds LIVING / DINING, but "BED" finds nothing, and "bedroom" finds two, so the model is told to choose. Title-block text ("SCALE", "1 OF 2") is never a room.
 
 <details><summary>More: why check when the tool's schema already says 0–100?</summary>
 
@@ -195,9 +202,20 @@ flowchart LR
 
 The panel itself is `frontend/src/components/editor/AgentPanel.vue`. There's no Python version of this part: it's the browser side, and in a Python project it would be whatever UI you build. The idea carries over, though: **the model only ever suggests, and a person decides.**
 
-<details><summary>More: answering the agent's question</summary>
+<details><summary>More: answering the agent's question, and Stop</summary>
 
-The agent remembers nothing between requests. So when it asks *"Did you mean CAR PARKING?"* and you answer *"yes"*, the panel sends all three together: your first instruction, its question and your answer. Python: `f"{first}\nYou asked: {question}\nThe answer: {answer}"`.
+The agent remembers nothing between requests. So when it asks *"Did you mean CAR PARKING?"* and you answer *"yes"*, the panel sends a `follow_up` with the first instruction: its question, your answer, and the icons it already suggested, so it doesn't place them twice. `describePage()` turns that into lines for the model. Python:
+
+```python
+lines = [f"Instruction: {instruction}"]
+if follow_up:
+    lines += [f"You asked the person: {follow_up['question']}",
+              f"Their answer: {follow_up['answer']}"]
+```
+
+The agent can also offer up to 3 answers to click (`ask_user`'s `answers`).
+
+**Stop** cancels the browser's request. The route notices the request closing (`res.on('close')`) and aborts the model call through an `AbortSignal`, so a stopped run doesn't keep using the free quota. Python's `asyncio` does the same with `task.cancel()`.
 </details>
 
 ---
@@ -225,6 +243,7 @@ The agent remembers nothing between requests. So when it asks *"Did you mean CAR
 5. The model sends x: 640. What happens next?
 6. Name one thing the SDK's runner hides that our loop shows.
 7. Why doesn't a suggested icon get saved?
+8. When you answer the agent's question, why does the panel send your first instruction again?
 
 <details><summary>Answers</summary>
 
@@ -235,6 +254,7 @@ The agent remembers nothing between requests. So when it asks *"Did you mean CAR
 5. `checkPlacement()` refuses it; the refusal goes back as the tool result, and the model tries again next turn.
 6. That it hit the turn limit (it ends quietly), or the messages it builds, or its retries.
 7. It still has `suggested: true`; Save sends only accepted icons, so a person decides first.
+8. The agent keeps no memory between requests, so the follow-up must carry the whole story: instruction, question, answer, and what it already placed.
 </details>
 
 ## 🧪 Try it

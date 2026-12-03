@@ -7,6 +7,8 @@ const page = {
     { text: 'KITCHEN', x: 63.7, y: 58.1 },
     { text: 'LIVING / DINING', x: 39.3, y: 60.8 },
     { text: 'BEDROOM 1', x: 17.2, y: 26.1 },
+    { text: 'BEDROOM 2', x: 52.1, y: 26.1 },
+    { text: 'SCALE', x: 85, y: 88 },
   ],
 }
 const good = { icon_type: 'fire_extinguisher', page: 1, room: 'KITCHEN', x: 65, y: 60 }
@@ -65,13 +67,23 @@ describe('checkPlacement', () => {
         'ask_user to ask which room was meant.',
     )
     expect(refusal({ ...good, room: '  ' })).toMatch(/^Say which room/)
-    expect(refusal({ ...good, room: 'IN' })).toMatch(/no room called “IN”/) // too short to match
+    expect(refusal({ ...good, room: 'KIT' })).toMatch(/no room called “KIT”/) // part of a word
+    expect(refusal({ ...good, room: 'SCALE' })).toMatch(/no room called “SCALE”/) // title block
+  })
+
+  it('asks the model to choose when a name fits more than one room', () => {
+    expect(refusal({ ...good, room: 'bedroom' })).toBe(
+      '“bedroom” could be any of: BEDROOM 1, BEDROOM 2. Use one of those labels exactly, or ' +
+        'call ask_user to ask which was meant.',
+    )
   })
 
   it('matches room names whatever their case and spacing', () => {
     expect(refusal({ ...good, room: 'Living  /  dining' })).toBeUndefined()
     expect(refusal({ ...good, room: 'bedroom 1' })).toBeUndefined()
     expect(refusal({ ...good, room: 'Living' })).toBeUndefined()
+    // the suggestion names the room as the plan prints it
+    expect(checkPlacement({ ...good, room: 'living' }, page).icon.room).toBe('LIVING / DINING')
   })
 
   it('accepts any room on a page with no text (a scan), where the picture is all there is', () => {

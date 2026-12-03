@@ -91,9 +91,34 @@ describe('createChat', () => {
     [429, 503, /limit was reached.*Wait a minute/],
     [529, 503, /busy or failed \(HTTP 529\)/],
     [500, 503, /busy or failed \(HTTP 500\)/],
+    [400, 502, /couldn’t take this request \(HTTP 400\)\. Try a shorter instruction.*MODEL_ID/],
+    [413, 502, /couldn’t take this request \(HTTP 413\)/],
   ])('turns HTTP %i into a %i with a sentence that says what to do', async (status, ours, text) => {
     const chat = createChat(NIM, { fetchImpl: answering(status, { detail: 'nope' }) })
     await expect(chat({ messages })).rejects.toMatchObject({ status: ours, message: text })
+  })
+
+  it('names Ollama’s settings, not NVIDIA’s, when Ollama refuses', async () => {
+    const refusing = (status) => createChat(OLLAMA, { fetchImpl: answering(status, {}) })
+    await expect(refusing(401)({ messages })).rejects.toMatchObject({
+      message: 'Ollama refused the request (HTTP 401). Check OLLAMA_BASE_URL in .env.',
+    })
+    await expect(refusing(404)({ messages })).rejects.toMatchObject({
+      message: expect.stringMatching(/Set OLLAMA_MODEL_ID in \.env/),
+    })
+  })
+
+  it('stops when the caller’s signal aborts (Stop in the browser)', async () => {
+    const hanging = vi.fn(
+      (url, { signal }) =>
+        new Promise((resolve, reject) =>
+          signal.addEventListener('abort', () => reject(signal.reason)),
+        ),
+    )
+    const stop = new AbortController()
+    const asking = createChat(NIM, { fetchImpl: hanging })({ messages, signal: stop.signal })
+    stop.abort()
+    await expect(asking).rejects.toMatchObject({ status: 499, message: 'Stopped.' })
   })
 
   it('never puts the key in an error message', async () => {

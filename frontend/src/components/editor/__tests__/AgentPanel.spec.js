@@ -19,8 +19,10 @@ const SUGGESTED = {
   room: 'KITCHEN',
 }
 
+const PAGE_TEXT = { labels: [...LABELS, { text: 'SCALE', x: 90, y: 90 }], rooms: LABELS }
+
 beforeEach(() => {
-  api.fetchLabels.mockReset().mockResolvedValue(LABELS)
+  api.fetchLabels.mockReset().mockResolvedValue(PAGE_TEXT)
   api.askAgent.mockReset()
 })
 
@@ -39,15 +41,20 @@ describe('AgentPanel', () => {
     const wrapper = await panel()
     expect(api.fetchLabels).toHaveBeenCalledWith(7, 1)
     expect(wrapper.text()).toContain('Room labels the agent can read on page 1')
+    // the rooms are chips; the title block (SCALE) isn't
+    expect(wrapper.findAll('.labels button').map((b) => b.text())).toEqual([
+      'KITCHEN',
+      'CAR PARKING',
+    ])
     await wrapper.get('textarea').setValue('put a TV in')
     await wrapper.findAll('.labels button')[1].trigger('click')
     expect(wrapper.get('textarea').element.value).toBe('put a TV in CAR PARKING')
   })
 
   it('says when a page has no text, like a scan', async () => {
-    api.fetchLabels.mockResolvedValue([])
+    api.fetchLabels.mockResolvedValue({ labels: [], rooms: [] })
     const wrapper = await panel()
-    expect(wrapper.text()).toContain('Page 1 has no text the agent can read')
+    expect(wrapper.text()).toContain('Page 1 has no room labels the agent can read')
   })
 
   it('shows its steps while it works, with Stop, and nothing can be sent meanwhile', async () => {
@@ -58,10 +65,10 @@ describe('AgentPanel', () => {
 
     expect(api.askAgent).toHaveBeenCalledWith(
       7,
-      { page: 1, instruction: 'put a fire extinguisher in the kitchen' },
+      { page: 1, instruction: 'put a fire extinguisher in the kitchen', followUp: null },
       { signal: expect.any(AbortSignal) },
     )
-    expect(wrapper.get('.steps').text()).toContain('Read 2 labels on page 1')
+    expect(wrapper.get('.steps').text()).toContain('Read 3 labels on page 1')
     expect(wrapper.get('.steps').text()).toContain('Choosing where each icon goes…')
     expect(wrapper.get('textarea').attributes('disabled')).toBeDefined()
 
@@ -73,6 +80,8 @@ describe('AgentPanel', () => {
     })
     await flushPromises()
     expect(wrapper.emitted('suggest')).toEqual([[[SUGGESTED]]])
+    // the app's own confirmation, then the model's sentence
+    expect(wrapper.text()).toContain('Suggested 1 fire extinguisher on page 1.')
     expect(wrapper.text()).toContain('Placed one.')
     expect(wrapper.find('.steps').exists()).toBe(false)
   })
@@ -94,27 +103,67 @@ describe('AgentPanel', () => {
     expect(wrapper.emitted('suggest')).toBeUndefined()
   })
 
-  it('shows a question, and sends the answer together with the first instruction', async () => {
+  it('shows a question, and sends the answer as a follow-up to the first instruction', async () => {
+    const question = 'I can’t find a garage on page 1. Did you mean CAR PARKING?'
     api.askAgent.mockResolvedValueOnce({
-      suggestions: [],
-      question: 'I can’t find a garage on page 1. Did you mean CAR PARKING?',
+      suggestions: [SUGGESTED], // it placed one icon, then asked about the other
+      question,
+      answers: [],
       reply: null,
     })
     const wrapper = await panel()
-    await ask(wrapper, 'put a fire extinguisher in the garage')
+    await ask(wrapper, 'a fire extinguisher in the kitchen and one in the garage')
     await flushPromises()
+    expect(wrapper.text()).toContain('Suggested 1 fire extinguisher on page 1.')
     expect(wrapper.text()).toContain('Did you mean CAR PARKING?')
     expect(wrapper.get('textarea').attributes('placeholder')).toBe('Your answer')
 
     api.askAgent.mockResolvedValueOnce({ suggestions: [], question: null, reply: 'Done.' })
     await ask(wrapper, 'yes, car parking')
     await flushPromises()
-    expect(api.askAgent.mock.calls[1][1].instruction).toBe(
-      'put a fire extinguisher in the garage\n' +
-        'You asked: I can’t find a garage on page 1. Did you mean CAR PARKING?\n' +
-        'The answer: yes, car parking',
-    )
+    expect(api.askAgent.mock.calls[1][1]).toEqual({
+      page: 1,
+      instruction: 'a fire extinguisher in the kitchen and one in the garage',
+      followUp: {
+        question,
+        answer: 'yes, car parking',
+        placed: [{ icon_type: 'fire_extinguisher', room: 'KITCHEN' }], // so it isn't placed twice
+      },
+    })
     expect(wrapper.get('.turn-you').text()).toContain('yes, car parking')
+  })
+
+  it('offers the agent’s short answers as buttons', async () => {
+    api.askAgent.mockResolvedValueOnce({
+      suggestions: [],
+      question: 'Did you mean CAR PARKING?',
+      answers: ['Yes, CAR PARKING', 'No'],
+      reply: null,
+    })
+    const wrapper = await panel()
+    await ask(wrapper, 'parking in the garage')
+    await flushPromises()
+    api.askAgent.mockResolvedValueOnce({ suggestions: [], question: null, reply: 'Done.' })
+    const yes = wrapper.findAll('button').find((b) => b.text() === 'Yes, CAR PARKING')
+    await yes.trigger('click')
+    await flushPromises()
+    expect(api.askAgent.mock.calls[1][1].followUp.answer).toBe('Yes, CAR PARKING')
+  })
+
+  it('Stop on one page leaves a request on another page running', async () => {
+    const signals = []
+    api.askAgent.mockImplementation(
+      (id, body, { signal }) => (signals.push(signal), new Promise(() => {})),
+    )
+    const wrapper = await panel()
+    await ask(wrapper, 'add a sofa')
+    await wrapper.setProps({ page: 2 })
+    await flushPromises()
+    await ask(wrapper, 'add a TV')
+    await wrapper.get('.decide button').trigger('click') // Stop, on page 2
+    expect(signals.map((signal) => signal.aborted)).toEqual([false, true])
+    wrapper.unmount() // leaving the editor stops the rest
+    expect(signals[0].aborted).toBe(true)
   })
 
   it('shows the API’s error, and Try again sends the same instruction', async () => {
@@ -128,7 +177,11 @@ describe('AgentPanel', () => {
     api.askAgent.mockResolvedValueOnce({ suggestions: [], question: null, reply: 'Done.' })
     await wrapper.get('[role="alert"] button').trigger('click')
     await flushPromises()
-    expect(api.askAgent.mock.calls[1][1].instruction).toBe('add a sofa')
+    expect(api.askAgent.mock.calls[1][1]).toEqual({
+      page: 1,
+      instruction: 'add a sofa',
+      followUp: null,
+    })
     expect(wrapper.text()).toContain('Done.')
   })
 
@@ -138,11 +191,12 @@ describe('AgentPanel', () => {
       question: null,
       reply: null,
       stopped_at_limit: true,
+      turn_limit: 6,
     })
     const wrapper = await panel()
     await ask(wrapper, 'fill every room')
     await flushPromises()
-    expect(wrapper.text()).toContain('stopped after 5 rounds without finishing')
+    expect(wrapper.text()).toContain('stopped after 6 rounds without finishing')
   })
 
   it('lists suggestions to accept or reject, one at a time or all together', async () => {
@@ -164,6 +218,10 @@ describe('AgentPanel', () => {
     await wrapper.findAll('.decide button').at(1).trigger('click') // Reject both
     expect(wrapper.emitted('reject')).toEqual([[['new-1', 'new-2']]])
     expect(wrapper.text()).toContain('Rejected 2 icons. Undo brings them back.')
+    // the editor removes them; Undo brings them back, and the note goes
+    await wrapper.setProps({ suggestions: [] })
+    await wrapper.setProps({ suggestions: [SUGGESTED, tv] })
+    expect(wrapper.text()).not.toContain('Rejected 2 icons')
   })
 
   it('keeps each page’s exchange, and reads each page’s labels once', async () => {

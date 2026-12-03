@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { roomLabels } from '../room-labels'
+import { findRoom, roomLabels } from '../src/agent/rooms.js'
 
 const at = (text) => ({ text, x: 10, y: 10 })
 
@@ -32,5 +32,21 @@ describe('roomLabels', () => {
 
   it('lists a room printed twice once', () => {
     expect(roomLabels([at('TOILET'), at('Toilet')])).toEqual([at('TOILET')])
+  })
+})
+
+describe('findRoom', () => {
+  const rooms = ['KITCHEN', 'LIVING / DINING', 'BEDROOM 1', 'BEDROOM 2'].map(at)
+  it('finds a room by its label or a whole word of it, in any case', () => {
+    expect(findRoom(rooms, 'kitchen')).toEqual({ room: 'KITCHEN' })
+    expect(findRoom(rooms, 'Dining')).toEqual({ room: 'LIVING / DINING' })
+    expect(findRoom(rooms, 'bedroom 2')).toEqual({ room: 'BEDROOM 2' })
+  })
+  it('gives every match when a name fits none or several', () => {
+    expect(findRoom(rooms, 'BED')).toEqual({ matches: [] })
+    expect(findRoom(rooms, 'bedroom').matches.map((label) => label.text)).toEqual([
+      'BEDROOM 1',
+      'BEDROOM 2',
+    ])
   })
 })

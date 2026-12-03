@@ -157,42 +157,48 @@ Delete the plan, its icons and its PDF file. **204 No Content**, with no body.
 | 404 | `There’s no plan 7. It may have been deleted.` (also on a second delete) |
 
 ## GET /api/plans/:id/pages/:page/labels
-The text printed on one page, with the centre of each line in percent from the top-left: what the agent is told, and what the editor's Agent tab lists as the rooms you can name. A scanned page has none.
+The text printed on one page, with the centre of each line in percent from the top-left. `labels` is everything the agent is told; `rooms` is the subset it may place icons in, without the title block ("GROUND FLOOR PLAN", "SCALE", "1 OF 2"), and is what the Agent tab lists. A scanned page has neither.
 
-**200**: `{ "labels": [ { "text": "KITCHEN", "x": 63.7, "y": 58.1 }, … ] }`
+**200**: `{ "labels": [ { "text": "KITCHEN", "x": 63.7, "y": 58.1 }, { "text": "SCALE", … } ], "rooms": [ { "text": "KITCHEN", "x": 63.7, "y": 58.1 } ] }`
 
 | Status | `error` |
 |---|---|
-| 400 | `There’s no page 3: this plan has 2 pages.` |
+| 404 | `That page isn’t in this plan. It has pages 1 to 2.` (page 0, 3 or `abc`) |
 | 404 | `There’s no plan 7. It may have been deleted.` |
 
 ## POST /api/plans/:id/agent
-Ask the agent for suggested icons on one page. The body is JSON: `{"page": 1, "instruction": "put a fire extinguisher in the kitchen"}`. **Nothing is saved**: the person accepts or rejects each suggestion, then saves with `PUT`. Takes a few seconds (one model call per turn, up to 5).
+Ask the agent for suggested icons on one page. The body is JSON: `{"page": 1, "instruction": "put a fire extinguisher in the kitchen"}`. **Nothing is saved**: the person accepts or rejects each suggestion, then saves with `PUT`. Takes a few seconds (one model call per turn, up to 5, each allowed a minute). Closing the request (Stop in the editor) stops the model calls too.
 
 | Field | Rule |
 |---|---|
 | `page` | A whole number from 1 to the plan's page count |
 | `instruction` | Trimmed; 1 to 500 characters |
+| `follow_up` | Optional, when answering the agent's question: `{ "question": "…", "answer": "…", "placed": [ { "icon_type": "tv", "room": "KITCHEN" } ] }`. `question` is the agent's question as it asked it (up to 1000 characters), `answer` what the person said (1 to 500), `placed` the icons already suggested for this instruction (up to 30), so the agent doesn't place them again. The agent keeps no memory between requests; this is how it knows what happened. |
 
 **200**:
 
 ```json
 { "suggestions": [ { "icon_type": "fire_extinguisher", "page_number": 1, "position_x": 65, "position_y": 60, "room": "KITCHEN" } ],
   "question": null,
+  "answers": [],
   "reply": "I placed a fire extinguisher in the kitchen.",
   "stopped_at_limit": false,
-  "labels": [ { "text": "KITCHEN", "x": 63.7, "y": 58.1 } ] }
+  "turn_limit": 5 }
 ```
 
-`question` is set (and `reply` is null) when the agent asks instead of placing. `stopped_at_limit` is true when it was still working after 5 turns; the suggestions so far are kept. `labels` is the text the agent read on the page.
+`room` is the room's label as printed on the plan. `question` is set (and `reply` is null) when the agent asks instead of placing; `answers` then holds up to 3 short answers the person can click ("BEDROOM 1"), or none. Suggestions placed before the question are kept. `stopped_at_limit` is true when it was still working after `turn_limit` turns; the suggestions so far are kept.
 
 | Status | `error` |
 |---|---|
 | 400 | `Type an instruction, like “put a fire extinguisher in the kitchen”.` |
 | 400 | `Keep the instruction to 500 characters or fewer (this one has 612).` |
 | 400 | `Send the page the instruction is for, as a number from 1 (this plan has 2 pages).` |
+| 400 | `Send the agent’s question with the answer, as it asked it.` |
+| 400 | `Type an answer to the agent’s question.` |
+| 400 | `Keep the answer to 500 characters or fewer (this one has 612).` |
+| 400 | `Send the icons already suggested as a list of up to 30, each with an icon type and a room.` |
 | 404 | `There’s no plan 7. It may have been deleted.` |
-| 502–504 | The model's errors, each saying what to do: no key, key refused, model unavailable, limit reached, busy, no answer in time (`backend/src/model/chat.js`) |
+| 502–504 | The model's errors, each saying what to do: no key, key refused, model unavailable, request too large for the model, limit reached, busy, no answer within a minute (`backend/src/model/chat.js`) |
 | 503 | `The agent isn’t set up on this server.` |
 
 ## Any route

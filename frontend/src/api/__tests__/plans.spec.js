@@ -175,10 +175,13 @@ describe('uploadPlan', () => {
 
 describe('the agent', () => {
   it('reads a page’s labels', async () => {
-    const fetchMock = reply(200, { labels: [{ text: 'KITCHEN', x: 63.7, y: 58.1 }] })
-    await expect(fetchLabels(7, 2, fetchMock)).resolves.toEqual([
-      { text: 'KITCHEN', x: 63.7, y: 58.1 },
-    ])
+    const kitchen = { text: 'KITCHEN', x: 63.7, y: 58.1 }
+    const scale = { text: 'SCALE', x: 90, y: 90 }
+    const fetchMock = reply(200, { labels: [kitchen, scale], rooms: [kitchen] })
+    await expect(fetchLabels(7, 2, fetchMock)).resolves.toEqual({
+      labels: [kitchen, scale],
+      rooms: [kitchen],
+    })
     expect(fetchMock).toHaveBeenCalledWith('/api/plans/7/pages/2/labels')
   })
 
@@ -192,6 +195,17 @@ describe('the agent', () => {
       'POST',
       { page: 1, instruction: 'add a sofa' },
     ])
+  })
+
+  it('sends an answer to the agent’s question as a follow-up', async () => {
+    const fetchMock = reply(200, { suggestions: [], question: null, reply: 'Done.' })
+    const followUp = { question: 'Garage?', answer: 'yes', placed: [] }
+    await askAgent(7, { page: 1, instruction: 'add parking', followUp }, {}, fetchMock)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      page: 1,
+      instruction: 'add parking',
+      follow_up: followUp,
+    })
   })
 
   it('passes on the API’s sentence, and says when it was stopped', async () => {

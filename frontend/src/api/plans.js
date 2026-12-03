@@ -60,22 +60,29 @@ export function deletePlan(id, fetchImpl = fetch) {
 
 /** The text printed on one page with positions in percent: the rooms the agent can name. */
 export async function fetchLabels(id, page, fetchImpl = fetch) {
-  return (await request(`${planUrl(id)}/pages/${page}/labels`, {}, fetchImpl)).labels
+  const { labels, rooms } = await request(`${planUrl(id)}/pages/${page}/labels`, {}, fetchImpl)
+  return { labels, rooms }
 }
 
 /**
- * Asks the agent for suggested icons on one page. Returns { suggestions, question, reply,
- * stopped_at_limit, labels }. Nothing is saved. `signal` (an AbortSignal) lets Stop cancel it;
- * a cancelled request rejects with `cancelled: true`.
+ * Asks the agent for suggested icons on one page. Returns { suggestions, question, answers,
+ * reply, stopped_at_limit, turn_limit }. Nothing is saved. When answering the agent's question,
+ * pass `followUp`: { question, answer, placed: [{ icon_type, room }] }. `signal` (an
+ * AbortSignal) lets Stop cancel it; a cancelled request rejects with `cancelled: true`.
  */
-export async function askAgent(id, { page, instruction }, { signal } = {}, fetchImpl = fetch) {
+export async function askAgent(
+  id,
+  { page, instruction, followUp = null },
+  { signal } = {},
+  fetchImpl = fetch,
+) {
   try {
     return await request(
       `${planUrl(id)}/agent`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ page, instruction }),
+        body: JSON.stringify({ page, instruction, ...(followUp && { follow_up: followUp }) }),
         signal,
       },
       fetchImpl,

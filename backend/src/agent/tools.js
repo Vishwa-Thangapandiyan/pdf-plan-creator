@@ -73,6 +73,14 @@ export const askUser = {
       type: 'object',
       properties: {
         question: { type: 'string', description: 'The question, in one or two plain sentences.' },
+        answers: {
+          type: 'array',
+          items: { type: 'string' },
+          maxItems: 3,
+          description:
+            'Optional: up to 3 short answers the person can click instead of typing, like ' +
+            '"Yes, CAR PARKING". Leave it out when the answer can’t be guessed.',
+        },
       },
       required: ['question'],
     },

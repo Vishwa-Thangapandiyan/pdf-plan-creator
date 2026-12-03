@@ -5,7 +5,6 @@ import IconTile from '@/components/IconTile.vue'
 import { askAgent, fetchLabels } from '@/api/plans'
 import { ICON_TYPES } from '@/icon-types'
 import { count } from '@/format'
-import { roomLabels } from '@/editor/room-labels'
 
 // The Agent tab (docs/design/prototypes/editor/, states agent-empty, agent-thinking, ask,
 // agent-error, agent-scanned and the review). You type an instruction for the page on screen; the
@@ -27,82 +26,91 @@ const {
   suggestions: { type: Array, required: true }, // suggested icons on this page, not decided yet
   waitingElsewhere: Number, // suggestions waiting on other pages
 })
-const emit = defineEmits(['suggest', 'accept', 'reject', 'link', 'select', 'go-to-page'])
+const emit = defineEmits(['suggest', 'accept', 'reject', 'link', 'select'])
 
 // ---- what the agent can read on each page ----
-const labels = reactive({}) // page → { state: 'loading' | 'ready' | 'failed', list }
+// page → { state: 'loading' | 'ready' | 'failed', labels, rooms }. `labels` is all the text the
+// agent reads; `rooms` are the labels it can place icons in (the API leaves out the title block).
+const pages = reactive({})
 async function loadLabels(number) {
-  if (labels[number]?.state === 'ready' || labels[number]?.state === 'loading') return
-  labels[number] = { state: 'loading', list: [] }
+  if (pages[number]?.state === 'ready' || pages[number]?.state === 'loading') return
+  pages[number] = { state: 'loading', labels: [], rooms: [] }
   try {
-    labels[number] = { state: 'ready', list: await fetchLabels(planId, number) }
+    pages[number] = { state: 'ready', ...(await fetchLabels(planId, number)) }
   } catch {
-    labels[number] = { state: 'failed', list: [] }
+    pages[number] = { state: 'failed', labels: [], rooms: [] }
   }
 }
 watch(() => page, loadLabels, { immediate: true })
-const here = computed(() => labels[page] ?? { state: 'loading', list: [] })
-const scanned = computed(() => here.value.state === 'ready' && here.value.list.length === 0)
-const rooms = computed(() => roomLabels(here.value.list)) // the chips: rooms, not the title block
+const here = computed(() => pages[page] ?? { state: 'loading', labels: [], rooms: [] })
+// no room labels: a scan, or a page whose only text is its title block
+const scanned = computed(() => here.value.state === 'ready' && here.value.rooms.length === 0)
 
 // ---- the exchange on each page ----
-// { said, instruction, state: 'thinking' | 'done' | 'ask' | 'error' | 'stopped', reply,
-//   question, error, stoppedAtLimit, decided }
+// { said, instruction, followUp, state: 'thinking' | 'done' | 'ask' | 'error' | 'stopped',
+//   reply, question, answers, placed, error, stoppedAtLimit, turnLimit }
 const turns = reactive({})
 const turn = computed(() => turns[page] ?? null)
 const draft = ref('')
 const box = useTemplateRef('box')
-let controller = null
+const controllers = {} // page → the AbortController of the request running there
 
-async function send(said = draft.value.trim(), instruction = null) {
+async function send(said = draft.value.trim(), retrying = null) {
   if (!said || turn.value?.state === 'thinking') return
   const number = page
-  const asked = turns[number]
-  // Answering the agent's question: send the first instruction, its question and the answer
-  // together, because the agent remembers nothing between requests.
-  const full =
-    instruction ??
-    (asked?.state === 'ask'
-      ? `${asked.instruction}\nYou asked: ${asked.question}\nThe answer: ${said}`
-      : said)
-  turns[number] = { said, instruction: full, state: 'thinking' }
+  const earlier = turns[number]
+  // Answering the agent's question: the agent remembers nothing between requests, so the answer
+  // goes with the first instruction, the question, and the icons it already suggested (so it
+  // doesn't suggest them twice).
+  const { instruction, followUp } =
+    retrying ??
+    (earlier?.state === 'ask'
+      ? {
+          instruction: earlier.instruction,
+          followUp: { question: earlier.question, answer: said, placed: earlier.placed },
+        }
+      : { instruction: said, followUp: null })
+  const sent = { said, instruction, followUp }
+  turns[number] = { ...sent, state: 'thinking' }
   draft.value = ''
-  controller = new AbortController()
+  const controller = (controllers[number] = new AbortController())
   try {
     const answer = await askAgent(
       planId,
-      { page: number, instruction: full },
+      { page: number, instruction, followUp },
       { signal: controller.signal },
     )
-    const placed = answer.suggestions ?? []
-    if (placed.length) emit('suggest', placed)
+    const icons = answer.suggestions ?? []
+    if (icons.length) emit('suggest', icons)
     turns[number] = {
-      said,
-      instruction: full,
+      ...sent,
       state: answer.question ? 'ask' : 'done',
       reply: answer.reply,
       question: answer.question,
+      answers: answer.answers ?? [],
+      // everything suggested for this instruction so far, for the next follow-up
+      placed: [
+        ...(followUp?.placed ?? []),
+        ...icons.map(({ icon_type, room }) => ({ icon_type, room })),
+      ],
+      icons,
       stoppedAtLimit: answer.stopped_at_limit,
-      count: placed.length,
+      turnLimit: answer.turn_limit,
     }
   } catch (err) {
-    turns[number] = {
-      said,
-      instruction: full,
-      state: err.cancelled ? 'stopped' : 'error',
-      error: err.message,
-    }
+    turns[number] = { ...sent, state: err.cancelled ? 'stopped' : 'error', error: err.message }
   } finally {
-    controller = null
+    if (controllers[number] === controller) delete controllers[number]
   }
 }
 function stop() {
-  controller?.abort()
+  controllers[page]?.abort() // only this page's request
 }
 function retry() {
-  send(turn.value.said, turn.value.instruction)
+  const { said, instruction, followUp } = turn.value
+  send(said, { instruction, followUp })
 }
-onBeforeUnmount(stop)
+onBeforeUnmount(() => Object.values(controllers).forEach((controller) => controller.abort()))
 
 // Enter sends; Shift+Enter starts a new line
 function onKey(event) {
@@ -118,7 +126,8 @@ async function addLabel(text) {
   box.value?.focus()
 }
 
-// ---- deciding ----
+// ---- what happened, in the app's own words ----
+// "2 fire extinguishers", "1 TV", "3 icons"
 const what = (list) => {
   const types = new Set(list.map((icon) => icon.icon_type))
   if (types.size !== 1) return count(list.length, 'icon')
@@ -126,10 +135,21 @@ const what = (list) => {
   const name = label === label.toUpperCase() ? label : label.toLowerCase() // "TV" stays "TV"
   return count(list.length, name)
 }
+// The confirmation doesn't depend on the model's sentence, which can be missing or wrong.
+const confirmation = computed(() =>
+  turn.value?.icons?.length ? `Suggested ${what(turn.value.icons)} on page ${page}.` : '',
+)
+
+// ---- deciding ----
 const decided = ref('') // "Accepted 2 fire extinguishers on page 1."
 watch(
   () => page,
   () => (decided.value = ''),
+)
+// Undo brings suggestions back: the note about what was just decided is no longer true.
+watch(
+  () => suggestions.length,
+  (now, before) => now > before && (decided.value = ''),
 )
 function decide(act, list) {
   if (!list.length) return
@@ -158,14 +178,14 @@ const thinking = computed(() => turn.value?.state === 'thinking')
         <p v-if="scanned" class="note">
           <AppIcon name="alert" :size="16" />
           <span>
-            Page {{ page }} has no text the agent can read (it may be a scan), so it reads the
-            drawing only. It may miss small rooms: check each suggestion before you accept it.
+            Page {{ page }} has no room labels the agent can read (it may be a scan), so it reads
+            the drawing only. It may miss small rooms: check each suggestion before you accept it.
           </span>
         </p>
         <template v-else-if="here.state === 'ready'">
           <p class="sub">Room labels the agent can read on page {{ page }}</p>
           <ul class="labels">
-            <li v-for="label in rooms" :key="`${label.text}-${label.x}-${label.y}`">
+            <li v-for="label in here.rooms" :key="`${label.text}-${label.x}-${label.y}`">
               <button type="button" @click="addLabel(label.text)">{{ label.text }}</button>
             </li>
           </ul>
@@ -193,9 +213,11 @@ const thinking = computed(() => turn.value?.state === 'thinking')
             <ol class="steps" role="status">
               <li class="done">
                 <AppIcon name="check" :size="16" />
-                <template v-if="scanned">Page {{ page }} has no text: reading the drawing</template>
+                <template v-if="scanned"
+                  >Page {{ page }} has no room labels: reading the drawing</template
+                >
                 <template v-else-if="here.state === 'ready'"
-                  >Read {{ count(here.list.length, 'label') }} on page {{ page }}</template
+                  >Read {{ count(here.labels.length, 'label') }} on page {{ page }}</template
                 >
                 <template v-else>Read page {{ page }}</template>
               </li>
@@ -219,18 +241,37 @@ const thinking = computed(() => turn.value?.state === 'thinking')
           </p>
 
           <template v-else-if="turn.state === 'ask'">
+            <p v-if="confirmation">{{ confirmation }}</p>
             <p>{{ turn.question }}</p>
-            <p class="help after">Answer below, and the agent tries again.</p>
+            <div v-if="turn.answers.length" class="decide">
+              <button
+                v-for="answer in turn.answers"
+                :key="answer"
+                type="button"
+                class="btn btn-secondary btn-sm"
+                @click="send(answer)"
+              >
+                {{ answer }}
+              </button>
+            </div>
+            <p class="help after">
+              {{
+                turn.answers.length
+                  ? 'Pick an answer, or type your own below.'
+                  : 'Answer below, and the agent tries again.'
+              }}
+            </p>
           </template>
 
           <template v-else>
-            <p v-if="turn.reply">{{ turn.reply }}</p>
-            <p v-else-if="!turn.count">The agent didn’t suggest any icons.</p>
+            <p v-if="confirmation">{{ confirmation }}</p>
+            <p v-else>The agent didn’t suggest any icons.</p>
+            <p v-if="turn.reply" class="reply">{{ turn.reply }}</p>
             <p v-if="turn.stoppedAtLimit" class="note">
               <AppIcon name="alert" :size="16" />
               <span>
-                The agent stopped after 5 rounds without finishing. Check its suggestions, or ask
-                again with fewer icons at once.
+                The agent stopped after {{ turn.turnLimit ?? 5 }} rounds without finishing. Check
+                its suggestions, or ask again with fewer icons at once.
               </span>
             </p>
           </template>
@@ -327,6 +368,9 @@ const thinking = computed(() => turn.value?.state === 'thinking')
 }
 .after {
   margin-top: var(--s-2);
+}
+.reply {
+  color: var(--muted); /* the model's own words, under the app's confirmation */
 }
 .row-name {
   border: 0;
