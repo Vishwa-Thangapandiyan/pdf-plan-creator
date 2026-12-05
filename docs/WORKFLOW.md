@@ -146,6 +146,8 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 - [x] Swap the hand-written loop for the SDK's tool runner and compare · #7: `runAgentWithSdk()` in `backend/src/agent/loop-sdk.js` (OpenAI SDK 7.59, a dev dependency) passes the same scenarios and gave the same suggestions live; we keep our own loop (`docs/learn/12-agent-code.md` §4)
 - [x] Panel UI (build): room labels list, progress steps, suggestions dashed until accepted, Accept all / Reject all, "Accept all and save", one-step undo of a reply, error and scanned-page states · #8: `AgentPanel.vue`; a suggestion is an icon with `suggested: true` in the history; labels from `GET /api/plans/:id/pages/:page/labels`. Anti-slop gate: lint 0/0, inspect 0 FAIL (2 WARN: dev server, the thread's scroll space), impeccable 0
 - [x] Where in the room: an optional `location` on each suggestion (spec §11.3), decided by Vishwa on 5 Dec · #20: "KITCHEN · at the entrance" in the Agent tab and the save dialog. The spec's example instruction found a silent failure: the reasoning model spent its 2,048 tokens thinking and was cut off before any tool call; now 8,192 tokens, 2 minutes a call, and a cut-off is an error, never an empty "done". Rooms and other page text go to the model as separate lists, and a title-block value (the project name) is no longer a room. Anti-slop gate: lint 0 FAIL (2 WARN, the floating bars' shadows, as before), inspect 0 FAIL (2 WARN as #8), impeccable 0
+- [ ] The agent reads every page of the PDF, not just the one on screen (spec §11.2, "the currently uploaded floor plan"; Vishwa, 5 Dec) · #21
+- [ ] The built-in sample is a plan from online (spec: "Use any 2D Home plan from online"): the Wikimedia Commons 2BHK, credited · #22
 - [ ] Optional RAG stretch: placement notes from NBC 2016 Part 4 and IS 2190, labelled as good practice · #9
 - [x] Room name in the editor readout (deferred from Gate 3; needs #3) · #10: "near KITCHEN" under the selected icon's name, from the nearest room label within 15% of the page (`editor/page-text.js`); nothing when no label is near. Anti-slop gate: lint 0/0, inspect 0 FAIL (2 WARN as #8), impeccable 0
 
@@ -159,3 +161,13 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 - [ ] README, `docs/learn/API.md`, a short demo video · #14
 - [ ] `docs/learn/08`, `09` · #15
 - [ ] Deferred from Gates 3–4: phone tap-to-zoom · #16; page count in the New plan dialog · #17; rulers kept in view when zoomed · #18; current page in the URL · #19
+
+## Step 7: Extras beyond the spec (after Gate 5) · `step-7-extras`
+
+Vishwa's call on 5 Dec 2026, after re-reading the spec PDF together: the spec is met, and these make the app richer. Same task loop and gate as the other steps.
+
+- [ ] 16 more icon types: safety signs (emergency exit, fire alarm call point, smoke detector, assembly point), furniture (bed, dining table, wardrobe, plant), kitchen and utility (fridge, washing machine, sink, water heater), bathroom and services (WC, shower, AC unit, electrical board) · #23
+- [ ] Export the plan as a PDF with its icons: a new copy, the stored original never changed (the spec's §8 lists export as not required) · #24
+- [ ] Design taste pass: an independent critique of every screen, then the fixes, prototype first · #25
+- [ ] Bigger agent eval: ~30 varied plans from CubiCasa5K (CC BY-NC), answer boxes from their room outlines, every model re-run · #26
+
