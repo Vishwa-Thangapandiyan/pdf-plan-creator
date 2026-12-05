@@ -167,11 +167,11 @@ The text printed on one page, with the centre of each line in percent from the t
 | 404 | `There’s no plan 7. It may have been deleted.` |
 
 ## POST /api/plans/:id/agent
-Ask the agent for suggested icons on one page. The body is JSON: `{"page": 1, "instruction": "put a fire extinguisher in the kitchen"}`. **Nothing is saved**: the person accepts or rejects each suggestion, then saves with `PUT`. Takes a few seconds (one model call per turn, up to 5, each allowed two minutes). Closing the request (Stop in the editor) stops the model calls too.
+Ask the agent for suggested icons, on any page of the plan. The body is JSON: `{"page": 1, "instruction": "put a fire extinguisher in the kitchen"}`. `page` is the page on screen: the agent sees it first, is told the room names on every other page, and looks at another page (its picture) before placing an icon there, at most 4 pages per instruction. **Nothing is saved**: the person accepts or rejects each suggestion, then saves with `PUT`. Takes a few seconds (one model call per turn, up to 5, each allowed two minutes). Closing the request (Stop in the editor) stops the model calls too.
 
 | Field | Rule |
 |---|---|
-| `page` | A whole number from 1 to the plan's page count |
+| `page` | The page on screen: a whole number from 1 to the plan's page count |
 | `instruction` | Trimmed; 1 to 500 characters |
 | `follow_up` | Optional, when answering the agent's question: `{ "question": "…", "answer": "…", "placed": [ { "icon_type": "tv", "room": "KITCHEN" } ] }`. `question` is the agent's question as it asked it (up to 1000 characters), `answer` what the person said (1 to 500), `placed` the icons already suggested for this instruction (up to 30), so the agent doesn't place them again. The agent keeps no memory between requests; this is how it knows what happened. |
 
@@ -186,13 +186,13 @@ Ask the agent for suggested icons on one page. The body is JSON: `{"page": 1, "i
   "turn_limit": 5 }
 ```
 
-`room` is the room's label as printed on the plan. `location` is where in the room, in a few words ("at the entrance"), or null. `question` is set (and `reply` is null) when the agent asks instead of placing; `answers` then holds up to 3 short answers the person can click ("BEDROOM 1"), or none. Suggestions placed before the question are kept. `stopped_at_limit` is true when it was still working after `turn_limit` turns; the suggestions so far are kept.
+`page_number` can be any page, not only `page`. `room` is the room's label as printed on that page. `location` is where in the room, in a few words ("at the entrance"), or null. `question` is set (and `reply` is null) when the agent asks instead of placing; `answers` then holds up to 3 short answers the person can click ("BEDROOM 1"), or none. Suggestions placed before the question are kept. `stopped_at_limit` is true when it was still working after `turn_limit` turns; the suggestions so far are kept.
 
 | Status | `error` |
 |---|---|
 | 400 | `Type an instruction, like “put a fire extinguisher in the kitchen”.` |
 | 400 | `Keep the instruction to 500 characters or fewer (this one has 612).` |
-| 400 | `Send the page the instruction is for, as a number from 1 (this plan has 2 pages).` |
+| 400 | `Send the page on screen, where the agent starts, as a number from 1 (this plan has 2 pages).` |
 | 400 | `Send the agent’s question with the answer, as it asked it.` |
 | 400 | `Type an answer to the agent’s question.` |
 | 400 | `Keep the answer to 500 characters or fewer (this one has 612).` |

@@ -1,16 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import { checkPlacement } from '../src/agent/validate.js'
 
-const page = {
-  pageNumber: 1,
-  labels: [
-    { text: 'KITCHEN', x: 63.7, y: 58.1 },
-    { text: 'LIVING / DINING', x: 39.3, y: 60.8 },
-    { text: 'BEDROOM 1', x: 17.2, y: 26.1 },
-    { text: 'BEDROOM 2', x: 52.1, y: 26.1 },
-    { text: 'SCALE', x: 85, y: 88 },
-  ],
-}
+const labels = [
+  { text: 'KITCHEN', x: 63.7, y: 58.1 },
+  { text: 'LIVING / DINING', x: 39.3, y: 60.8 },
+  { text: 'BEDROOM 1', x: 17.2, y: 26.1 },
+  { text: 'BEDROOM 2', x: 52.1, y: 26.1 },
+  { text: 'SCALE', x: 85, y: 88 },
+]
+// a 3-page plan where the model has seen only page 1, the one on screen
+const page = { seen: new Map([[1, labels]]), pageCount: 3 }
 const good = { icon_type: 'fire_extinguisher', page: 1, room: 'KITCHEN', x: 65, y: 60 }
 const refusal = (args) => checkPlacement(args, page).error
 
@@ -61,11 +60,39 @@ describe('checkPlacement', () => {
     expect(refusal({ ...good, icon_type: undefined })).toMatch(/^undefined isn’t an icon type/)
   })
 
-  it('refuses any page but the one shown', () => {
+  it('refuses a page it hasn’t seen, telling it to look first', () => {
     expect(refusal({ ...good, page: 2 })).toBe(
+      'You haven’t seen page 2 yet. Call look_at_page for page 2, and place the icon once you’ve seen it.',
+    )
+  })
+
+  it('refuses a page the plan doesn’t have, or one that isn’t a whole number', () => {
+    expect(refusal({ ...good, page: 7 })).toBe('There’s no page 7: this plan has pages 1 to 3.')
+    expect(refusal({ ...good, page: '1' })).toBe('There’s no page "1": this plan has pages 1 to 3.')
+  })
+
+  it('says only the page shown when the model can’t look at others (the SDK comparison)', () => {
+    expect(checkPlacement({ ...good, page: 2 }, { ...page, canLook: false }).error).toBe(
       'You can only place icons on page 1, the page you were shown (you sent page 2).',
     )
-    expect(refusal({ ...good, page: '1' })).toMatch(/you sent page "1"/)
+  })
+
+  it('checks the room against the labels of the page it goes on', () => {
+    const upstairs = [{ text: 'BEDROOM 3', x: 30, y: 40 }]
+    const both = {
+      seen: new Map([
+        [1, labels],
+        [2, upstairs],
+      ]),
+      pageCount: 3,
+    }
+    expect(checkPlacement({ ...good, page: 2, room: 'bedroom 3' }, both).icon).toMatchObject({
+      page_number: 2,
+      room: 'BEDROOM 3',
+    })
+    expect(checkPlacement({ ...good, page: 2 }, both).error).toBe(
+      'There’s no room called “KITCHEN” on page 2. Use a room label from that page, or call ask_user to ask which room was meant.',
+    )
   })
 
   it.each([
@@ -80,7 +107,7 @@ describe('checkPlacement', () => {
 
   it('refuses a room that isn’t on the page, so the model asks instead of guessing', () => {
     expect(refusal({ ...good, room: 'GYM' })).toBe(
-      'There’s no room called “GYM” on this page. Use a room label from the page, or call ' +
+      'There’s no room called “GYM” on page 1. Use a room label from that page, or call ' +
         'ask_user to ask which room was meant.',
     )
     expect(refusal({ ...good, room: '  ' })).toMatch(/^Say which room/)
@@ -105,7 +132,7 @@ describe('checkPlacement', () => {
 
   it('accepts any room on a page with no text (a scan), where the picture is all there is', () => {
     expect(
-      checkPlacement({ ...good, room: 'Hall' }, { pageNumber: 1, labels: [] }).icon,
+      checkPlacement({ ...good, room: 'Hall' }, { seen: new Map([[1, []]]), pageCount: 1 }).icon,
     ).toBeTruthy()
   })
 })

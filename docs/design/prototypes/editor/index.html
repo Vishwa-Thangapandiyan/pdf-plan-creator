@@ -293,7 +293,7 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
 
       <section class="tabpanel edit-only" id="p-agent" role="tabpanel" aria-labelledby="tab-agent">
         <div class="thread" id="thread" aria-live="polite">
-          <p class="scope">The agent reads page 1 and suggests icons. Nothing joins the plan until you accept it.</p>
+          <p class="scope">The agent reads both pages and suggests icons. Nothing joins the plan until you accept it.</p>
           <div class="turn turn-you" id="you-turn"><p class="who">You</p><p id="you-said">Add fire extinguishers by the kitchen door and the main entrance.</p></div>
           <div class="turn" id="agent-turn"></div>
         </div>
@@ -469,7 +469,7 @@ function renderAgent(justDid) {
     return;
   }
   if (state === 'agent-thinking') {
-    turn.innerHTML = `<p class="who">Agent</p><ol class="steps" role="status"><li class="done">${svgI('i-check')}Read 10 room labels on page 1</li><li class="done">${svgI('i-check')}Found KITCHEN and MAIN ENTRANCE</li><li class="now">Choosing where each fire extinguisher goes…</li></ol><div class="decide"><button class="btn btn-quiet btn-sm">${svgI('i-stop', 1.75)}Stop</button></div>`;
+    turn.innerHTML = `<p class="who">Agent</p><ol class="steps" role="status"><li class="done">${svgI('i-check')}Read page 1 and the room names on page 2</li><li class="done">${svgI('i-check')}Found KITCHEN and MAIN ENTRANCE</li><li class="now">Choosing where each fire extinguisher goes…</li></ol><div class="decide"><button class="btn btn-quiet btn-sm">${svgI('i-stop', 1.75)}Stop</button></div>`;
     $('#instruction').disabled = true; $('#send').disabled = true;
     return;
   }
@@ -479,9 +479,10 @@ function renderAgent(justDid) {
   }
   if (state === 'ask') {
     $('#you-said').textContent = 'Put a fire extinguisher in the garage.';
-    turn.innerHTML = `<p class="who">Agent</p><p>I can’t find a garage on page 1. The nearest match is <strong>CAR PARKING</strong>, bottom left. Should I put it there?</p><div class="decide"><button class="btn btn-secondary btn-sm">Yes, use car parking</button></div>`;
+    turn.innerHTML = `<p class="who">Agent</p><p>I can’t find a garage on this plan. The nearest match is <strong>CAR PARKING</strong>, bottom left. Should I put it there?</p><div class="decide"><button class="btn btn-secondary btn-sm">Yes, use car parking</button></div>`;
     return;
   }
+  // a suggestion on another page says so in its row ("KITCHEN · page 1"); clicking the row goes there
   const rows = p.map(i => `<li data-id="${i.id}">${glyph(i.type, 16)}<span><strong>${TYPES[i.type].label}</strong><small>${i.room}</small></span><span style="display:flex;gap:2px"><button class="iconbtn iconbtn-sm" aria-label="Accept ${TYPES[i.type].label}, ${i.room}" data-act="accept" data-id="${i.id}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-check"/></svg></button><button class="iconbtn iconbtn-sm" aria-label="Reject ${TYPES[i.type].label}, ${i.room}" data-act="reject" data-id="${i.id}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-close"/></svg></button></span></li>`).join('');
   turn.innerHTML = `<p class="who">Agent</p><p>I found the kitchen door on the east side of the living and dining room, and <strong>MAIN ENTRANCE</strong> on the south wall. I suggested one fire extinguisher at each.</p>`
     + (p.length ? `<ul class="listbox">${rows}</ul>` : '')

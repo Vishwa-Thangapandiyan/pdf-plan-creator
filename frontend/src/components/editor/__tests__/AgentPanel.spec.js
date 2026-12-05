@@ -31,7 +31,7 @@ beforeEach(() => {
 
 async function panel(props = {}) {
   const wrapper = mount(AgentPanel, {
-    props: { planId: 7, page: 1, text: PAGE_TEXT, suggestions: [], ...props },
+    props: { planId: 7, page: 1, pageCount: 2, text: PAGE_TEXT, suggestions: [], ...props },
   })
   await flushPromises()
   return wrapper
@@ -153,20 +153,27 @@ describe('AgentPanel', () => {
     expect(api.askAgent.mock.calls[1][1].followUp.answer).toBe('Yes, CAR PARKING')
   })
 
-  it('Stop on one page leaves a request on another page running', async () => {
-    const signals = []
-    api.askAgent.mockImplementation(
-      (id, body, { signal }) => (signals.push(signal), new Promise(() => {})),
-    )
+  it('keeps one exchange for the plan when the page changes, and asks from the page on screen', async () => {
+    api.askAgent.mockResolvedValue({ suggestions: [], question: null, reply: 'Done.' })
     const wrapper = await panel()
     await ask(wrapper, 'add a sofa')
-    await wrapper.setProps({ page: 2 })
     await flushPromises()
+    await wrapper.setProps({ page: 2 })
+    expect(wrapper.text()).toContain('Done.')
     await ask(wrapper, 'add a TV')
-    await wrapper.get('.decide button').trigger('click') // Stop, on page 2
-    expect(signals.map((signal) => signal.aborted)).toEqual([false, true])
-    wrapper.unmount() // leaving the editor stops the rest
-    expect(signals[0].aborted).toBe(true)
+    expect(api.askAgent.mock.calls[1][1]).toMatchObject({ page: 2, instruction: 'add a TV' })
+  })
+
+  it('leaving the editor stops a request that is still running', async () => {
+    let signal
+    api.askAgent.mockImplementation((id, body, options) => {
+      signal = options.signal
+      return new Promise(() => {})
+    })
+    const wrapper = await panel()
+    await ask(wrapper, 'add a sofa')
+    wrapper.unmount()
+    expect(signal.aborted).toBe(true)
   })
 
   it('shows the API’s error, and Try again sends the same instruction', async () => {
@@ -234,16 +241,34 @@ describe('AgentPanel', () => {
     expect(wrapper.text()).not.toContain('Rejected 2 icons')
   })
 
-  it('keeps each page’s exchange', async () => {
-    api.askAgent.mockResolvedValue({ suggestions: [], question: null, reply: 'Done on page 1.' })
-    const wrapper = await panel()
-    await ask(wrapper, 'add a sofa')
+  it('says what it reads: the plan, both pages, or all of them', async () => {
+    expect((await panel({ pageCount: 1 })).text()).toContain('The agent reads the plan and')
+    expect((await panel()).text()).toContain('The agent reads both pages and')
+    expect((await panel({ pageCount: 3 })).text()).toContain('The agent reads all 3 pages and')
+  })
+
+  it('names the pages its icons went on, and lists those on other pages with their page', async () => {
+    const office = {
+      ...SUGGESTED,
+      key: 'new-3',
+      page_number: 3,
+      icon_type: 'tv',
+      room: 'HOME OFFICE',
+    }
+    const sofa = { ...SUGGESTED, key: 'new-4', icon_type: 'sofa', room: 'LIVING' }
+    api.askAgent.mockResolvedValue({ suggestions: [office, sofa], question: null, reply: null })
+    const wrapper = await panel({ pageCount: 3 })
+    await ask(wrapper, 'a TV in the home office and a sofa in the living room')
     await flushPromises()
-    await wrapper.setProps({ page: 2 })
-    await flushPromises()
-    expect(wrapper.text()).toContain('Room labels the agent can read on page 2')
-    await wrapper.setProps({ page: 1 })
-    expect(wrapper.text()).toContain('Done on page 1.')
+    expect(wrapper.text()).toContain('Suggested 1 sofa on page 1 and 1 TV on page 3.')
+
+    await wrapper.setProps({ suggestions: [sofa, office] })
+    const rows = wrapper.findAll('.listbox li')
+    expect(rows.map((row) => row.text())).toEqual(['SofaLIVING', 'TVHOME OFFICE · page 3'])
+    await rows[1].get('.row-name').trigger('click') // the editor goes to page 3 and selects it
+    expect(wrapper.emitted('select')).toEqual([['new-3']])
+    await wrapper.get('[aria-label="Accept TV, HOME OFFICE · page 3"]').trigger('click')
+    expect(wrapper.text()).toContain('Accepted 1 TV on page 3.')
   })
 
   it('says while the page’s text is still being read, and when it couldn’t be', async () => {

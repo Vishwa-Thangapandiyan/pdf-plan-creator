@@ -2,9 +2,11 @@
 //
 // A case expects either icons in rooms, or a question:
 //   { expect: [{ icon_type: 'tv', rooms: ['LIVING / DINING'] }] }   place these, in one of these rooms
+//   { expect: [{ icon_type: 'tv', rooms: ['HOME OFFICE'], page: 3 }] } … on another page (#21)
 //   { expect: 'ask' }                                                 ask, and place nothing
-// The agent's result is what runAgent() returns ({ suggestions, question, … }), and `rooms` is
-// the answer key for that page: [{ name, box: [left, top, right, bottom] }] in percent.
+// An expected icon goes on the case's own page unless it names another. The agent's result is
+// what runAgent() returns ({ suggestions, question, … }), and `roomsOn(page)` is the answer key
+// for a page: [{ name, box: [left, top, right, bottom] }] in percent.
 //
 // A placement is right when its x, y falls inside a box of a room it may go in: the room's
 // position on the page decides, not the room name the model wrote. A case passes when every
@@ -18,15 +20,20 @@ export function roomAt(rooms, x, y) {
   return rooms.find((room) => inside(x, y, room.box)) ?? null
 }
 
-// Returns { pass, why, placed: [{ icon_type, x, y, landed, right }] }.
-export function scoreCase(testCase, result, rooms) {
-  const placed = result.suggestions.map(({ icon_type, position_x: x, position_y: y }) => ({
-    icon_type,
-    x,
-    y,
-    landed: roomAt(rooms, x, y)?.name ?? null,
-    right: false,
-  }))
+// Returns { pass, why, placed: [{ icon_type, page, x, y, landed, right }] }.
+export function scoreCase(testCase, result, roomsOn) {
+  const placed = result.suggestions.map(
+    ({ icon_type, page_number: page, position_x: x, position_y: y }) => ({
+      icon_type,
+      page,
+      x,
+      y,
+      landed: roomAt(roomsOn(page), x, y)?.name ?? null,
+      right: false,
+    }),
+  )
+  // "KITCHEN", or "KITCHEN on page 1" when it isn't the case's own page
+  const named = (room, page) => (page === testCase.page ? room : `${room} on page ${page}`)
 
   if (testCase.expect === 'ask') {
     if (placed.length > 0) return { pass: false, why: 'placed icons instead of asking', placed }
@@ -37,13 +44,17 @@ export function scoreCase(testCase, result, rooms) {
   // Match each expected icon to one placement of that type in one of its rooms.
   const missing = []
   for (const want of testCase.expect) {
-    const boxes = rooms.filter((room) => want.rooms.includes(room.name))
+    const page = want.page ?? testCase.page
+    const boxes = roomsOn(page).filter((room) => want.rooms.includes(room.name))
     const hit = placed.find(
       (p) =>
-        !p.right && p.icon_type === want.icon_type && boxes.some((r) => inside(p.x, p.y, r.box)),
+        !p.right &&
+        p.icon_type === want.icon_type &&
+        p.page === page &&
+        boxes.some((r) => inside(p.x, p.y, r.box)),
     )
     if (hit) hit.right = true
-    else missing.push(`${want.icon_type} in ${want.rooms.join(' or ')}`)
+    else missing.push(`${want.icon_type} in ${named(want.rooms.join(' or '), page)}`)
   }
   const extra = placed.filter((p) => !p.right)
 
@@ -52,7 +63,7 @@ export function scoreCase(testCase, result, rooms) {
     return { pass: false, why: `missing ${missing.join(', ')}${asked}`, placed }
   }
   if (extra.length > 0) {
-    const what = extra.map((p) => `${p.icon_type} in ${p.landed ?? 'no room'}`)
+    const what = extra.map((p) => `${p.icon_type} in ${named(p.landed ?? 'no room', p.page)}`)
     return { pass: false, why: `extra: ${what.join(', ')}`, placed }
   }
   return { pass: true, why: 'all placed right', placed }

@@ -5,10 +5,10 @@ Each case is one instruction on one page of a sample plan (`samples/`). A placem
 
 ## Summary
 
-| Model | Date | Agent | Passed | Placing | Asking | No text (scan, picture) | Median time |
-|---|---|---|---|---|---|---|---|
-| `nvidia/nemotron-3.5-super-vl-120b-a12b` | 2026-12-05 | `8c4c68b` | **22/22** | 16/16 | 6/6 | 7/7 | 9.4s |
-| `stepfun-ai/step-5-preview` | 2026-12-05 | `8c4c68b` | **16/22** | 10/16 | 6/6 | 4/7 | 72.7s |
+| Model | Date | Agent | Passed | Placing | Asking | No text (scan, picture) | Another page | Median time |
+|---|---|---|---|---|---|---|---|---|
+| `nvidia/nemotron-3.5-super-vl-120b-a12b` | 2026-12-05 | `4ee1893` | **26/26** | 20/20 | 6/6 | 7/7 | 4/4 | 11.4s |
+| `stepfun-ai/step-5-preview` | 2026-12-05 | `8c4c68b` | **16/22** | 10/16 | 6/6 | 4/7 | 0/0 | 72.7s |
 
 ## Each case
 
@@ -27,8 +27,12 @@ Each case is one instruction on one page of a sample plan (`samples/`). A placem
 | house-3bhk p1 | a fire extinguisher by the swimming pool | a room that isn’t there | ✓ | ✓ |
 | duplex-3floor p1 | parking in the car porch and a stove in the kitchen | ground floor | ✓ | ✓ |
 | duplex-3floor p2 | put a TV in the family lounge | first floor | ✓ | ✓ |
-| duplex-3floor p2 | put a stove in the kitchen | the room is on another page | ✓ | ✓ |
+| duplex-3floor p2 | put a stove in the kitchen | the room is on another page (#21; it asked before the agent read every page) | ✓ | – |
 | duplex-3floor p3 | a first aid kit in the home office | third page | ✓ | ✓ |
+| duplex-3floor p1 | a TV in the home office | two floors up from the page on screen | ✓ | – |
+| duplex-3floor p3 | parking in the car porch | two floors down | ✓ | – |
+| duplex-3floor p2 | a sofa in the family lounge and a fire extinguisher in the kitchen | one icon on this page, one on another | ✓ | – |
+| duplex-3floor p1 | put a TV in the gym | a room on no page of the plan | ✓ | – |
 | flat-1bhk-scan p1 | put a stove in the kitchen | no text: reading the picture | ✓ | ✗ missing kitchen_stove in KITCHEN |
 | flat-1bhk-scan p1 | a sofa in the living room and a TV in the bedroom | no text: two rooms from the picture | ✓ | ✗ error: The model didn’t answer within 120 seconds. Try again. |
 | flat-1bhk-scan p1 | a fire extinguisher in the garage | no text: a room that isn’t there | ✓ | ✓ |

@@ -6,6 +6,7 @@
 //   node --env-file=../.env scripts/eval-agent.mjs                       the model in .env
 //   node --env-file=../.env scripts/eval-agent.mjs --model stepfun-ai/step-5-preview
 //   node --env-file=../.env scripts/eval-agent.mjs --only house-3bhk     one plan's cases
+//   node --env-file=../.env scripts/eval-agent.mjs --scores              rebuild the page only
 // Each case calls the model 1–5 times; the full set takes about 10 minutes on the free tier.
 // Re-run it whenever the prompt, the tools or the model change: the "agent" column in the
 // scores is a fingerprint of the agent's code, so an old score can't pass for a new agent.
@@ -14,7 +15,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { loadConfig } from '../src/config.js'
 import { createChat } from '../src/model/chat.js'
-import { readPage } from '../src/pages/read-page.js'
+import { readAllLabels, readPage } from '../src/pages/read-page.js'
 import { runAgent } from '../src/agent/loop.js'
 import { cases } from '../evals/agent-cases.mjs'
 import { scoreCase } from '../evals/score.mjs'
@@ -40,21 +41,25 @@ function agentVersion() {
   return hash.digest('hex').slice(0, 7)
 }
 
-// Each page is read once (picture + labels), as the app does.
-const pages = new Map()
-async function pageOf(planId, number) {
-  const key = `${planId}/${number}`
-  if (!pages.has(key)) {
+// Each plan's labels and each page's picture are read once, as the app reads them.
+const read = new Map()
+async function planOf(planId) {
+  if (!read.has(planId)) {
     const plan = plans.find((p) => p.id === planId)
     const pdf = readFileSync(new URL(`../../samples/${plan.file}`, import.meta.url))
-    pages.set(key, { ...(await readPage(pdf, number)), plan })
+    const pictures = new Map()
+    const pictureOf = async (number) => {
+      if (!pictures.has(number)) pictures.set(number, (await readPage(pdf, number)).image)
+      return pictures.get(number)
+    }
+    read.set(planId, { plan, labelsOfEach: await readAllLabels(pdf), pictureOf })
   }
-  return pages.get(key)
+  return read.get(planId)
 }
 
 async function runCase(testCase) {
-  const { image, labels, plan } = await pageOf(testCase.plan, testCase.page)
-  const rooms = plan.pages.find((p) => p.number === testCase.page).rooms
+  const { plan, labelsOfEach, pictureOf } = await planOf(testCase.plan)
+  const roomsOn = (number) => plan.pages.find((p) => p.number === number)?.rooms ?? []
   let turns = 0
   const chat = (request) => {
     turns += 1
@@ -64,24 +69,41 @@ async function runCase(testCase) {
   try {
     const result = await runAgent({
       chat,
-      image,
-      labels,
+      image: await pictureOf(testCase.page),
+      labelsOfEach,
       pageNumber: testCase.page,
+      lookAt: pictureOf,
       instruction: testCase.instruction,
     })
-    const score = scoreCase(testCase, result, rooms)
-    return { ...score, question: result.question, reply: result.reply, turns, error: null, started }
+    const score = scoreCase(testCase, result, roomsOn)
+    return {
+      ...score,
+      question: result.question,
+      reply: result.reply,
+      lookedAt: result.lookedAt,
+      turns,
+      error: null,
+      started,
+    }
   } catch (err) {
     // A failed run is a failed case, with the reason kept: a timeout is a result too.
     return {
       pass: false,
       why: `error: ${err.message}`,
       placed: [],
+      lookedAt: [],
       turns,
       error: err.message,
       started,
     }
   }
+}
+
+// --scores: only rebuild the scores page from the saved runs, without calling any model.
+if (process.argv.includes('--scores')) {
+  writeScores()
+  console.log('Rebuilt docs/evals/agent-scores.md')
+  process.exit(0)
 }
 
 // ---- run ----
@@ -98,7 +120,8 @@ for (const [i, testCase] of chosen.entries()) {
   console.log(
     `${i + 1}/${chosen.length} ${mark} ${testCase.plan} p${testCase.page}: ${testCase.instruction}`,
   )
-  console.log(`      ${outcome.why} (${outcome.turns} turns, ${seconds}s)`)
+  const looked = outcome.lookedAt.length ? `, looked at page ${outcome.lookedAt.join(', ')}` : ''
+  console.log(`      ${outcome.why} (${outcome.turns} turns${looked}, ${seconds}s)`)
 }
 
 const passed = results.filter((r) => r.pass).length
@@ -122,6 +145,12 @@ if (!only) {
   console.log('(--only: a partial run, so the scores page is not changed)')
 }
 
+// A case whose room is on a page other than the one on screen (issue #21). A function
+// declaration, so writeScores can use it even though the run above calls writeScores first.
+function otherPage(c) {
+  return Array.isArray(c.expect) && c.expect.some((e) => e.page && e.page !== c.page)
+}
+
 function writeScores() {
   const runs = readdirSync(runsDir)
     .filter((f) => f.endsWith('.json'))
@@ -141,6 +170,7 @@ function writeScores() {
       count(run, (r) => r.expect !== 'ask'),
       count(run, (r) => r.expect === 'ask'),
       count(run, (r) => ['flat-1bhk-scan', 'commons-2bhk'].includes(r.plan)),
+      count(run, otherPage),
       `${median(run.results.map((r) => r.seconds))}s`,
     ].join(' | '),
   )
@@ -148,7 +178,8 @@ function writeScores() {
   const rows = cases.map((c) => {
     const cells = runs.map((run) => {
       const r = run.results.find((x) => x.instruction === c.instruction && x.plan === c.plan)
-      if (!r) return '–'
+      // no result, or one scored against an older version of this case: not comparable
+      if (!r || JSON.stringify(r.expect) !== JSON.stringify(c.expect)) return '–'
       return r.pass ? '✓' : `✗ ${r.why.replace(/\|/g, '/')}`
     })
     return `| ${c.plan} p${c.page} | ${c.instruction} | ${c.tests} | ${cells.join(' | ')} |`
@@ -161,8 +192,8 @@ Each case is one instruction on one page of a sample plan (\`samples/\`). A plac
 
 ## Summary
 
-| Model | Date | Agent | Passed | Placing | Asking | No text (scan, picture) | Median time |
-|---|---|---|---|---|---|---|---|
+| Model | Date | Agent | Passed | Placing | Asking | No text (scan, picture) | Another page | Median time |
+|---|---|---|---|---|---|---|---|---|
 ${summary.map((s) => `| ${s} |`).join('\n')}
 
 ## Each case

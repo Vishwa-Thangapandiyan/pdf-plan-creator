@@ -1151,6 +1151,19 @@ describe('EditorView: the agent’s suggestions', () => {
     return opened
   }
 
+  it('goes to the page of the agent’s icons when none landed on the page on screen', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const upstairs = { ...FROM_AGENT[1], page_number: 2, room: 'BEDROOM 2' }
+    agent(wrapper).vm.$emit('suggest', [upstairs])
+    await flushPromises()
+    expect(wrapper.get('.navzoom .pg').text()).toBe('Page 2 of 2')
+    // one on the page on screen too: it stays where it is
+    agent(wrapper).vm.$emit('suggest', [{ ...upstairs, page_number: 1 }, upstairs])
+    await flushPromises()
+    expect(wrapper.get('.navzoom .pg').text()).toBe('Page 2 of 2')
+    expect(agent(wrapper).props('suggestions')).toHaveLength(3) // every page's, for the Agent tab
+  })
+
   it('draws suggestions on the plan and counts them on the Agent tab, not in the plan', async () => {
     const { wrapper } = await withSuggestions()
     const icons = layer(wrapper).props('icons')

@@ -7,10 +7,15 @@ import { findRoom, roomLabels } from './rooms.js'
 
 export const LOCATION_MAX = 60 // "where in the room" is a few words, not a paragraph
 
-// Checks one place_icon's inputs against the page the agent was shown.
+// Checks one place_icon's inputs against the pages the agent has seen.
+//   seen:      Map of page number → that page's labels, for every page the model has seen
+//   pageCount: how many pages the plan has
+//   canLook:   false when the model has no look_at_page tool (the SDK comparison, loop-sdk.js)
 // Returns { icon } when they're good, or { error } saying what to fix.
-export function checkPlacement(args, { pageNumber, labels }) {
-  const { icon_type, page = pageNumber, room, location, x, y } = args ?? {}
+export function checkPlacement(args, { seen, pageCount, canLook = true }) {
+  // a model that leaves the page out means the only page it has seen, if there is just one
+  const only = seen.size === 1 ? [...seen.keys()][0] : undefined
+  const { icon_type, page = only, room, location, x, y } = args ?? {}
 
   // 1. A known icon type. The tool's enum says so too, but models don't always follow it.
   if (!ICON_TYPES.includes(icon_type)) {
@@ -19,12 +24,24 @@ export function checkPlacement(args, { pageNumber, labels }) {
     }
   }
 
-  // 2. The page it was shown, and no other: it has seen only this one.
-  if (page !== pageNumber) {
+  // 2. A page it has seen: it can't place an icon on a drawing it hasn't looked at.
+  if (!seen.has(page)) {
+    const pages = [...seen.keys()].join(' and ')
+    if (!Number.isInteger(page) || page < 1 || page > pageCount) {
+      return {
+        error: `There’s no page ${JSON.stringify(page)}: this plan has pages 1 to ${pageCount}.`,
+      }
+    }
+    if (!canLook) {
+      return {
+        error: `You can only place icons on page ${pages}, the page you were shown (you sent page ${page}).`,
+      }
+    }
     return {
-      error: `You can only place icons on page ${pageNumber}, the page you were shown (you sent page ${JSON.stringify(page)}).`,
+      error: `You haven’t seen page ${page} yet. Call look_at_page for page ${page}, and place the icon once you’ve seen it.`,
     }
   }
+  const labels = seen.get(page)
 
   // 3. x and y: numbers in percent, 0–100. Over 100 almost always means pixels.
   for (const [axis, value] of [
@@ -44,7 +61,7 @@ export function checkPlacement(args, { pageNumber, labels }) {
     }
   }
 
-  // 4. A room that is on this page. If it isn't, ask the person rather than guess.
+  // 4. A room that is on that page. If it isn't, ask the person rather than guess.
   //    (A scanned page has no text to check against, so the picture has to do.)
   if (typeof room !== 'string' || !room.trim()) {
     return { error: 'Say which room the icon goes in, written as its label on the page.' }
@@ -61,7 +78,7 @@ export function checkPlacement(args, { pageNumber, labels }) {
     }
     if (!found.room) {
       return {
-        error: `There’s no room called “${name}” on this page. Use a room label from the page, or call ask_user to ask which room was meant.`,
+        error: `There’s no room called “${name}” on page ${page}. Use a room label from that page, or call ask_user to ask which room was meant.`,
       }
     }
     name = found.room // as printed on the plan, so the person sees the same words

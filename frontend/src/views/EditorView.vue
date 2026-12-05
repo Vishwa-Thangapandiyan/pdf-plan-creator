@@ -174,6 +174,11 @@ function remove(key) {
 // ---- the agent's suggestions (AgentPanel.vue): one change each, so each can be undone ----
 function suggest(list) {
   history.suggest(list)
+  // The agent can place on any page (issue #21). If none of its icons are on the page on screen,
+  // go to the first one's page, so they appear as soon as they are suggested (spec §11.4).
+  if (list.length && !list.some((icon) => icon.page_number === page.value)) {
+    page.value = list[0].page_number
+  }
 }
 function accept(keys) {
   history.accept(keys)

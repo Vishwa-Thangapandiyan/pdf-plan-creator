@@ -32,6 +32,23 @@ export async function readLabels(pdfBytes, pageNumber) {
   )
 }
 
+// The labels of every page, opening the PDF once: what the agent is told about the pages it
+// isn't looking at. labelsOfEach[0] is page 1.
+export async function readAllLabels(pdfBytes) {
+  const task = getDocument({ data: new Uint8Array(pdfBytes), verbosity: 0 })
+  try {
+    const pdf = await task.promise
+    const labelsOfEach = []
+    for (let number = 1; number <= pdf.numPages; number++) {
+      const page = await pdf.getPage(number)
+      labelsOfEach.push(labelsOn(await page.getTextContent(), page.getViewport({ scale: 1 })))
+    }
+    return labelsOfEach
+  } finally {
+    await task.destroy()
+  }
+}
+
 // Opens the PDF, checks the page number, and hands `use` the page; closes the PDF afterwards.
 async function withPage(pdfBytes, pageNumber, use) {
   // PDF.js takes over the bytes it's given, so hand it a copy and keep the original intact.

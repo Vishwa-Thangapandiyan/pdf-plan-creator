@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import IconTile from '@/components/IconTile.vue'
 import { askAgent } from '@/api/plans'
@@ -8,27 +8,22 @@ import { count } from '@/format'
 import { where } from '@/editor/icon-history'
 
 // The Agent tab (docs/design/prototypes/editor/, states agent-empty, agent-thinking, ask,
-// agent-error, agent-scanned and the review). You type an instruction for the page on screen; the
-// API runs the agent (POST /api/plans/:id/agent) and its suggested icons join the plan as
-// *suggestions*: dashed on the plan, listed here with Accept and Reject. Nothing is saved until
-// they are accepted and the plan is saved.
+// agent-error, agent-scanned and the review). You type an instruction; the API runs the agent
+// (POST /api/plans/:id/agent), which starts from the page on screen and can look at every other
+// page (issue #21). Its suggested icons join the plan as *suggestions*: dashed on the plan,
+// listed here with Accept and Reject. Nothing is saved until they are accepted and the plan is
+// saved.
 //
-// Each page keeps its own last exchange (you said, the agent answered), so moving between pages
-// and back shows where you were. The editor owns the icons: this panel emits `suggest` with the
-// agent's icons, and `accept` / `reject` with keys.
-const {
-  planId,
-  page,
-  text,
-  suggestions,
-  waitingElsewhere = 0,
-} = defineProps({
+// The panel keeps one exchange for the whole plan (you said, the agent answered), so it stays
+// when the page changes, as it does when the agent's icons land on another page. The editor owns
+// the icons: this panel emits `suggest` with the agent's icons, and `accept` / `reject` with keys.
+const { planId, page, pageCount, text, suggestions } = defineProps({
   planId: { type: [String, Number], required: true },
-  page: { type: Number, required: true },
+  page: { type: Number, required: true }, // the page on screen
+  pageCount: { type: Number, required: true },
   // what the agent can read on this page: { state, labels, rooms } (editor/page-text.js)
   text: { type: Object, required: true },
-  suggestions: { type: Array, required: true }, // suggested icons on this page, not decided yet
-  waitingElsewhere: Number, // suggestions waiting on other pages
+  suggestions: { type: Array, required: true }, // suggested icons on every page, not decided yet
 })
 const emit = defineEmits(['suggest', 'accept', 'reject', 'link', 'select'])
 
@@ -37,19 +32,22 @@ const here = computed(() => text)
 // no room labels: a scan, or a page whose only text is its title block
 const scanned = computed(() => here.value.state === 'ready' && here.value.rooms.length === 0)
 
-// ---- the exchange on each page ----
+// "the plan", "both pages", "all 3 pages": what the agent reads
+const reads = computed(() =>
+  pageCount === 1 ? 'the plan' : pageCount === 2 ? 'both pages' : `all ${pageCount} pages`,
+)
+
+// ---- the exchange ----
 // { said, instruction, followUp, state: 'thinking' | 'done' | 'ask' | 'error' | 'stopped',
 //   reply, question, answers, placed, error, stoppedAtLimit, turnLimit }
-const turns = reactive({})
-const turn = computed(() => turns[page] ?? null)
+const turn = ref(null)
 const draft = ref('')
 const box = useTemplateRef('box')
-const controllers = {} // page → the AbortController of the request running there
+let controller = null // the AbortController of the request running now
 
 async function send(said = draft.value.trim(), retrying = null) {
   if (!said || turn.value?.state === 'thinking') return
-  const number = page
-  const earlier = turns[number]
+  const earlier = turn.value
   // Answering the agent's question: the agent remembers nothing between requests, so the answer
   // goes with the first instruction, the question, and the icons it already suggested (so it
   // doesn't suggest them twice).
@@ -62,18 +60,14 @@ async function send(said = draft.value.trim(), retrying = null) {
         }
       : { instruction: said, followUp: null })
   const sent = { said, instruction, followUp }
-  turns[number] = { ...sent, state: 'thinking' }
+  turn.value = { ...sent, state: 'thinking' }
   draft.value = ''
-  const controller = (controllers[number] = new AbortController())
+  const mine = (controller = new AbortController())
   try {
-    const answer = await askAgent(
-      planId,
-      { page: number, instruction, followUp },
-      { signal: controller.signal },
-    )
+    const answer = await askAgent(planId, { page, instruction, followUp }, { signal: mine.signal })
     const icons = answer.suggestions ?? []
     if (icons.length) emit('suggest', icons)
-    turns[number] = {
+    turn.value = {
       ...sent,
       state: answer.question ? 'ask' : 'done',
       reply: answer.reply,
@@ -89,19 +83,19 @@ async function send(said = draft.value.trim(), retrying = null) {
       turnLimit: answer.turn_limit,
     }
   } catch (err) {
-    turns[number] = { ...sent, state: err.cancelled ? 'stopped' : 'error', error: err.message }
+    turn.value = { ...sent, state: err.cancelled ? 'stopped' : 'error', error: err.message }
   } finally {
-    if (controllers[number] === controller) delete controllers[number]
+    if (controller === mine) controller = null
   }
 }
 function stop() {
-  controllers[page]?.abort() // only this page's request
+  controller?.abort()
 }
 function retry() {
   const { said, instruction, followUp } = turn.value
   send(said, { instruction, followUp })
 }
-onBeforeUnmount(() => Object.values(controllers).forEach((controller) => controller.abort()))
+onBeforeUnmount(() => controller?.abort())
 
 // Enter sends; Shift+Enter starts a new line
 function onKey(event) {
@@ -126,17 +120,22 @@ const what = (list) => {
   const name = label === label.toUpperCase() ? label : label.toLowerCase() // "TV" stays "TV"
   return count(list.length, name)
 }
+// "1 TV on page 3", "2 icons on page 1 and 1 sofa on page 2": page by page, in page order
+const onPages = (list) =>
+  [...new Set(list.map((icon) => icon.page_number))]
+    .sort((a, b) => a - b)
+    .map((n) => `${what(list.filter((icon) => icon.page_number === n))} on page ${n}`)
+    .join(' and ')
 // The confirmation doesn't depend on the model's sentence, which can be missing or wrong.
 const confirmation = computed(() =>
-  turn.value?.icons?.length ? `Suggested ${what(turn.value.icons)} on page ${page}.` : '',
+  turn.value?.icons?.length ? `Suggested ${onPages(turn.value.icons)}.` : '',
 )
+// A row says where its icon is; one on another page says which: "KITCHEN · page 1".
+const rowWhere = (icon) =>
+  icon.page_number === page ? where(icon) : `${where(icon)} · page ${icon.page_number}`
 
 // ---- deciding ----
 const decided = ref('') // "Accepted 2 fire extinguishers on page 1."
-watch(
-  () => page,
-  () => (decided.value = ''),
-)
 // Undo brings suggestions back: the note about what was just decided is no longer true.
 watch(
   () => suggestions.length,
@@ -149,7 +148,7 @@ function decide(act, list) {
   emit('link', null)
   decided.value =
     act === 'accept'
-      ? `Accepted ${what(list)} on page ${page}. Undo puts ${list.length > 1 ? 'them' : 'it'} back as ${list.length > 1 ? 'suggestions' : 'a suggestion'}.`
+      ? `Accepted ${onPages(list)}. Undo puts ${list.length > 1 ? 'them' : 'it'} back as ${list.length > 1 ? 'suggestions' : 'a suggestion'}.`
       : `Rejected ${what(list)}. Undo brings ${list.length > 1 ? 'them' : 'it'} back.`
 }
 const both = computed(() => (suggestions.length === 2 ? 'both' : `all ${suggestions.length}`))
@@ -160,11 +159,10 @@ const thinking = computed(() => turn.value?.state === 'thinking')
   <div class="agent">
     <div class="thread" aria-live="polite">
       <p class="scope">
-        The agent reads page {{ page }} and suggests icons. Nothing joins the plan until you accept
-        it.
+        The agent reads {{ reads }} and suggests icons. Nothing joins the plan until you accept it.
       </p>
 
-      <!-- before anything is asked on this page: what the agent can read -->
+      <!-- before anything is asked: what the agent can read on the page on screen -->
       <div v-if="!turn" class="turn">
         <p v-if="scanned" class="note">
           <AppIcon name="alert" :size="16" />
@@ -211,6 +209,9 @@ const thinking = computed(() => turn.value?.state === 'thinking')
                   >Read {{ count(here.labels.length, 'label') }} on page {{ page }}</template
                 >
                 <template v-else>Read page {{ page }}</template>
+              </li>
+              <li v-if="pageCount > 1" class="done">
+                <AppIcon name="check" :size="16" />Read the room names on the other pages
               </li>
               <li class="now">Choosing where each icon goes…</li>
             </ol>
@@ -280,13 +281,13 @@ const thinking = computed(() => turn.value?.state === 'thinking')
               />
               <button type="button" class="row-name" @click="emit('select', icon.key)">
                 <strong>{{ ICON_TYPES[icon.icon_type].label }}</strong>
-                <small>{{ where(icon) }}</small>
+                <small>{{ rowWhere(icon) }}</small>
               </button>
               <span class="row-acts">
                 <button
                   type="button"
                   class="iconbtn iconbtn-sm"
-                  :aria-label="`Accept ${ICON_TYPES[icon.icon_type].label}, ${where(icon)}`"
+                  :aria-label="`Accept ${ICON_TYPES[icon.icon_type].label}, ${rowWhere(icon)}`"
                   @click="decide('accept', [icon])"
                 >
                   <AppIcon name="check" />
@@ -294,7 +295,7 @@ const thinking = computed(() => turn.value?.state === 'thinking')
                 <button
                   type="button"
                   class="iconbtn iconbtn-sm"
-                  :aria-label="`Reject ${ICON_TYPES[icon.icon_type].label}, ${where(icon)}`"
+                  :aria-label="`Reject ${ICON_TYPES[icon.icon_type].label}, ${rowWhere(icon)}`"
                   @click="decide('reject', [icon])"
                 >
                   <AppIcon name="close" />
@@ -324,10 +325,6 @@ const thinking = computed(() => turn.value?.state === 'thinking')
           </p>
         </div>
       </template>
-
-      <p v-if="waitingElsewhere" class="help">
-        {{ count(waitingElsewhere, 'more suggestion') }} waiting on other pages.
-      </p>
     </div>
 
     <form class="composer" @submit.prevent="send()">

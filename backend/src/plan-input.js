@@ -114,7 +114,7 @@ export function checkAgentRequest(body, { pageCount }) {
     const pages = pageCount === 1 ? '1 page' : `${pageCount} pages`
     throw new HttpError(
       400,
-      `Send the page the instruction is for, as a number from 1 (this plan has ${pages}).`,
+      `Send the page on screen, where the agent starts, as a number from 1 (this plan has ${pages}).`,
     )
   }
   return { page, instruction, followUp: followUp === null ? null : checkFollowUp(followUp) }

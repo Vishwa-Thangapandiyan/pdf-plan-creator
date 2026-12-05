@@ -1,4 +1,4 @@
-// The agent's two tools (issue #4): what the model is allowed to ask our code to do.
+// The agent's tools (issues #4 and #21): what the model is allowed to ask our code to do.
 //
 // A tool is only a description handed to the model: a name, a sentence on when to use it, and
 // its inputs as JSON Schema. The model never runs anything. When it wants a tool, its reply
@@ -31,7 +31,9 @@ export const placeIcon = {
         page: {
           type: 'integer', // whole numbers only: there is no page 1.5
           minimum: 1,
-          description: 'The page number, starting at 1: the page you were shown.',
+          description:
+            'The page number, starting at 1: a page you have seen (the one on screen, or one ' +
+            'you looked at with look_at_page).',
         },
         room: {
           type: 'string',
@@ -73,9 +75,9 @@ export const askUser = {
     name: 'ask_user',
     description:
       'Ask the person one short question instead of placing an icon, when you cannot place it ' +
-      'with confidence: the room is not on this page, the instruction is unclear, or it asks ' +
-      'for an icon that is not one of the six types. Name the closest rooms you can see, so ' +
-      'the answer is easy. Example: "I can’t find a gym on this page. Did you mean the ' +
+      'with confidence: the room is on no page of the plan, the instruction is unclear, or it ' +
+      'asks for an icon that is not one of the six types. Name the closest rooms you can see, ' +
+      'so the answer is easy. Example: "I can’t find a gym on this plan. Did you mean the ' +
       'Living / Dining room or Bedroom 1?"',
     parameters: {
       type: 'object',
@@ -95,5 +97,27 @@ export const askUser = {
   },
 }
 
+// Shows the model another page of the plan (issue #21). It starts with the page on screen and
+// a list of the room names on every other page; to place an icon on another page it must look
+// at that page first. A tool's answer can only be text, so the loop sends the picture in a
+// message of its own, right after the tool answers.
+export const lookAtPage = {
+  type: 'function',
+  function: {
+    name: 'look_at_page',
+    description:
+      'See another page of the plan: its picture and the text printed on it come in the next ' +
+      'message. Call it before placing an icon on a page other than the one on screen, when ' +
+      'the room is on that page (the room names of every page are listed for you).',
+    parameters: {
+      type: 'object',
+      properties: {
+        page: { type: 'integer', minimum: 1, description: 'The page to see, starting at 1.' },
+      },
+      required: ['page'],
+    },
+  },
+}
+
 // What the loop sends with every model call.
-export const tools = [placeIcon, askUser]
+export const tools = [placeIcon, lookAtPage, askUser]

@@ -7,48 +7,69 @@ const rooms = [
 ]
 const at = (icon_type, x, y) => ({ icon_type, page_number: 1, position_x: x, position_y: y })
 const result = (suggestions, question = null) => ({ suggestions, question })
-const kitchenTv = { expect: [{ icon_type: 'tv', rooms: ['KITCHEN'] }] }
+const kitchenTv = { page: 1, expect: [{ icon_type: 'tv', rooms: ['KITCHEN'] }] }
+const roomsOn = (page) => (page === 1 ? rooms : upstairs)
+const upstairs = [{ name: 'HOME OFFICE', box: [10, 10, 40, 40] }]
 
 describe('scoreCase', () => {
   it('passes a placement inside the right room’s box', () => {
-    const score = scoreCase(kitchenTv, result([at('tv', 63, 58)]), rooms)
+    const score = scoreCase(kitchenTv, result([at('tv', 63, 58)]), roomsOn)
     expect(score).toMatchObject({ pass: true, why: 'all placed right' })
     expect(score.placed[0]).toMatchObject({ landed: 'KITCHEN', right: true })
   })
 
   it('fails one in another room, whatever room name the model wrote', () => {
-    const score = scoreCase(kitchenTv, result([{ ...at('tv', 40, 60), room: 'KITCHEN' }]), rooms)
+    const score = scoreCase(kitchenTv, result([{ ...at('tv', 40, 60), room: 'KITCHEN' }]), roomsOn)
     expect(score).toMatchObject({ pass: false, why: 'missing tv in KITCHEN' })
     expect(score.placed[0].landed).toBe('LIVING / DINING')
   })
 
   it('fails the wrong icon type, and anything placed beyond what was asked', () => {
-    expect(scoreCase(kitchenTv, result([at('sofa', 63, 58)]), rooms).pass).toBe(false)
+    expect(scoreCase(kitchenTv, result([at('sofa', 63, 58)]), roomsOn).pass).toBe(false)
     expect(
-      scoreCase(kitchenTv, result([at('tv', 63, 58), at('sofa', 40, 60)]), rooms),
+      scoreCase(kitchenTv, result([at('tv', 63, 58), at('sofa', 40, 60)]), roomsOn),
     ).toMatchObject({ pass: false, why: 'extra: sofa in LIVING / DINING' })
   })
 
   it('accepts any of the rooms a case allows, and needs one placement per expected icon', () => {
-    const either = { expect: [{ icon_type: 'parking', rooms: ['KITCHEN', 'LIVING / DINING'] }] }
-    expect(scoreCase(either, result([at('parking', 40, 60)]), rooms).pass).toBe(true)
-    const two = { expect: [kitchenTv.expect[0], kitchenTv.expect[0]] }
-    expect(scoreCase(two, result([at('tv', 63, 58)]), rooms).pass).toBe(false)
+    const either = {
+      page: 1,
+      expect: [{ icon_type: 'parking', rooms: ['KITCHEN', 'LIVING / DINING'] }],
+    }
+    expect(scoreCase(either, result([at('parking', 40, 60)]), roomsOn).pass).toBe(true)
+    const two = { page: 1, expect: [kitchenTv.expect[0], kitchenTv.expect[0]] }
+    expect(scoreCase(two, result([at('tv', 63, 58)]), roomsOn).pass).toBe(false)
   })
 
   it('says when it asked instead of placing what it could', () => {
-    expect(scoreCase(kitchenTv, result([], 'Which kitchen?'), rooms).why).toBe(
+    expect(scoreCase(kitchenTv, result([], 'Which kitchen?'), roomsOn).why).toBe(
       'missing tv in KITCHEN (it asked instead)',
     )
   })
 
   it('passes an "ask" case only on a question with nothing placed', () => {
-    const ask = { expect: 'ask' }
-    expect(scoreCase(ask, result([], 'I can’t find a gym.'), rooms).pass).toBe(true)
-    expect(scoreCase(ask, result([at('tv', 63, 58)], 'Also, where?'), rooms).why).toBe(
+    const ask = { page: 1, expect: 'ask' }
+    expect(scoreCase(ask, result([], 'I can’t find a gym.'), roomsOn).pass).toBe(true)
+    expect(scoreCase(ask, result([at('tv', 63, 58)], 'Also, where?'), roomsOn).why).toBe(
       'placed icons instead of asking',
     )
-    expect(scoreCase(ask, result([]), rooms).why).toBe('neither placed nor asked')
+    expect(scoreCase(ask, result([]), roomsOn).why).toBe('neither placed nor asked')
+  })
+})
+
+describe('scoreCase across pages (issue #21)', () => {
+  const office = { page: 1, expect: [{ icon_type: 'tv', rooms: ['HOME OFFICE'], page: 2 }] }
+  const onPage = (page, x, y) => ({ ...at('tv', x, y), page_number: page })
+
+  it('passes an icon in the right room of the page the case names', () => {
+    expect(scoreCase(office, result([onPage(2, 20, 20)]), roomsOn).pass).toBe(true)
+  })
+
+  it('fails the same spot on the wrong page, naming the page', () => {
+    const score = scoreCase(office, result([onPage(1, 20, 20)]), roomsOn)
+    expect(score.why).toBe('missing tv in HOME OFFICE on page 2')
+    const extra = scoreCase(kitchenTv, result([at('tv', 63, 58), onPage(2, 20, 20)]), roomsOn)
+    expect(extra.why).toBe('extra: tv in HOME OFFICE on page 2')
   })
 })
 

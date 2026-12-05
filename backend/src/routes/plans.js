@@ -5,7 +5,7 @@ import { HttpError } from '../http-error.js'
 import { checkPdf, countPages, createPdfStore, tooBigMessage } from '../pdf-files.js'
 import { checkAgentRequest, checkName, checkSave, planIdFrom } from '../plan-input.js'
 import { createPlanStore } from '../plan-store.js'
-import { readLabels, readPage } from '../pages/read-page.js'
+import { readAllLabels, readLabels, readPage } from '../pages/read-page.js'
 import { TURN_LIMIT, runAgent } from '../agent/loop.js'
 import { roomLabels } from '../agent/rooms.js'
 
@@ -150,8 +150,8 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
     res.json({ labels, rooms: roomLabels(labels) })
   })
 
-  // POST /api/plans/:id/agent: { page, instruction } → suggested icons for that page, or a
-  // question. Nothing is saved: the person accepts or rejects each suggestion in the editor.
+  // POST /api/plans/:id/agent: { page, instruction } → suggested icons on any page of the plan
+  // (starting from `page`, the one on screen), or a question. Nothing is saved: the person accepts or rejects each suggestion in the editor.
   router.post('/plans/:id/agent', async (req, res) => {
     const row = await plans.stored(idOf(req))
     if (!row) throw noSuchPlan(req.params.id)
@@ -167,12 +167,14 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
     res.on('close', () => res.writableFinished || stop.abort())
 
     const pdf = await readFile(pdfs.pathOf(row.pdf_file_path))
-    const { image, labels } = await readPage(pdf, page)
+    // The page on screen as a picture; every page's labels; other pictures only if it asks.
+    const { image } = await readPage(pdf, page)
     const result = await runAgent({
       chat,
       image,
-      labels,
+      labelsOfEach: await readAllLabels(pdf),
       pageNumber: page,
+      lookAt: async (number) => (await readPage(pdf, number)).image,
       instruction,
       followUp,
       signal: stop.signal,

@@ -70,6 +70,44 @@ describe('POST /api/plans/:id/agent', () => {
     expect((await request(app).get(`/api/plans/${plan.id}`)).body.icons).toEqual([])
   })
 
+  it('tells the agent about the other page, and shows it that page when it asks', async () => {
+    const look = {
+      id: 'l1',
+      type: 'function',
+      function: { name: 'look_at_page', arguments: '{"page":2}' },
+    }
+    const upstairs = {
+      id: 'c2',
+      type: 'function',
+      function: {
+        name: 'place_icon',
+        arguments: '{"icon_type":"first_aid","page":2,"room":"POOJA","x":50,"y":50}',
+      },
+    }
+    const replies = [[look], [upstairs], null]
+    const app = appWith({
+      chat: async (req) => {
+        sent.push(structuredClone(req))
+        const calls = replies[sent.length - 1]
+        return calls
+          ? { message: { role: 'assistant', content: null, tool_calls: calls } }
+          : { message: { role: 'assistant', content: 'Done.' } }
+      },
+    })
+    const plan = await samplePlan(app)
+
+    const res = await request(app)
+      .post(`/api/plans/${plan.id}/agent`)
+      .send({ page: 1, instruction: 'first aid in the pooja room' })
+      .expect(200)
+
+    expect(res.body.suggestions).toMatchObject([{ icon_type: 'first_aid', page_number: 2 }])
+    expect(sent[0].messages[1].content[0].text).toMatch(/This plan has 2 pages.*Page 2: .*POOJA/s)
+    const picture = sent[1].messages.at(-1)
+    expect(picture.content[0].text).toMatch(/^Page 2, as you asked\./)
+    expect(picture.content[1].image_url.url).toMatch(/^data:image\/png;base64,/)
+  })
+
   it.each([
     [{ page: 1 }, /Type an instruction/],
     [{ page: 1, instruction: '   ' }, /Type an instruction/],

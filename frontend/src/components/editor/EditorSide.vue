@@ -31,10 +31,9 @@ const page = defineModel('page', { type: Number, required: true })
 const tab = defineModel('tab', { type: String, required: true })
 const emit = defineEmits(['close', 'suggest', 'accept', 'reject', 'link', 'select'])
 
-// suggestions not decided yet: the ones on this page are listed, the rest counted
+// suggestions not decided yet, on every page: the Agent tab lists them all
 const waiting = computed(() => icons.filter((icon) => icon.suggested))
 const placed = computed(() => icons.filter((icon) => !icon.suggested)) // the schedule counts these
-const waitingHere = computed(() => waiting.value.filter((icon) => icon.page_number === page.value))
 
 // ← and → move between the tabs, as a tab list should (only one tab is in the Tab order)
 function nextTab(step) {
@@ -99,9 +98,9 @@ const tabs = [
         v-if="!viewing"
         :plan-id="planId"
         :page="page"
+        :page-count="pageCount"
         :text="pageText"
-        :suggestions="waitingHere"
-        :waiting-elsewhere="waiting.length - waitingHere.length"
+        :suggestions="waiting"
         @suggest="emit('suggest', $event)"
         @accept="emit('accept', $event)"
         @reject="emit('reject', $event)"

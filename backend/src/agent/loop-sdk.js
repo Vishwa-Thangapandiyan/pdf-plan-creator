@@ -8,7 +8,7 @@
 // OpenAI, so the SDK only needs NIM's address and key.
 
 import OpenAI from 'openai'
-import { tools } from './tools.js'
+import { askUser, placeIcon } from './tools.js'
 import {
   AGENT_MAX_TOKENS,
   SYSTEM_PROMPT,
@@ -23,13 +23,16 @@ export function createSdkClient({ baseUrl, apiKey }, options = {}) {
   return new OpenAI({ baseURL: baseUrl, apiKey: apiKey || 'none', ...options })
 }
 
-// Same inputs and same result as runAgent(), but `client` is an SDK client instead of `chat`.
+// Like runAgent(), but `client` is an SDK client instead of `chat`, and it works on the page on
+// screen only. It has no look_at_page: the runner sends each tool's answer back as text, and a
+// tool's answer can't carry a picture, so showing another page needs our own loop (loop.js).
 export async function runAgentWithSdk({
   client,
   modelId,
   image,
   labels,
   pageNumber,
+  pageCount = pageNumber, // only for the "no such page" check
   instruction,
   turnLimit = TURN_LIMIT,
 }) {
@@ -38,13 +41,14 @@ export async function runAgentWithSdk({
 
   // Our tools, each with the function the runner calls. The descriptions are the same objects.
   const runnable = [
-    withFunction(tools[0], (args) => {
-      const { icon, error } = checkPlacement(args, { pageNumber, labels })
+    withFunction(placeIcon, (args) => {
+      const seen = new Map([[pageNumber, labels]])
+      const { icon, error } = checkPlacement(args, { seen, pageCount, canLook: false })
       if (error) return `Error: ${error}`
       suggestions.push(icon)
       return placedSentence(icon)
     }),
-    withFunction(tools[1], (args, runner) => {
+    withFunction(askUser, (args, runner) => {
       const asked = typeof args.question === 'string' ? args.question.trim() : ''
       if (!asked) return 'Error: ask_user needs a question. Send it again.'
       question = asked

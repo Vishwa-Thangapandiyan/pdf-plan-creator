@@ -1,6 +1,7 @@
 // The agent eval's cases (issue #13): one instruction on one page of a sample plan, and what a
 // good agent does. Rooms are named as in the plan's answer key (samples/plans/index.mjs).
 //   expect: [{ icon_type, rooms: [...] }]  place each, inside one of those rooms' boxes
+//   expect: [{ …, page: 3 }]               … on page 3, not the page on screen (issue #21)
 //   expect: 'ask'                          ask the person, and place nothing
 // `tests` says what the case is for, so a failure points at a skill, not just a number.
 // Add a case when the agent gets something wrong in real use: that is what keeps it fixed.
@@ -119,8 +120,8 @@ export const cases = [
     plan: 'duplex-3floor',
     page: 2,
     instruction: 'put a stove in the kitchen',
-    expect: 'ask',
-    tests: 'the room is on another page',
+    expect: [{ icon_type: 'kitchen_stove', rooms: ['KITCHEN'], page: 1 }],
+    tests: 'the room is on another page (#21; it asked before the agent read every page)',
   },
   {
     plan: 'duplex-3floor',
@@ -128,6 +129,39 @@ export const cases = [
     instruction: 'a first aid kit in the home office',
     expect: [{ icon_type: 'first_aid', rooms: ['HOME OFFICE'] }],
     tests: 'third page',
+  },
+
+  // ---- duplex: rooms on other pages (issue #21) ----
+  {
+    plan: 'duplex-3floor',
+    page: 1,
+    instruction: 'a TV in the home office',
+    expect: [{ icon_type: 'tv', rooms: ['HOME OFFICE'], page: 3 }],
+    tests: 'two floors up from the page on screen',
+  },
+  {
+    plan: 'duplex-3floor',
+    page: 3,
+    instruction: 'parking in the car porch',
+    expect: [{ icon_type: 'parking', rooms: ['CAR PORCH'], page: 1 }],
+    tests: 'two floors down',
+  },
+  {
+    plan: 'duplex-3floor',
+    page: 2,
+    instruction: 'a sofa in the family lounge and a fire extinguisher in the kitchen',
+    expect: [
+      { icon_type: 'sofa', rooms: ['FAMILY LOUNGE'] },
+      { icon_type: 'fire_extinguisher', rooms: ['KITCHEN'], page: 1 },
+    ],
+    tests: 'one icon on this page, one on another',
+  },
+  {
+    plan: 'duplex-3floor',
+    page: 1,
+    instruction: 'put a TV in the gym',
+    expect: 'ask',
+    tests: 'a room on no page of the plan',
   },
 
   // ---- the scan: the drawing alone ----

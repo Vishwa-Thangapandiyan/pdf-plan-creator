@@ -272,7 +272,7 @@ You change one word in the prompt. Did the agent get better or worse? Trying two
 | Piece | File | Python cousin |
 |---|---|---|
 | The plans, and a box per room (the answer key) | `samples/plans/index.mjs` | a dict of `{room: (left, top, right, bottom)}` |
-| 22 cases: instruction, page, what a good agent does | `backend/evals/agent-cases.mjs` | a list of dicts, like pytest's `parametrize` |
+| 26 cases: instruction, page, what a good agent does | `backend/evals/agent-cases.mjs` | a list of dicts, like pytest's `parametrize` |
 | Scoring one case | `backend/evals/score.mjs` | a pure function you unit-test |
 | Running every case on one model | `backend/scripts/eval-agent.mjs` | a script with `argparse` |
 | The scores, one column per model | `docs/evals/agent-scores.md` | a report the script writes |
@@ -309,6 +309,56 @@ The plans drawn for testing are data: each room a rectangle (`samples/plans/hous
 
 ---
 
+## 8 · Every page: the agent looks before it places (#21)
+
+You're on page 1 of the 3-floor duplex and type *"a TV in the home office"*. The home office is on page 3. Before this change the agent asked *"I can't find a home office on this page"*. Now:
+
+```
+turn 1  model → look_at_page {"page": 3}          (it read "Page 3: HOME OFFICE, …" in the list)
+        loop  → tool answer: "Page 3 is in the next message."
+        loop  → a user message: page 3's text + its picture
+turn 2  model → place_icon {"page": 3, "room": "HOME OFFICE", …}
+turn 3  model → "I placed a TV in the HOME OFFICE on page 3."
+```
+
+The editor goes to page 3, and the Agent tab says **Suggested 1 TV on page 3.**
+
+**Three pieces:**
+
+| Piece | What it does | File |
+|---|---|---|
+| The room names of every page, in the first message | so the model knows *where to look* (names only: cheap, no pictures) | `otherPages()` in `loop.js` |
+| A third tool, `look_at_page(page)` | the model asks to see a page | `tools.js` |
+| "Seen" pages | an icon may go only on a page the model has seen | `checkPlacement()` in `validate.js` |
+
+**The surprise: a tool's answer can't carry a picture.** In the chat API, a `tool` message is text only (checked in the API reference). So the loop answers the tool in words, then sends the picture in a *user* message right after:
+
+```python
+for call in reply["tool_calls"]:
+    outcome = run_tool(call, seen=seen, looking=looking)
+    if outcome.get("look"):
+        looking.append(outcome["look"])
+    messages.append({"role": "tool", "tool_call_id": call["id"], "content": outcome["result"]})
+
+for n in looking:                          # pictures go after ALL the tool answers
+    messages.append({"role": "user", "content": [
+        {"type": "text", "text": f"Page {n}, as you asked. " + page_text(labels_of_each[n - 1])},
+        {"type": "image_url", "image_url": {"url": look_at(n)}},
+    ]})
+    seen[n] = labels_of_each[n - 1]
+```
+
+This is also why the SDK version (§4) stays on one page: its runner turns each tool's return value into a tool message, and there's nowhere to put the picture.
+
+**Rules that keep it honest:**
+- Placing on a page it hasn't seen → refused: *"You haven't seen page 3 yet. Call look_at_page for page 3…"* Even in the same reply as the look: the picture only arrives next turn.
+- At most **4 pages** per instruction (each picture costs time and quota).
+- A one-page plan gets exactly the same first message as before, so its eval scores still compare.
+
+**Eval:** 4 new cases where the room is on another page, and 1 where it's on no page (it should ask). Default model: 26/26; each other-page case looked at the right page.
+
+---
+
 ## 📖 Words
 
 | Word | Meaning |
@@ -324,6 +374,7 @@ The plans drawn for testing are data: each room a rectangle (`samples/plans/hous
 | Suggested icon | An icon the agent proposed, dashed on the plan until a person accepts it |
 | Reasoning tokens | The words a reasoning model "thinks" before it answers; they count against `max_tokens` |
 | Eval | A fixed set of cases with right answers, scored the same way every run, to compare models and prompts |
+| `look_at_page` | Our third tool: the model asks to see another page; the picture comes in the next message |
 | `finish_reason` | Why the model stopped: `stop` (answered), `tool_calls` (wants tools), `length` (cut off) |
 
 ## ✅ Check yourself
@@ -338,6 +389,7 @@ The plans drawn for testing are data: each room a rectangle (`samples/plans/hous
 8. When you answer the agent's question, why does the panel send your first instruction again?
 9. The model replies with no tool calls and no words, and `finish_reason` is `length`. Is it done?
 10. The model places a TV at 40, 60 and says it's in the KITCHEN, but 40, 60 is in the living room. Does the eval pass it?
+11. Why does the picture of page 3 go in a user message, not in the tool's answer?
 
 <details><summary>Answers</summary>
 
@@ -351,6 +403,7 @@ The plans drawn for testing are data: each room a rectangle (`samples/plans/hous
 8. The agent keeps no memory between requests, so the follow-up must carry the whole story: instruction, question, answer, and what it already placed.
 9. No: it was cut off, usually mid-thought. The loop says so (an error, or keeps what it placed) instead of returning an empty "done".
 10. No. The position decides: it landed in the living room's box, not the kitchen's.
+11. A tool message can hold only text. So the loop answers the tool in words, then sends the picture as a user message after all the tool answers.
 </details>
 
 ## 🧪 Try it
