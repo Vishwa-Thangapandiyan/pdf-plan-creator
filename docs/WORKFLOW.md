@@ -153,7 +153,7 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 
 ## Step 6: Quality and delivery (alongside)
 
-- [ ] Sample plans in `samples/` (the 2-page `2bhk-sample.pdf` exists since Step 2): one free-to-use plan from online (licence noted) plus three drawn to IS 962 (text labels; scanned with no text; multi-page) · #11
+- [x] Sample plans in `samples/` (the 2-page `2bhk-sample.pdf` exists since Step 2): one free-to-use plan from online (licence noted) plus three drawn to IS 962 (text labels; scanned with no text; multi-page) · #11: `house-3bhk.pdf`, `duplex-3floor.pdf` (3 pages), `flat-1bhk-scan.pdf` (picture only) drawn from data in `samples/plans/`, and `commons-2bhk.pdf` (Jithurad4539, CC BY-SA 4.0); `samples/plans/index.mjs` is the eval's answer key, a box per room, checked against the printed labels by `backend/test/sample-plans.test.js`
 - [ ] Playwright tests for every item on the spec's acceptance criteria list (built up step by step in `docs/ACCEPTANCE.md`) · #12
 - [ ] Agent eval set: a box per room on each test plan, instructions with expected rooms; a placement passes inside the right box; a question about a room that doesn't exist passes. Results per model in `docs/evals/agent-scores.md`; re-run whenever the prompt, tools or model change · #13
 - [ ] README, `docs/learn/API.md`, a short demo video · #14
