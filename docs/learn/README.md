@@ -8,6 +8,8 @@ Everything Vishwa reads to understand the project is in this one folder. Read a 
 
 | Read | What you'll understand | Time |
 |---|---|---|
+| `13-node-for-python-people.md` | **New to Node? Start here.** Each package's Python cousin, JS syntax beside Python | 5 min |
+| `14-one-instruction-traced.md` | One agent instruction through the code, and the whole agent in Python | 5 min |
 | `00-big-picture.md` | The five programs and how they talk | 5 min |
 | `01-how-the-web-works.md` | Requests, replies, status codes, CORS | 5 min |
 | `02-backend-express.md` | How the server answers a Save | 5 min |
@@ -57,4 +59,6 @@ Writing rules: short sentences in plain words, and every term explained the firs
 | `10-agents-explained.md` | Model call, tool, loop, harness, workflow vs agent, grounding vs RAG | 5 |
 | `11-dev-environment.md` | nvm and `.nvmrc`, containers and Podman, compose, `.env` files | 1 |
 | `12-agent-code.md` | The agent's code (tools, loop, validation), with the Python equivalent beside it | 5 |
+| `13-node-for-python-people.md` | Node vs Python, every package and its Python cousin, a JS syntax table | 5 |
+| `14-one-instruction-traced.md` | One instruction from the Agent tab to the model and back; the agent in Python | 5 |
 | `API.md` | Reference, not a lesson: every route, its fields and every error (a spec deliverable) | 2 |
