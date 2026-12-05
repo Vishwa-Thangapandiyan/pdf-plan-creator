@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 // The editor in a real browser, on a fresh copy of the 2-page sample plan (samples/2bhk-sample.pdf).
 let planId
 test.beforeEach(async ({ request }) => {
-  const res = await request.post('/api/plans/sample')
+  const res = await request.post('/api/plans/sample', { data: { sample: 'drawn' } })
   expect(res.status()).toBe(201)
   planId = (await res.json()).id
 })

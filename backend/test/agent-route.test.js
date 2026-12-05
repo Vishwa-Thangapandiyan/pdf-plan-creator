@@ -27,7 +27,7 @@ describe('POST /api/plans/:id/agent', () => {
 
   const appWith = (options) => createApp({ db, uploadDir, maxUploadMb: 1, ...options })
   async function samplePlan(app) {
-    return (await request(app).post('/api/plans/sample').expect(201)).body
+    return (await request(app).post('/api/plans/sample').send({ sample: 'drawn' }).expect(201)).body
   }
 
   beforeAll(async () => {
@@ -226,7 +226,9 @@ describe('GET /api/plans/:id/pages/:page/labels', () => {
   })
 
   it('lists the text on the page with positions in percent', async () => {
-    const plan = (await request(app).post('/api/plans/sample').expect(201)).body
+    const plan = (
+      await request(app).post('/api/plans/sample').send({ sample: 'drawn' }).expect(201)
+    ).body
     const res = await request(app).get(`/api/plans/${plan.id}/pages/2/labels`).expect(200)
     expect(res.body.labels).toContainEqual(expect.objectContaining({ text: 'FIRST FLOOR PLAN' }))
     // the rooms leave out the title block
@@ -236,7 +238,9 @@ describe('GET /api/plans/:id/pages/:page/labels', () => {
   })
 
   it.each(['3', '0', 'abc'])('refuses page %s with a sentence', async (page) => {
-    const plan = (await request(app).post('/api/plans/sample').expect(201)).body
+    const plan = (
+      await request(app).post('/api/plans/sample').send({ sample: 'drawn' }).expect(201)
+    ).body
     const res = await request(app).get(`/api/plans/${plan.id}/pages/${page}/labels`).expect(404)
     expect(res.body.error).toBe('That page isn’t in this plan. It has pages 1 to 2.')
   })

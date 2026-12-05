@@ -81,7 +81,7 @@ test('a PDF dropped anywhere on the page starts a new plan', async ({ page }) =>
 })
 
 test('a plan is deleted only after the confirmation, with its PDF', async ({ page, request }) => {
-  const plan = await (await request.post('/api/plans/sample')).json()
+  const plan = await (await request.post('/api/plans/sample', { data: { sample: 'drawn' } })).json()
   created.push(plan.id)
   await request.put(`/api/plans/${plan.id}`, {
     data: {

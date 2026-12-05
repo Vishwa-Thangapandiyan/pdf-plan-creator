@@ -81,7 +81,14 @@ multer **stops reading** at the limit, so a 2GB file can't fill the server's mem
 
 ## 6 · What is the sample plan?
 
-"Try it on a sample plan" calls `POST /api/plans/sample`. The server copies `samples/2bhk-sample.pdf` into the uploads folder under a new random name and makes a plan from it. Every try gets its own copy, so deleting a sample plan never deletes the sample.
+"Try it on a sample plan" calls `POST /api/plans/sample`. The server copies `samples/commons-2bhk.pdf` (a real plan from Wikimedia Commons, as the spec asks: "Use any 2D Home plan from online") into the uploads folder under a new random name and makes a plan from it. Every try gets its own copy, so deleting a sample plan never deletes the sample. The tests send `{"sample": "drawn"}` for our own drawn plan instead, because they check its room labels, and a picture has none.
+
+```python
+SAMPLES = {"online": "commons-2bhk.pdf", "drawn": "2bhk-sample.pdf"}
+sample = (request.json or {}).get("sample", "online")
+if sample not in SAMPLES:
+    abort(400, f'There’s no sample called "{sample}". Use "online" or "drawn".')
+```
 
 ---
 

@@ -9,10 +9,16 @@ import { readAllLabels, readLabels, readPage } from '../pages/read-page.js'
 import { TURN_LIMIT, runAgent } from '../agent/loop.js'
 import { roomLabels } from '../agent/rooms.js'
 
-// The sample plan behind "Or try it on a sample plan first": two pages drawn to IS 962,
-// built by samples/make-sample-pdf.mjs.
-const SAMPLE_PDF = new URL('../../../samples/2bhk-sample.pdf', import.meta.url)
-const SAMPLE_NAME = '2BHK Residence (sample)'
+// The sample plans behind "Or try it on a sample plan first" (samples/README.md):
+//   online: a real plan from Wikimedia Commons, as the spec asks ("Use any 2D Home plan from
+//           online"); the one the dashboard offers
+//   drawn:  our two pages drawn to IS 962 (samples/make-sample-pdf.mjs), with text the agent
+//           can read; the tests use it
+const SAMPLES = {
+  online: { file: 'commons-2bhk.pdf', name: '2BHK bungalow (sample)' },
+  drawn: { file: '2bhk-sample.pdf', name: '2BHK Residence (sample)' },
+}
+const sampleFile = (file) => new URL(`../../../samples/${file}`, import.meta.url)
 
 // The plans API: every route, its fields and its errors are listed in docs/learn/API.md.
 // Each route checks its input (plan-input.js), then calls the store (plan-store.js, the SQL)
@@ -84,12 +90,21 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
     sendCreated(res, await createPlan(name, req.file.buffer, pageCount))
   })
 
-  // POST /api/plans/sample: a new plan from the sample PDF, for trying the app without a PDF
-  // of your own. Each call makes a new plan with its own copy of the file, so deleting it
-  // (or editing it) never affects the sample itself.
+  // POST /api/plans/sample: a new plan from a sample PDF, for trying the app without a PDF
+  // of your own. { "sample": "drawn" } picks the drawn one; the online plan otherwise. Each call
+  // makes a new plan with its own copy of the file, so deleting it (or editing it) never
+  // affects the sample itself.
   router.post('/plans/sample', async (req, res) => {
-    const pdf = await readFile(SAMPLE_PDF)
-    sendCreated(res, await createPlan(SAMPLE_NAME, pdf, await countPages(pdf)))
+    const { sample = 'online' } = req.body ?? {}
+    if (!Object.hasOwn(SAMPLES, sample)) {
+      throw new HttpError(
+        400,
+        `There’s no sample called ${JSON.stringify(sample)}. Use "online" or "drawn".`,
+      )
+    }
+    const { file, name } = SAMPLES[sample]
+    const pdf = await readFile(sampleFile(file))
+    sendCreated(res, await createPlan(name, pdf, await countPages(pdf)))
   })
 
   // GET /api/plans/:id: one plan with all its icons (opening it in the editor).

@@ -57,7 +57,16 @@ curl -F name="Sai Residency" -F pdf=@sai-residency.pdf localhost:3000/api/plans
 | 500 | `Something went wrong on the server. Your work in the browser is unchanged; try again.` (the saved file is removed again) |
 
 ## POST /api/plans/sample
-Create a plan from the sample PDF (`samples/2bhk-sample.pdf`: a 2BHK house drawn to IS 962, ground and first floor, with room labels as real text). No body. Each call makes a new plan named `2BHK Residence (sample)` (`page_count` 2) with its own copy of the file.
+Create a plan from a sample PDF. Each call makes a new plan with its own copy of the file. The body is optional JSON, `{"sample": "online"}` or `{"sample": "drawn"}`:
+
+| `sample` | File | Plan |
+|---|---|---|
+| `online` (the default; the dashboard's "Open the sample") | `samples/commons-2bhk.pdf`: a real plan from Wikimedia Commons, by Jithurad4539, CC BY-SA 4.0. One page, a picture with no text | `2BHK bungalow (sample)`, `page_count` 1 |
+| `drawn` (the tests use it) | `samples/2bhk-sample.pdf`: a 2BHK house drawn to IS 962, ground and first floor, with room labels as real text | `2BHK Residence (sample)`, `page_count` 2 |
+
+| Status | `error` |
+|---|---|
+| 400 | `There’s no sample called "garage". Use "online" or "drawn".` |
 
 **201 Created**, as for an upload.
 

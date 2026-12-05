@@ -19,7 +19,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | **Edit** button straight into the editor | Expected | 4 |
 | ⋯ menu with Rename and Delete plan (delete asks first and says what goes: the plan, its PDF and its icons) | Expected | 4 |
 | First run: the register's frame with "Drop a floor plan PDF on this page" and Choose a PDF where the rows will be | Expected | 4 |
-| **Sample plan:** "Or try it on a sample plan first" opens the 2BHK sample (2 pages, drawn to IS 962) as a new plan | Ours | 2, 4 |
+| **Sample plan:** "Or try it on a sample plan first" opens a real 2BHK plan from online (Wikimedia Commons, credited beside the button: by Jithurad4539, CC BY-SA 4.0) as a new plan, as the spec asks ("Use any 2D Home plan from online") | Spec / Ours | 2, 4, 5 |
 | Loading skeleton of the real rows, and a "couldn't load" error inside the panel with Try again | Expected | 4 |
 | Drop a PDF anywhere on the page to start a plan (the whole panel becomes the target); the register ends on a drop line saying so | Expected | 4 |
 | Rename a plan in its row (⋯ → Rename) | Expected | 4 |

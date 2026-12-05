@@ -132,6 +132,14 @@ describe('PlansView: first run', () => {
       { status: 201, body: { id: 12 } },
     )
     expect(wrapper.get('.meta').text()).toBe('None yet')
+    // a plan from online, credited as its licence asks (CC BY-SA 4.0)
+    expect(wrapper.get('.sample').text()).toContain('a real plan from Wikimedia Commons')
+    const credit = wrapper.get('.sample a')
+    expect(credit.text()).toBe('CC BY-SA 4.0')
+    expect(credit.attributes('href')).toBe(
+      'https://commons.wikimedia.org/wiki/File:2_bhk_Bungalow_floor_plan.jpg',
+    )
+    expect(wrapper.get('.sample').text()).toContain('By Jithurad4539')
     await wrapper.get('.sample button').trigger('click')
     await flushPromises()
     expect(fetchMock).toHaveBeenLastCalledWith('/api/plans/sample', { method: 'POST' })

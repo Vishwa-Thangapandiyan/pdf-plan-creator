@@ -4,11 +4,11 @@ Floor plans to try the app on and to test the agent with. Each one tests somethi
 
 | File | Pages | Room names as text? | What it tests |
 |---|---|---|---|
-| `2bhk-sample.pdf` | 2 | Yes | The first sample (Step 2), and the plan "Create from sample" makes |
+| `2bhk-sample.pdf` | 2 | Yes | The first sample (Step 2); the tests make plans from it (`{"sample": "drawn"}`) |
 | `house-3bhk.pdf` | 1 | Yes | New names (GARAGE, FOYER, STUDY, MASTER BEDROOM); "bedroom" or "toilet" alone is ambiguous; "car parking" means GARAGE |
 | `duplex-3floor.pdf` | 3 | Yes | One floor per page: the home office is only on page 3, the kitchen only on page 1 |
 | `flat-1bhk-scan.pdf` | 1 | No, a scan | The agent reads the drawing alone |
-| `commons-2bhk.pdf` | 1 | No, a picture | A plan we didn't draw: two rooms both named "BED ROOM", spellings like "W/C" and "ENT. LOBBY" |
+| `commons-2bhk.pdf` | 1 | No, a picture | A plan we didn't draw: two rooms both named "BED ROOM", spellings like "W/C" and "ENT. LOBBY". The dashboard's "Open the sample" makes a plan from it, credited there (#22) |
 
 ## Where they come from
 
