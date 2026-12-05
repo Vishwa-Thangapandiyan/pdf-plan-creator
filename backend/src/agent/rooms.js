@@ -27,14 +27,38 @@ const SHEET_COUNT = /^\d+\s+OF\s+\d+$/ // "1 OF 2"
 // "Living / Dining " → "LIVING / DINING": case, full stops, colons and spacing don't matter.
 const plain = (text) => text.toUpperCase().replace(/[.:]/g, '').replace(/\s+/g, ' ').trim()
 
+// A title block is a small table: each field's value is printed just below its name, a little
+// to the right ("PROJECT" at 80.8, 73.2, then "2BHK RESIDENCE" at 84.3, 75.4 on the sample).
+// Within this distance (percent of the page), the label under a field name is its value.
+const VALUE_BELOW = 4
+const VALUE_ACROSS = 8
+
+// The labels that are the values of title-block fields: the closest label just below each.
+function fieldValues(labels) {
+  const values = new Set()
+  for (const field of labels.filter(({ text }) => FIELDS.has(plain(text)))) {
+    const below = labels.filter(
+      (label) =>
+        label.y > field.y &&
+        label.y - field.y <= VALUE_BELOW &&
+        Math.abs(label.x - field.x) <= VALUE_ACROSS,
+    )
+    below.sort((a, b) => a.y - b.y)
+    if (below[0]) values.add(below[0])
+  }
+  return values
+}
+
 // The labels that name rooms, in the order the page lists them, each once.
 export function roomLabels(labels) {
+  const values = fieldValues(labels) // "2BHK RESIDENCE", the project's name, isn't a room
   const seen = new Set()
-  return labels.filter(({ text }) => {
-    const name = plain(text)
+  return labels.filter((label) => {
+    const name = plain(label.text)
     const keep =
       name !== '' &&
       !FIELDS.has(name) &&
+      !values.has(label) &&
       !TITLE_WORDS.test(name) &&
       !SHEET_COUNT.test(name) &&
       !seen.has(name)

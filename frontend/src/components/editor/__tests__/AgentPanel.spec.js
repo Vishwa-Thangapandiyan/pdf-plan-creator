@@ -204,14 +204,21 @@ describe('AgentPanel', () => {
 
   it('lists suggestions to accept or reject, one at a time or all together', async () => {
     const tv = { ...SUGGESTED, key: 'new-2', icon_type: 'tv', room: 'LIVING / DINING' }
+    const atDoor = { ...SUGGESTED, location: 'at the entrance' } // the agent said where in the room
     api.askAgent.mockResolvedValue({ suggestions: [], question: null, reply: 'Placed two.' })
     const wrapper = await panel()
     await ask(wrapper, 'add a fire extinguisher and a TV')
     await flushPromises()
-    await wrapper.setProps({ suggestions: [SUGGESTED, tv] })
+    await wrapper.setProps({ suggestions: [atDoor, tv] })
 
     const rows = wrapper.findAll('.listbox li')
-    expect(rows.map((row) => row.text())).toEqual(['Fire extinguisherKITCHEN', 'TVLIVING / DINING'])
+    expect(rows.map((row) => row.text())).toEqual([
+      'Fire extinguisherKITCHEN · at the entrance',
+      'TVLIVING / DINING',
+    ])
+    expect(
+      wrapper.find('[aria-label="Reject Fire extinguisher, KITCHEN · at the entrance"]').exists(),
+    ).toBe(true)
     await rows[1].trigger('mouseenter')
     expect(wrapper.emitted('link').at(-1)).toEqual(['new-2'])
     await wrapper.get('[aria-label="Accept TV, LIVING / DINING"]').trigger('click')

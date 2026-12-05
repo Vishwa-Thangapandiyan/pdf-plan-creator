@@ -106,7 +106,7 @@ html[data-mode="view"] .ruler{display:none}
 .turn-you p:last-child{font-weight:var(--fw-medium)}
 .turn .listbox{margin-top:10px}
 .turn .listbox > li{cursor:default}
-.decide{display:flex;gap:var(--s-2);margin-top:10px}
+.decide{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:10px}
 .turn .note{margin-top:10px}
 .composer{border-top:1px solid var(--rule);padding:var(--s-3);display:flex;gap:var(--s-2);align-items:flex-end;flex:none}
 .composer textarea{flex:1 1 auto;min-height:44px;max-height:120px;resize:none;padding:11px 12px;height:auto;line-height:1.4}

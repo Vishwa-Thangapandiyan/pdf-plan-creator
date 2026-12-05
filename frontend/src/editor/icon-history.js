@@ -63,15 +63,18 @@ export function useIconHistory() {
 
     /** Adds the agent's suggested icons, as one change; returns their keys. */
     suggest(list) {
-      const added = list.map(({ page_number, icon_type, position_x, position_y, room }) => ({
-        key: newKey(),
-        page_number,
-        icon_type,
-        position_x,
-        position_y,
-        suggested: true,
-        room: room ?? null,
-      }))
+      const added = list.map(
+        ({ page_number, icon_type, position_x, position_y, room, location }) => ({
+          key: newKey(),
+          page_number,
+          icon_type,
+          position_x,
+          position_y,
+          suggested: true,
+          room: room ?? null,
+          location: location ?? null, // where in the room, in the agent's words ("at the entrance")
+        }),
+      )
       if (added.length) change([...icons.value, ...added])
       return added.map((icon) => icon.key)
     },
@@ -114,3 +117,6 @@ const accepted = ({ key, page_number, icon_type, position_x, position_y }) => ({
   position_x,
   position_y,
 })
+
+/** Where a suggestion goes, in words: "KITCHEN · at the entrance", or the room alone. */
+export const where = ({ room, location }) => [room, location].filter(Boolean).join(' · ')

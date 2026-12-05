@@ -9,7 +9,13 @@
 
 import OpenAI from 'openai'
 import { tools } from './tools.js'
-import { SYSTEM_PROMPT, TURN_LIMIT, describePage } from './loop.js'
+import {
+  AGENT_MAX_TOKENS,
+  SYSTEM_PROMPT,
+  TURN_LIMIT,
+  describePage,
+  placedSentence,
+} from './loop.js'
 import { checkPlacement } from './validate.js'
 
 // An SDK client for the model in .env (config.model, as for createChat).
@@ -36,7 +42,7 @@ export async function runAgentWithSdk({
       const { icon, error } = checkPlacement(args, { pageNumber, labels })
       if (error) return `Error: ${error}`
       suggestions.push(icon)
-      return `Suggested ${icon.icon_type} in ${icon.room} at ${icon.position_x}, ${icon.position_y}.`
+      return placedSentence(icon)
     }),
     withFunction(tools[1], (args, runner) => {
       const asked = typeof args.question === 'string' ? args.question.trim() : ''
@@ -51,6 +57,7 @@ export async function runAgentWithSdk({
     {
       model: modelId,
       temperature: 0,
+      max_tokens: AGENT_MAX_TOKENS, // the same room to reason as runAgent()
       tools: runnable,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },

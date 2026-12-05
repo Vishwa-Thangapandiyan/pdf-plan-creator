@@ -11,7 +11,7 @@ import {
 } from 'vue'
 import { fetchPlan } from '@/api/plans'
 import { openPdf, pdfErrorText } from '@/pdf/pdf'
-import { useIconHistory } from '@/editor/icon-history'
+import { useIconHistory, where } from '@/editor/icon-history'
 import { useSaving } from '@/editor/use-saving'
 import { usePageText } from '@/editor/page-text'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
@@ -522,7 +522,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </p>
         <ul class="waiting-list">
           <li v-for="icon in waiting" :key="icon.key">
-            {{ ICON_TYPES[icon.icon_type].label }} · {{ icon.room }} · page
+            {{ ICON_TYPES[icon.icon_type].label }} · {{ where(icon) }} · page
             {{ icon.page_number }}
           </li>
         </ul>

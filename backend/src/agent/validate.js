@@ -5,10 +5,12 @@
 import { ICON_TYPES } from '../icon-types.js'
 import { findRoom, roomLabels } from './rooms.js'
 
+export const LOCATION_MAX = 60 // "where in the room" is a few words, not a paragraph
+
 // Checks one place_icon's inputs against the page the agent was shown.
 // Returns { icon } when they're good, or { error } saying what to fix.
 export function checkPlacement(args, { pageNumber, labels }) {
-  const { icon_type, page = pageNumber, room, x, y } = args ?? {}
+  const { icon_type, page = pageNumber, room, location, x, y } = args ?? {}
 
   // 1. A known icon type. The tool's enum says so too, but models don't always follow it.
   if (!ICON_TYPES.includes(icon_type)) {
@@ -65,7 +67,31 @@ export function checkPlacement(args, { pageNumber, labels }) {
     name = found.room // as printed on the plan, so the person sees the same words
   }
 
+  // 5. Where in the room (optional): a few words of free text. The room was checked above;
+  //    this only describes the spot, so it is checked for type and length, not against the page.
+  let spot = null
+  if (location !== undefined && location !== null) {
+    if (typeof location !== 'string') {
+      return {
+        error: `location must be a few words of text (you sent ${JSON.stringify(location)}).`,
+      }
+    }
+    spot = location.trim() || null
+    if (spot && spot.length > LOCATION_MAX) {
+      return {
+        error: `Keep location to ${LOCATION_MAX} characters, like "at the entrance" (yours has ${spot.length}).`,
+      }
+    }
+  }
+
   return {
-    icon: { icon_type, page_number: page, position_x: x, position_y: y, room: name },
+    icon: {
+      icon_type,
+      page_number: page,
+      position_x: x,
+      position_y: y,
+      room: name,
+      location: spot,
+    },
   }
 }

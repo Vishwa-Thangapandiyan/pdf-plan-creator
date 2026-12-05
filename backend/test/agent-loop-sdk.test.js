@@ -65,6 +65,7 @@ describe('runAgentWithSdk (the SDK’s tool runner)', () => {
           position_x: 65,
           position_y: 60,
           room: 'KITCHEN',
+          location: null,
         },
       ],
       question: null,

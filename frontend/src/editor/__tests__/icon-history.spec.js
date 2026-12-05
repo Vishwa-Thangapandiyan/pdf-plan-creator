@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { useIconHistory } from '../icon-history'
+import { useIconHistory, where } from '../icon-history'
 
 const SAVED = [
   { id: 4, plan_id: 7, page_number: 1, icon_type: 'sofa', position_x: 35, position_y: 45 },
@@ -87,17 +87,18 @@ describe('the icon history', () => {
         position_x: 65,
         position_y: 60,
         room: 'KITCHEN',
+        location: 'at the entrance',
       },
       { page_number: 1, icon_type: 'tv', position_x: 40, position_y: 60, room: 'LIVING / DINING' },
     ]
 
-    it('adds a whole reply as one change, marked as suggested with its room', () => {
+    it('adds a whole reply as one change, marked as suggested with its room and spot', () => {
       const history = loaded()
       const keys = history.suggest(fromAgent)
       expect(keys).toHaveLength(2)
       expect(history.icons.value.slice(2)).toEqual([
         { key: keys[0], ...fromAgent[0], suggested: true },
-        { key: keys[1], ...fromAgent[1], suggested: true },
+        { key: keys[1], ...fromAgent[1], location: null, suggested: true },
       ])
       history.undo() // one undo takes back the whole reply
       expect(history.icons.value).toHaveLength(2)
@@ -132,5 +133,14 @@ describe('the icon history', () => {
       history.suggest([])
       expect(history.icons.value).toBe(before)
     })
+  })
+})
+
+describe('where', () => {
+  it('names the room, then where in it when the agent said', () => {
+    expect(where({ room: 'KITCHEN', location: 'at the entrance' })).toBe(
+      'KITCHEN · at the entrance',
+    )
+    expect(where({ room: 'KITCHEN', location: null })).toBe('KITCHEN')
   })
 })

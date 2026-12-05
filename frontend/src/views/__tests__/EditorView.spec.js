@@ -1140,6 +1140,7 @@ describe('EditorView: the agent’s suggestions', () => {
       position_x: 65,
       position_y: 60,
       room: 'KITCHEN',
+      location: 'at the entrance',
     },
     { page_number: 1, icon_type: 'tv', position_x: 40, position_y: 60, room: 'LIVING / DINING' },
   ]
@@ -1194,7 +1195,7 @@ describe('EditorView: the agent’s suggestions', () => {
     const dialog = wrapper.get('dialog[open]')
     expect(dialog.text()).toContain('2 suggestions haven’t been accepted.')
     expect(dialog.findAll('.waiting-list li').map((li) => li.text())).toEqual([
-      'Fire extinguisher · KITCHEN · page 1',
+      'Fire extinguisher · KITCHEN · at the entrance · page 1',
       'TV · LIVING / DINING · page 1',
     ])
     expect(dialog.get('.btn-secondary').attributes('disabled')).toBeDefined() // nothing else to save

@@ -34,6 +34,7 @@ place_icon = {
                 "icon_type": {"type": "string", "enum": ICON_TYPES},  # only these six
                 "page": {"type": "integer", "minimum": 1},
                 "room": {"type": "string"},
+                "location": {"type": "string", "maxLength": 60},  # optional: "at the entrance"
                 "x": {"type": "number", "minimum": 0, "maximum": 100,
                       "description": "The icon's centre, across: percent (0–100)... Not pixels."},
                 "y": {"type": "number", "minimum": 0, "maximum": 100, "description": "..."},
@@ -51,7 +52,7 @@ place_icon = {
 "put a fire extinguisher in the kitchen" →
 `place_icon {"icon_type":"fire_extinguisher","page":1,"room":"KITCHEN","x":65,"y":60}` (the KITCHEN label is at 63.7, 58.1).
 
-"put a TV in the gym" → `ask_user {"question":"I can't find a gym on this page. Did you mean the Living / Dining room or Drawing room?"}`
+"put a TV in the gym" → `ask_user {"question":"I can't find a gym on this page. Did you mean the Living / Dining room or Drawing room?"}`. "Drawing room" came from the title block's DRAWING heading; since 5 Dec the model gets room names and other text as separate lists (§6), and now offers real rooms.
 
 Note `arguments` arrives as a **string** of JSON, not an object: the loop must parse it (`JSON.parse` / `json.loads`), and parsing can fail.
 </details>
@@ -128,6 +129,7 @@ On 1 Dec a model sent **x: 640**, in pixels, for a page measured in percent. Sav
 | x and y are numbers, 0–100 | `x is 640, but positions are percent… It looks like pixels` |
 | The room is on this page | `There's no room called "GYM"… call ask_user` |
 | …and is only one room | `"bedroom" could be any of: BEDROOM 1, BEDROOM 2…` |
+| `location`, if given, is a few words of text | `Keep location to 60 characters…` |
 
 A refusal isn't a crash. It goes back as the tool's result (`Error: …`), so **the model reads it and fixes itself** next turn. A model that never gets it right stops at the turn limit with nothing placed.
 
@@ -152,7 +154,7 @@ def check_placement(args, page_number, labels):
                      "position_x": x, "position_y": y, "room": room}}
 ```
 
-**Which room?** `rooms.js` decides, for the checks and for the panel's chips alike. Whole words only: "living" finds LIVING / DINING, but "BED" finds nothing, and "bedroom" finds two, so the model is told to choose. Title-block text ("SCALE", "1 OF 2") is never a room.
+**Which room?** `rooms.js` decides, for the checks and for the panel's chips alike. Whole words only: "living" finds LIVING / DINING, but "BED" finds nothing, and "bedroom" finds two, so the model is told to choose. Title-block text ("SCALE", "1 OF 2") is never a room, and neither is a value printed just below a title-block heading (the project name "2BHK RESIDENCE" under "PROJECT").
 
 <details><summary>More: why check when the tool's schema already says 0–100?</summary>
 
@@ -220,6 +222,49 @@ The agent can also offer up to 3 answers to click (`ask_user`'s `answers`).
 
 ---
 
+## 6 · Where in the room, and a model that thinks first (#20)
+
+You type the spec's own example: *"Place a fire extinguisher icon inside the kitchen entrance and add a Parking icon near the main entrance."* The panel shows **Fire extinguisher · KITCHEN · at the entrance** and **Parking · CAR PARKING · near the main entrance**.
+
+**Where in the room** is a new optional input on `place_icon`: `location`, a few words. The room is still checked against the page (§3); the location is free text, checked only for length. The tool's description tells the model to fill it in when you say where, or to pick the usual spot for that icon itself (a fire extinguisher by the door).
+
+```python
+"location": {"type": "string", "maxLength": 60,
+             "description": 'Optional: where in the room, like "at the entrance"...'}
+```
+
+**The bug this example found.** The first try returned nothing: no tool call, no words, 0 suggestions. The default model *reasons* before it answers, and its reasoning counts against `max_tokens`. We allowed 2,048 tokens per reply; it spent all 2,048 thinking and was cut off before the tool call. The reply said why, if you looked:
+
+```json
+{ "finish_reason": "length",
+  "usage": { "completion_tokens": 2048, "completion_tokens_details": { "reasoning_tokens": 2048 } } }
+```
+
+The loop saw "no tool calls" and called it done: **a silent failure**. Three fixes in `loop.js`:
+
+| Fix | Code |
+|---|---|
+| Room to think: 8,192 tokens per reply (the example used 3,728) | `AGENT_MAX_TOKENS` |
+| Two minutes per model call instead of one (thinking takes time) | `TWO_MINUTES` in `model/chat.js` |
+| "Cut off" is never "done": an error if nothing was placed, or keep what was and say it didn't finish | `finishReason === 'length'` |
+
+```python
+reply = chat(messages, tools=TOOLS, max_tokens=8192)
+if not reply["message"].get("tool_calls") and reply["finish_reason"] == "length":
+    if suggestions:   # keep what it placed, and say it didn't finish
+        return {"suggestions": suggestions, "reply": CUT_OFF_REPLY}
+    raise HttpError(502, "The model ran out of room while thinking and didn't answer...")
+```
+
+**Lesson for any agent:** check *why* the model stopped (`finish_reason`), not just what it sent.
+
+<details><summary>More: rooms and other text, sent apart</summary>
+
+`describePage()` used to send all the page's text as one list, so the model once offered "Drawing room" (from the title block's DRAWING heading). Now it sends `Room names: KITCHEN at 63.7, 58.1; …` and `Other text (title block and notes, not rooms): DRAWING at 80.8, 66.5; …`, split by the same `roomLabels()` the checks use. Python: `rooms = room_labels(shown); other = [l for l in shown if l not in rooms]`.
+</details>
+
+---
+
 ## 📖 Words
 
 | Word | Meaning |
@@ -233,6 +278,8 @@ The agent can also offer up to 3 answers to click (`ask_user`'s `answers`).
 | Harness | Our code around the model: the loop, the checks, what goes into each request |
 | Validation | Checking inputs before acting on them; here, every tool call the model sends |
 | Suggested icon | An icon the agent proposed, dashed on the plan until a person accepts it |
+| Reasoning tokens | The words a reasoning model "thinks" before it answers; they count against `max_tokens` |
+| `finish_reason` | Why the model stopped: `stop` (answered), `tool_calls` (wants tools), `length` (cut off) |
 
 ## ✅ Check yourself
 
@@ -244,17 +291,19 @@ The agent can also offer up to 3 answers to click (`ask_user`'s `answers`).
 6. Name one thing the SDK's runner hides that our loop shows.
 7. Why doesn't a suggested icon get saved?
 8. When you answer the agent's question, why does the panel send your first instruction again?
+9. The model replies with no tool calls and no words, and `finish_reason` is `length`. Is it done?
 
 <details><summary>Answers</summary>
 
 1. Our code. The model only asks.
 2. So it can only pick one of the six types the database accepts.
 3. Parse the JSON (`JSON.parse` / `json.loads`), and handle it failing.
-4. Its reply has no tool calls: it answered in words.
+4. Its reply has no tool calls: it answered in words. (Unless it was cut off by the token limit: §6.)
 5. `checkPlacement()` refuses it; the refusal goes back as the tool result, and the model tries again next turn.
 6. That it hit the turn limit (it ends quietly), or the messages it builds, or its retries.
 7. It still has `suggested: true`; Save sends only accepted icons, so a person decides first.
 8. The agent keeps no memory between requests, so the follow-up must carry the whole story: instruction, question, answer, and what it already placed.
+9. No: it was cut off, usually mid-thought. The loop says so (an error, or keeps what it placed) instead of returning an empty "done".
 </details>
 
 ## 🧪 Try it

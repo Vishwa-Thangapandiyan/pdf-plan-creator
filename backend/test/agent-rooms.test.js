@@ -33,6 +33,23 @@ describe('roomLabels', () => {
   it('lists a room printed twice once', () => {
     expect(roomLabels([at('TOILET'), at('Toilet')])).toEqual([at('TOILET')])
   })
+
+  it('leaves out a title-block value printed just below its field name, like the project name', () => {
+    const page = [
+      { text: 'KITCHEN', x: 63.7, y: 58.1 },
+      { text: 'UTILITY', x: 63.7, y: 77 }, // below KITCHEN, but KITCHEN isn't a field name
+      { text: 'PROJECT', x: 80.8, y: 73.2 },
+      { text: '2BHK RESIDENCE', x: 84.3, y: 75.4 },
+      { text: 'CLIENT', x: 20, y: 90 },
+      { text: 'MR SHARMA', x: 22, y: 92 },
+      { text: 'MAIN ENTRANCE', x: 38.3, y: 93.6 }, // further from CLIENT than its value
+    ]
+    expect(roomLabels(page).map((label) => label.text)).toEqual([
+      'KITCHEN',
+      'UTILITY',
+      'MAIN ENTRANCE',
+    ])
+  })
 })
 
 describe('findRoom', () => {

@@ -13,9 +13,11 @@ import { HttpError } from '../http-error.js'
 // it has answered, 'tool_calls' when it wants tools run, 'length' when it ran out of tokens.
 // Failures throw an HttpError whose message says what to do; nothing here prints the key.
 
-const ONE_MINUTE = 60_000 // per model call; a run makes up to 5 (loop.js)
+// Per model call; a run makes up to 5 (loop.js). Reasoning models think before answering,
+// and a hard instruction took the default model about a minute, so it gets two.
+const TWO_MINUTES = 120_000
 
-export function createChat(settings, { fetchImpl = fetch, timeoutMs = ONE_MINUTE } = {}) {
+export function createChat(settings, { fetchImpl = fetch, timeoutMs = TWO_MINUTES } = {}) {
   const { provider, baseUrl, modelId, apiKey } = settings
   const url = `${baseUrl.replace(/\/$/, '')}/chat/completions`
 

@@ -81,8 +81,9 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | Type an instruction ("Add fire extinguishers by the kitchen door and the main entrance") | Spec | 5 |
 | Before the first instruction: the room labels the agent can read on this page; click one to add it to the instruction | Ours | 5 |
 | While it works: its steps ("Read 20 labels on page 1… Choosing where each icon goes…") and Stop, which also stops the model on the server. (No "Found KITCHEN" step: the answer comes in one piece, not streamed) | Ours | 5 |
-| When it fails: "didn't answer within 60 seconds… your plan hasn't changed", Try again. On a scanned page: a note that it reads the drawing only | Expected | 5 |
+| When it fails: "didn't answer within 120 seconds… your plan hasn't changed", Try again. On a scanned page: a note that it reads the drawing only | Expected | 5 |
 | The agent reads the current page (image plus the PDF's room labels) and suggests icons | Spec | 5 |
+| Each suggestion says where in the room it goes ("KITCHEN · at the entrance"): where the instruction said, or the usual spot for that icon (spec §11.3's `location`) | Spec | 5 |
 | Suggested icons are dashed until accepted: accept or reject each one, or all at once; hovering a suggestion points at it on the plan | Spec (review before saving) / Ours | 5 |
 | Review on the plan: select a suggested icon and the readout offers Accept and Reject (keys A and R); on tablet the panel opens when suggestions are waiting | Ours (Gate 0) | 5 |
 | The agent asks instead of guessing: "I can't find a gym on page 1. Did you mean…", with up to 3 answers to click; the answer goes back with the first instruction and what it already suggested | Ours | 5 |

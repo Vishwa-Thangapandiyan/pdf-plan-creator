@@ -167,7 +167,7 @@ The text printed on one page, with the centre of each line in percent from the t
 | 404 | `There’s no plan 7. It may have been deleted.` |
 
 ## POST /api/plans/:id/agent
-Ask the agent for suggested icons on one page. The body is JSON: `{"page": 1, "instruction": "put a fire extinguisher in the kitchen"}`. **Nothing is saved**: the person accepts or rejects each suggestion, then saves with `PUT`. Takes a few seconds (one model call per turn, up to 5, each allowed a minute). Closing the request (Stop in the editor) stops the model calls too.
+Ask the agent for suggested icons on one page. The body is JSON: `{"page": 1, "instruction": "put a fire extinguisher in the kitchen"}`. **Nothing is saved**: the person accepts or rejects each suggestion, then saves with `PUT`. Takes a few seconds (one model call per turn, up to 5, each allowed two minutes). Closing the request (Stop in the editor) stops the model calls too.
 
 | Field | Rule |
 |---|---|
@@ -178,7 +178,7 @@ Ask the agent for suggested icons on one page. The body is JSON: `{"page": 1, "i
 **200**:
 
 ```json
-{ "suggestions": [ { "icon_type": "fire_extinguisher", "page_number": 1, "position_x": 65, "position_y": 60, "room": "KITCHEN" } ],
+{ "suggestions": [ { "icon_type": "fire_extinguisher", "page_number": 1, "position_x": 65, "position_y": 60, "room": "KITCHEN", "location": "at the entrance" } ],
   "question": null,
   "answers": [],
   "reply": "I placed a fire extinguisher in the kitchen.",
@@ -186,7 +186,7 @@ Ask the agent for suggested icons on one page. The body is JSON: `{"page": 1, "i
   "turn_limit": 5 }
 ```
 
-`room` is the room's label as printed on the plan. `question` is set (and `reply` is null) when the agent asks instead of placing; `answers` then holds up to 3 short answers the person can click ("BEDROOM 1"), or none. Suggestions placed before the question are kept. `stopped_at_limit` is true when it was still working after `turn_limit` turns; the suggestions so far are kept.
+`room` is the room's label as printed on the plan. `location` is where in the room, in a few words ("at the entrance"), or null. `question` is set (and `reply` is null) when the agent asks instead of placing; `answers` then holds up to 3 short answers the person can click ("BEDROOM 1"), or none. Suggestions placed before the question are kept. `stopped_at_limit` is true when it was still working after `turn_limit` turns; the suggestions so far are kept.
 
 | Status | `error` |
 |---|---|
@@ -198,7 +198,7 @@ Ask the agent for suggested icons on one page. The body is JSON: `{"page": 1, "i
 | 400 | `Keep the answer to 500 characters or fewer (this one has 612).` |
 | 400 | `Send the icons already suggested as a list of up to 30, each with an icon type and a room.` |
 | 404 | `There’s no plan 7. It may have been deleted.` |
-| 502–504 | The model's errors, each saying what to do: no key, key refused, model unavailable, request too large for the model, limit reached, busy, no answer within a minute (`backend/src/model/chat.js`) |
+| 502–504 | The model's errors, each saying what to do: no key, key refused, model unavailable, request too large for the model, limit reached, busy, no answer within two minutes (`backend/src/model/chat.js`); and 502 "The model ran out of room while thinking and didn't answer…" when it is cut off before placing anything (`backend/src/agent/loop.js`) |
 | 503 | `The agent isn’t set up on this server.` |
 
 ## Any route

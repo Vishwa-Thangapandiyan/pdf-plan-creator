@@ -5,6 +5,7 @@ import IconTile from '@/components/IconTile.vue'
 import { askAgent } from '@/api/plans'
 import { ICON_TYPES } from '@/icon-types'
 import { count } from '@/format'
+import { where } from '@/editor/icon-history'
 
 // The Agent tab (docs/design/prototypes/editor/, states agent-empty, agent-thinking, ask,
 // agent-error, agent-scanned and the review). You type an instruction for the page on screen; the
@@ -279,13 +280,13 @@ const thinking = computed(() => turn.value?.state === 'thinking')
               />
               <button type="button" class="row-name" @click="emit('select', icon.key)">
                 <strong>{{ ICON_TYPES[icon.icon_type].label }}</strong>
-                <small>{{ icon.room }}</small>
+                <small>{{ where(icon) }}</small>
               </button>
               <span class="row-acts">
                 <button
                   type="button"
                   class="iconbtn iconbtn-sm"
-                  :aria-label="`Accept ${ICON_TYPES[icon.icon_type].label}, ${icon.room}`"
+                  :aria-label="`Accept ${ICON_TYPES[icon.icon_type].label}, ${where(icon)}`"
                   @click="decide('accept', [icon])"
                 >
                   <AppIcon name="check" />
@@ -293,7 +294,7 @@ const thinking = computed(() => turn.value?.state === 'thinking')
                 <button
                   type="button"
                   class="iconbtn iconbtn-sm"
-                  :aria-label="`Reject ${ICON_TYPES[icon.icon_type].label}, ${icon.room}`"
+                  :aria-label="`Reject ${ICON_TYPES[icon.icon_type].label}, ${where(icon)}`"
                   @click="decide('reject', [icon])"
                 >
                   <AppIcon name="close" />

@@ -55,7 +55,7 @@ In Python that's `requests.post(url, json={"page": 1, "instruction": "..."})`. *
 
 | Turn | We send the model | The model answers |
 |---|---|---|
-| 1 | Rules + page picture + room list + instruction + the 2 tools | "call `place_icon` with `{tv, KITCHEN, x 65, y 60}`" |
+| 1 | Rules + page picture + room list + instruction + the 2 tools | "call `place_icon` with `{tv, KITCHEN, "on the wall", x 65, y 60}`" |
 | — | *we check it (`validate.js`), keep it as a suggestion* | — |
 | 2 | Everything so far + "Suggested tv in KITCHEN at 65, 60." | "I placed a TV in the kitchen." (no tool call) |
 
@@ -87,7 +87,8 @@ URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 def chat(messages):                                   # model/chat.js
     r = requests.post(URL, timeout=60,
         headers={"Authorization": f"Bearer {os.environ['NVIDIA_API_KEY']}"},
-        json={"model": MODEL, "messages": messages, "tools": TOOLS, "temperature": 0})
+        json={"model": MODEL, "messages": messages, "tools": TOOLS, "temperature": 0,
+              "max_tokens": 8192})                    # room to think first (12-agent-code §6)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]
 

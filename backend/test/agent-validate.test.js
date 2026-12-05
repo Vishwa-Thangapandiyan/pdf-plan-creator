@@ -23,8 +23,25 @@ describe('checkPlacement', () => {
         position_x: 65,
         position_y: 60,
         room: 'KITCHEN',
+        location: null,
       },
     })
+  })
+
+  it('keeps where in the room, trimmed, and treats a blank one as none', () => {
+    const at = (location) => checkPlacement({ ...good, location }, page).icon.location
+    expect(at('  at the entrance ')).toBe('at the entrance')
+    expect(at('   ')).toBeNull()
+    expect(at(null)).toBeNull()
+  })
+
+  it('refuses a location that isn’t text or runs past 60 characters', () => {
+    expect(refusal({ ...good, location: 3 })).toBe(
+      'location must be a few words of text (you sent 3).',
+    )
+    expect(refusal({ ...good, location: 'x'.repeat(61) })).toBe(
+      'Keep location to 60 characters, like "at the entrance" (yours has 61).',
+    )
   })
 
   it('takes the page shown when the model leaves the page out, and the edges 0 and 100', () => {

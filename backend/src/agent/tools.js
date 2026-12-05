@@ -17,8 +17,9 @@ export const placeIcon = {
     name: 'place_icon',
     description:
       'Suggest one icon on the plan. Call it once for each icon the instruction asks for. ' +
-      'Place it inside the room the instruction names, near that room’s label unless the ' +
-      'instruction says where in the room.',
+      'Place it inside the room the instruction names: where the instruction says, else at ' +
+      'the usual spot for that icon (a fire extinguisher by the room’s door, a stove along ' +
+      'the kitchen counter), else near the room’s label.',
     parameters: {
       type: 'object',
       properties: {
@@ -35,6 +36,13 @@ export const placeIcon = {
         room: {
           type: 'string',
           description: 'The room the icon goes in, written exactly as its label on the page.',
+        },
+        location: {
+          type: 'string',
+          maxLength: 60,
+          description:
+            'Optional: where in the room, in a few words, like "at the entrance" or "by the ' +
+            'main door". Give it when the instruction says where, or when you chose a usual spot.',
         },
         x: {
           type: 'number',
