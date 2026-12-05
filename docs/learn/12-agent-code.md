@@ -265,6 +265,50 @@ if not reply["message"].get("tool_calls") and reply["finish_reason"] == "length"
 
 ---
 
+## 7 · How good is it? The eval (#13)
+
+You change one word in the prompt. Did the agent get better or worse? Trying two instructions by hand can't tell you. An **eval** can: a fixed set of cases, each with the right answer, scored the same way every time.
+
+| Piece | File | Python cousin |
+|---|---|---|
+| The plans, and a box per room (the answer key) | `samples/plans/index.mjs` | a dict of `{room: (left, top, right, bottom)}` |
+| 22 cases: instruction, page, what a good agent does | `backend/evals/agent-cases.mjs` | a list of dicts, like pytest's `parametrize` |
+| Scoring one case | `backend/evals/score.mjs` | a pure function you unit-test |
+| Running every case on one model | `backend/scripts/eval-agent.mjs` | a script with `argparse` |
+| The scores, one column per model | `docs/evals/agent-scores.md` | a report the script writes |
+
+**A placement is right when it lands inside the right room's box.** The position decides, not the room name the model wrote, so "KITCHEN at 40, 60" (which is in the living room) fails. An "ask" case passes when it asks and places nothing.
+
+```python
+def inside(x, y, box):
+    left, top, right, bottom = box
+    return left <= x <= right and top <= y <= bottom
+
+def score_case(case, result, rooms):
+    if case["expect"] == "ask":
+        return not result["suggestions"] and bool(result["question"])
+    placed = list(result["suggestions"])
+    for want in case["expect"]:
+        boxes = [r["box"] for r in rooms if r["name"] in want["rooms"]]
+        hit = next((p for p in placed if p["icon_type"] == want["icon_type"]
+                    and any(inside(p["position_x"], p["position_y"], b) for b in boxes)), None)
+        if hit is None:
+            return False          # something asked for is missing
+        placed.remove(hit)
+    return not placed             # and nothing extra
+```
+
+**The agent's version is part of the score.** The script fingerprints `backend/src/agent/` (a hash of its files), and the scores page shows it beside each model. Change the prompt, and an old score no longer counts; run it again.
+
+Run it from `backend/`: `node --env-file=../.env scripts/eval-agent.mjs` (the model in `.env`), or add `--model stepfun-ai/step-5-preview`, or `--only house-3bhk` for one plan's cases.
+
+<details><summary>More: where the right answers come from</summary>
+
+The plans drawn for testing are data: each room a rectangle (`samples/plans/house-3bhk.mjs`). One script draws the PDF from those rectangles, and the eval uses the same rectangles as boxes, so the picture and the answer key can't disagree. `backend/test/sample-plans.test.js` checks it anyway: every room name printed on a page must sit inside its own box. The online plan's boxes were measured on the picture by hand.
+</details>
+
+---
+
 ## 📖 Words
 
 | Word | Meaning |
@@ -279,6 +323,7 @@ if not reply["message"].get("tool_calls") and reply["finish_reason"] == "length"
 | Validation | Checking inputs before acting on them; here, every tool call the model sends |
 | Suggested icon | An icon the agent proposed, dashed on the plan until a person accepts it |
 | Reasoning tokens | The words a reasoning model "thinks" before it answers; they count against `max_tokens` |
+| Eval | A fixed set of cases with right answers, scored the same way every run, to compare models and prompts |
 | `finish_reason` | Why the model stopped: `stop` (answered), `tool_calls` (wants tools), `length` (cut off) |
 
 ## ✅ Check yourself
@@ -292,6 +337,7 @@ if not reply["message"].get("tool_calls") and reply["finish_reason"] == "length"
 7. Why doesn't a suggested icon get saved?
 8. When you answer the agent's question, why does the panel send your first instruction again?
 9. The model replies with no tool calls and no words, and `finish_reason` is `length`. Is it done?
+10. The model places a TV at 40, 60 and says it's in the KITCHEN, but 40, 60 is in the living room. Does the eval pass it?
 
 <details><summary>Answers</summary>
 
@@ -304,6 +350,7 @@ if not reply["message"].get("tool_calls") and reply["finish_reason"] == "length"
 7. It still has `suggested: true`; Save sends only accepted icons, so a person decides first.
 8. The agent keeps no memory between requests, so the follow-up must carry the whole story: instruction, question, answer, and what it already placed.
 9. No: it was cut off, usually mid-thought. The loop says so (an error, or keeps what it placed) instead of returning an empty "done".
+10. No. The position decides: it landed in the living room's box, not the kitchen's.
 </details>
 
 ## 🧪 Try it

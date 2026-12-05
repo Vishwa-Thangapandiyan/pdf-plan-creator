@@ -1,0 +1,59 @@
+// Scores one eval case (issue #13): did the agent do what the case expects?
+//
+// A case expects either icons in rooms, or a question:
+//   { expect: [{ icon_type: 'tv', rooms: ['LIVING / DINING'] }] }   place these, in one of these rooms
+//   { expect: 'ask' }                                                 ask, and place nothing
+// The agent's result is what runAgent() returns ({ suggestions, question, … }), and `rooms` is
+// the answer key for that page: [{ name, box: [left, top, right, bottom] }] in percent.
+//
+// A placement is right when its x, y falls inside a box of a room it may go in: the room's
+// position on the page decides, not the room name the model wrote. A case passes when every
+// expected icon is right and nothing else was placed.
+
+const inside = (x, y, [left, top, right, bottom]) =>
+  x >= left && x <= right && y >= top && y <= bottom
+
+// Which room's box a point falls in (the first, for the record), or null.
+export function roomAt(rooms, x, y) {
+  return rooms.find((room) => inside(x, y, room.box)) ?? null
+}
+
+// Returns { pass, why, placed: [{ icon_type, x, y, landed, right }] }.
+export function scoreCase(testCase, result, rooms) {
+  const placed = result.suggestions.map(({ icon_type, position_x: x, position_y: y }) => ({
+    icon_type,
+    x,
+    y,
+    landed: roomAt(rooms, x, y)?.name ?? null,
+    right: false,
+  }))
+
+  if (testCase.expect === 'ask') {
+    if (placed.length > 0) return { pass: false, why: 'placed icons instead of asking', placed }
+    if (!result.question) return { pass: false, why: 'neither placed nor asked', placed }
+    return { pass: true, why: 'asked', placed }
+  }
+
+  // Match each expected icon to one placement of that type in one of its rooms.
+  const missing = []
+  for (const want of testCase.expect) {
+    const boxes = rooms.filter((room) => want.rooms.includes(room.name))
+    const hit = placed.find(
+      (p) =>
+        !p.right && p.icon_type === want.icon_type && boxes.some((r) => inside(p.x, p.y, r.box)),
+    )
+    if (hit) hit.right = true
+    else missing.push(`${want.icon_type} in ${want.rooms.join(' or ')}`)
+  }
+  const extra = placed.filter((p) => !p.right)
+
+  if (missing.length > 0) {
+    const asked = result.question ? ' (it asked instead)' : ''
+    return { pass: false, why: `missing ${missing.join(', ')}${asked}`, placed }
+  }
+  if (extra.length > 0) {
+    const what = extra.map((p) => `${p.icon_type} in ${p.landed ?? 'no room'}`)
+    return { pass: false, why: `extra: ${what.join(', ')}`, placed }
+  }
+  return { pass: true, why: 'all placed right', placed }
+}

@@ -90,7 +90,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | Save dialog when suggestions are waiting: "Accept all and save" or "Save without them" | Ours | 5 |
 | A whole agent reply undoes in one step; the chat isn't saved | Ours | 5 |
 | Free models (NVIDIA NIM, Ollama backup) behind one adapter; a hand-written loop first, then the SDK's tool runner | Agent | 5 |
-| Accuracy test set: a box per room on each test plan; every model gets a score | Agent | 6 |
+| Accuracy test set: a box per room on each test plan; every model gets a score (`docs/evals/agent-scores.md`) | Agent | 5 |
 | Placement notes from NBC 2016 Part 4 and IS 2190, retrieved per instruction (RAG) | Stretch | 5 |
 
 ## Quality and delivery (Step 6, alongside)
