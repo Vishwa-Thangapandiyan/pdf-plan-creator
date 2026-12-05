@@ -7,7 +7,7 @@ Each case is one instruction on one page of a sample plan (`samples/`). A placem
 
 | Model | Date | Agent | Passed | Placing | Asking | No text (scan, picture) | Another page | Median time |
 |---|---|---|---|---|---|---|---|---|
-| `nvidia/nemotron-3.5-super-vl-120b-a12b` | 2026-12-05 | `4ee1893` | **26/26** | 20/20 | 6/6 | 7/7 | 4/4 | 11.4s |
+| `nvidia/nemotron-3.5-super-vl-120b-a12b` | 2026-12-05 | `a31ac32` | **26/26** | 20/20 | 6/6 | 7/7 | 4/4 | 9.9s |
 | `stepfun-ai/step-5-preview` | 2026-12-05 | `8c4c68b` | **16/22** | 10/16 | 6/6 | 4/7 | 0/0 | 72.7s |
 
 ## Each case

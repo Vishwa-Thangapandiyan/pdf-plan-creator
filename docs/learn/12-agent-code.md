@@ -247,6 +247,7 @@ The loop saw "no tool calls" and called it done: **a silent failure**. Three fix
 | Room to think: 8,192 tokens per reply (the example used 3,728) | `AGENT_MAX_TOKENS` |
 | Two minutes per model call instead of one (thinking takes time) | `TWO_MINUTES` in `model/chat.js` |
 | "Cut off" is never "done": an error if nothing was placed, or keep what was and say it didn't finish | `finishReason === 'length'` |
+| Cut off with no answer? Ask the same question once more first: how long it thinks varies, and on the online plan 1 try in 3 ran out of room (#27) | `askModel()` |
 
 ```python
 reply = chat(messages, tools=TOOLS, max_tokens=8192)
@@ -254,6 +255,13 @@ if not reply["message"].get("tool_calls") and reply["finish_reason"] == "length"
     if suggestions:   # keep what it placed, and say it didn't finish
         return {"suggestions": suggestions, "reply": CUT_OFF_REPLY}
     raise HttpError(502, "The model ran out of room while thinking and didn't answer...")
+```
+
+```python
+def ask_model(chat, request):            # #27: one more try after a cut-off
+    reply = chat(request)
+    cut_off = reply["finish_reason"] == "length" and not reply["message"].get("tool_calls")
+    return chat(request) if cut_off else reply
 ```
 
 **Lesson for any agent:** check *why* the model stopped (`finish_reason`), not just what it sent.

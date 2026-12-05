@@ -207,7 +207,7 @@ Ask the agent for suggested icons, on any page of the plan. The body is JSON: `{
 | 400 | `Keep the answer to 500 characters or fewer (this one has 612).` |
 | 400 | `Send the icons already suggested as a list of up to 30, each with an icon type and a room.` |
 | 404 | `There’s no plan 7. It may have been deleted.` |
-| 502–504 | The model's errors, each saying what to do: no key, key refused, model unavailable, request too large for the model, limit reached, busy, no answer within two minutes (`backend/src/model/chat.js`); and 502 "The model ran out of room while thinking and didn't answer…" when it is cut off before placing anything (`backend/src/agent/loop.js`) |
+| 502–504 | The model's errors, each saying what to do: no key, key refused, model unavailable, request too large for the model, limit reached, busy, no answer within two minutes (`backend/src/model/chat.js`); and 502 "The model ran out of room while thinking and didn't answer…" when it is cut off twice in a row before placing anything (one cut-off is asked again; `backend/src/agent/loop.js`) |
 | 503 | `The agent isn’t set up on this server.` |
 
 ## Any route

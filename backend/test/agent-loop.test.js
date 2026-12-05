@@ -112,13 +112,23 @@ describe('runAgent', () => {
     )
   })
 
-  it('says plainly when the model is cut off before it places anything, not "done"', async () => {
-    const { chat } = scriptedModel(cutOff)
+  it('asks again once when the model is cut off mid-thought, and goes on if it answers (#27)', async () => {
+    const { chat, sent } = scriptedModel(cutOff, asks(call('place_icon', kitchen)), says('Done.'))
+    const result = await runAgent({ chat, ...page })
+    expect(result.suggestions).toHaveLength(1)
+    expect(result.reply).toBe('Done.')
+    expect(sent).toHaveLength(3)
+    expect(sent[1].messages).toEqual(sent[0].messages) // the same question, asked again
+  })
+
+  it('says plainly when the model is cut off twice before it places anything, not "done"', async () => {
+    const { chat, sent } = scriptedModel(cutOff)
     await expect(runAgent({ chat, ...page })).rejects.toMatchObject({
       status: 502,
       message:
         'The model ran out of room while thinking and didn’t answer. Try again, or ask for fewer icons at once.',
     })
+    expect(sent).toHaveLength(2) // the first try and one more, no more
   })
 
   it('keeps what was placed when the model is cut off later, and says it didn’t finish', async () => {

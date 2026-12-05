@@ -88,7 +88,7 @@ export async function runAgent({
   const lookedAt = []
 
   for (let turn = 1; turn <= turnLimit; turn++) {
-    const { message, finishReason } = await chat({
+    const { message, finishReason } = await askModel(chat, {
       messages,
       tools,
       temperature: 0,
@@ -97,8 +97,9 @@ export async function runAgent({
     })
     const calls = message.tool_calls ?? []
 
-    // Cut off by the token limit, usually mid-thought: it hasn't finished, so don't treat the
-    // silence as "done". Keep what it already placed, or say plainly that nothing came back.
+    // Cut off by the token limit twice (askModel already asked again): it hasn't finished, so
+    // don't treat the silence as "done". Keep what it already placed, or say plainly that
+    // nothing came back.
     if (calls.length === 0 && finishReason === 'length') {
       if (suggestions.length > 0) {
         return {
@@ -165,6 +166,16 @@ export async function runAgent({
   }
 
   return { suggestions, question: null, answers: [], reply: null, stoppedAtLimit: true, lookedAt }
+}
+
+// One model call. A reply cut off mid-thought (no tool calls, and finish_reason "length") is
+// asked again once, the same question: how long the model thinks varies from try to try, and on
+// a picture-only plan one try in three ran out of room (#27). A second cut-off is returned as it
+// is, for runAgent to report.
+async function askModel(chat, request) {
+  const reply = await chat(request)
+  const cutOff = reply.finishReason === 'length' && !reply.message.tool_calls?.length
+  return cutOff ? chat(request) : reply
 }
 
 // The most pages the model may see in one run, the page on screen included: each is a picture
