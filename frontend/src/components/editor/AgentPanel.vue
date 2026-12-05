@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useTemplateRef, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import IconTile from '@/components/IconTile.vue'
-import { askAgent, fetchLabels } from '@/api/plans'
+import { askAgent } from '@/api/plans'
 import { ICON_TYPES } from '@/icon-types'
 import { count } from '@/format'
 
@@ -18,31 +18,21 @@ import { count } from '@/format'
 const {
   planId,
   page,
+  text,
   suggestions,
   waitingElsewhere = 0,
 } = defineProps({
   planId: { type: [String, Number], required: true },
   page: { type: Number, required: true },
+  // what the agent can read on this page: { state, labels, rooms } (editor/page-text.js)
+  text: { type: Object, required: true },
   suggestions: { type: Array, required: true }, // suggested icons on this page, not decided yet
   waitingElsewhere: Number, // suggestions waiting on other pages
 })
 const emit = defineEmits(['suggest', 'accept', 'reject', 'link', 'select'])
 
-// ---- what the agent can read on each page ----
-// page → { state: 'loading' | 'ready' | 'failed', labels, rooms }. `labels` is all the text the
-// agent reads; `rooms` are the labels it can place icons in (the API leaves out the title block).
-const pages = reactive({})
-async function loadLabels(number) {
-  if (pages[number]?.state === 'ready' || pages[number]?.state === 'loading') return
-  pages[number] = { state: 'loading', labels: [], rooms: [] }
-  try {
-    pages[number] = { state: 'ready', ...(await fetchLabels(planId, number)) }
-  } catch {
-    pages[number] = { state: 'failed', labels: [], rooms: [] }
-  }
-}
-watch(() => page, loadLabels, { immediate: true })
-const here = computed(() => pages[page] ?? { state: 'loading', labels: [], rooms: [] })
+// ---- what the agent can read on this page ----
+const here = computed(() => text)
 // no room labels: a scan, or a page whose only text is its title block
 const scanned = computed(() => here.value.state === 'ready' && here.value.rooms.length === 0)
 

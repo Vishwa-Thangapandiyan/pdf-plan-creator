@@ -13,6 +13,7 @@ import { fetchPlan } from '@/api/plans'
 import { openPdf, pdfErrorText } from '@/pdf/pdf'
 import { useIconHistory } from '@/editor/icon-history'
 import { useSaving } from '@/editor/use-saving'
+import { usePageText } from '@/editor/page-text'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { count } from '@/format'
 import { ICON_TYPES } from '@/icon-types'
@@ -52,6 +53,15 @@ const tab = ref(
     : 'legend',
 )
 const linked = ref(null) // a suggestion pointed at in the Agent tab, outlined on the plan
+// The text printed on each page, read once per page while editing: the Agent tab lists its
+// rooms, and the readout names the room near the selected icon.
+const pageText = usePageText(() => id)
+const here = computed(() => pageText.of(page.value))
+watch(
+  () => [plan.value, page.value, viewing.value],
+  () => plan.value && !viewing.value && pageText.load(page.value),
+  { immediate: true },
+)
 const selected = ref(null) // the selected icon's key
 const armed = ref(null) // the icon type a click on the plan places
 const history = useIconHistory() // the icons as edited, with undo (Save sends them, Step 4)
@@ -455,6 +465,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :viewing="viewing"
         :compact="phone"
         :linked="linked"
+        :rooms="here.rooms"
         @retry="openDocument"
         @place="place"
         @move="move"
@@ -471,6 +482,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :icon-counts="iconCounts"
         :viewing="viewing"
         :plan-id="id"
+        :page-text="here"
         @close="panelOpen = false"
         @suggest="suggest"
         @accept="accept"

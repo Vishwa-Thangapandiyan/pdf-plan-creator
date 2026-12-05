@@ -17,6 +17,7 @@ const {
   iconCounts,
   viewing = false,
   planId,
+  pageText,
 } = defineProps({
   icons: { type: Array, required: true },
   pageCount: { type: Number, required: true },
@@ -24,6 +25,7 @@ const {
   iconCounts: { type: Array, required: true },
   viewing: Boolean,
   planId: { type: [String, Number], required: true },
+  pageText: { type: Object, required: true }, // this page's text, for the Agent tab
 })
 const page = defineModel('page', { type: Number, required: true })
 const tab = defineModel('tab', { type: String, required: true })
@@ -97,6 +99,7 @@ const tabs = [
         v-if="!viewing"
         :plan-id="planId"
         :page="page"
+        :text="pageText"
         :suggestions="waitingHere"
         :waiting-elsewhere="waiting.length - waitingHere.length"
         @suggest="emit('suggest', $event)"

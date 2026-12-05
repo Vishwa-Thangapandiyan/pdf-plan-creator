@@ -136,6 +136,11 @@ If this makes sense, you understand the agent. The JavaScript adds error handlin
 2. `IconLayer.vue` draws each one in a **dashed** box; the panel lists them with ✓ and ✕.
 3. Accept removes the `suggested` mark: now it's an ordinary icon. Save (`PUT /api/plans/7`) stores only ordinary icons.
 
+<details><summary>More: "near KITCHEN" in the readout (#10)</summary>
+
+Select any icon and the readout under the plan says which room label is closest, like "near KITCHEN". `roomNear()` in `frontend/src/editor/page-text.js` measures the distance to each room label and picks the nearest one, if it's within 15% of the page. It says **near**, not **in**, because we know where each label is, not where the walls are. Python: `min(rooms, key=lambda r: math.hypot(r["x"] - x, r["y"] - y))`. The same page text feeds the Agent tab, so each page is read once.
+</details>
+
 ---
 
 ## 📖 Words

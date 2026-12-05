@@ -146,7 +146,7 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 - [x] Swap the hand-written loop for the SDK's tool runner and compare · #7: `runAgentWithSdk()` in `backend/src/agent/loop-sdk.js` (OpenAI SDK 7.59, a dev dependency) passes the same scenarios and gave the same suggestions live; we keep our own loop (`docs/learn/12-agent-code.md` §4)
 - [x] Panel UI (build): room labels list, progress steps, suggestions dashed until accepted, Accept all / Reject all, "Accept all and save", one-step undo of a reply, error and scanned-page states · #8: `AgentPanel.vue`; a suggestion is an icon with `suggested: true` in the history; labels from `GET /api/plans/:id/pages/:page/labels`. Anti-slop gate: lint 0/0, inspect 0 FAIL (2 WARN: dev server, the thread's scroll space), impeccable 0
 - [ ] Optional RAG stretch: placement notes from NBC 2016 Part 4 and IS 2190, labelled as good practice · #9
-- [ ] Room name in the editor readout (deferred from Gate 3; needs #3) · #10
+- [x] Room name in the editor readout (deferred from Gate 3; needs #3) · #10: "near KITCHEN" under the selected icon's name, from the nearest room label within 15% of the page (`editor/page-text.js`); nothing when no label is near. Anti-slop gate: lint 0/0, inspect 0 FAIL (2 WARN as #8), impeccable 0
 
 **Gate 5 also needs:** the agent eval (below) run on every candidate model, with scores recorded.
 

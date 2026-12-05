@@ -8,6 +8,7 @@ import { pageSize } from '@/pdf/pdf'
 import { ICON_TYPES } from '@/icon-types'
 import { isTyping } from '@/editor/shortcuts'
 import { count } from '@/format'
+import { roomNear } from '@/editor/page-text'
 import { pdfErrorText } from '@/pdf/pdf'
 import {
   ZOOM_MAX,
@@ -35,6 +36,7 @@ const {
   viewing = false,
   compact = false,
   linked = null,
+  rooms = [],
 } = defineProps({
   pdf: Object, // the PDF.js document, or null while it opens
   pdfError: String,
@@ -44,6 +46,7 @@ const {
   viewing: Boolean, // the viewer: a saved plan to look at, with no editing hints
   compact: Boolean, // a phone: smaller icons
   linked: String, // a suggestion pointed at in the Agent tab
+  rooms: Array, // this page's room labels, to name the room near the selected icon
 })
 const page = defineModel('page', { type: Number, required: true })
 const zoom = defineModel('zoom', { type: Number, required: true })
@@ -59,6 +62,11 @@ const mark = computed(
     point.value ??
     (chosen.value && { x: chosen.value.position_x, y: chosen.value.position_y }) ??
     null,
+)
+// The room near the selected icon, following it while it's dragged ("near KITCHEN"). A
+// suggestion names its own room, the one the agent chose.
+const near = computed(() =>
+  chosen.value && !chosen.value.suggested ? roomNear(rooms, mark.value.x, mark.value.y) : null,
 )
 const label = (type) => ICON_TYPES[type]?.label ?? type
 // the agent's suggestions are counted apart: they aren't on the plan until accepted
@@ -375,7 +383,11 @@ function onClickCapture(event) {
         </button>
       </template>
       <template v-else-if="chosen">
-        <span class="what">{{ label(chosen.icon_type) }}</span>
+        <span v-if="near" class="id">
+          <span class="what">{{ label(chosen.icon_type) }}</span>
+          <small class="where">near {{ near }}</small>
+        </span>
+        <span v-else class="what">{{ label(chosen.icon_type) }}</span>
         <span class="xy num" title="Position as a percentage of the page, from the top-left">
           {{ fmt(mark.x) }}% across · {{ fmt(mark.y) }}% down
         </span>

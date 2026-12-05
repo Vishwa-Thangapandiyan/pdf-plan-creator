@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
-const api = vi.hoisted(() => ({ fetchLabels: vi.fn(), askAgent: vi.fn() }))
+const api = vi.hoisted(() => ({ askAgent: vi.fn() }))
 vi.mock('@/api/plans', () => api)
 import AgentPanel from '../AgentPanel.vue'
 
@@ -19,15 +19,20 @@ const SUGGESTED = {
   room: 'KITCHEN',
 }
 
-const PAGE_TEXT = { labels: [...LABELS, { text: 'SCALE', x: 90, y: 90 }], rooms: LABELS }
+const PAGE_TEXT = {
+  state: 'ready',
+  labels: [...LABELS, { text: 'SCALE', x: 90, y: 90 }],
+  rooms: LABELS,
+}
 
 beforeEach(() => {
-  api.fetchLabels.mockReset().mockResolvedValue(PAGE_TEXT)
   api.askAgent.mockReset()
 })
 
 async function panel(props = {}) {
-  const wrapper = mount(AgentPanel, { props: { planId: 7, page: 1, suggestions: [], ...props } })
+  const wrapper = mount(AgentPanel, {
+    props: { planId: 7, page: 1, text: PAGE_TEXT, suggestions: [], ...props },
+  })
   await flushPromises()
   return wrapper
 }
@@ -39,7 +44,6 @@ async function ask(wrapper, words) {
 describe('AgentPanel', () => {
   it('lists the room labels the agent can read, and a click adds one to the instruction', async () => {
     const wrapper = await panel()
-    expect(api.fetchLabels).toHaveBeenCalledWith(7, 1)
     expect(wrapper.text()).toContain('Room labels the agent can read on page 1')
     // the rooms are chips; the title block (SCALE) isn't
     expect(wrapper.findAll('.labels button').map((b) => b.text())).toEqual([
@@ -52,8 +56,7 @@ describe('AgentPanel', () => {
   })
 
   it('says when a page has no text, like a scan', async () => {
-    api.fetchLabels.mockResolvedValue({ labels: [], rooms: [] })
-    const wrapper = await panel()
+    const wrapper = await panel({ text: { state: 'ready', labels: [], rooms: [] } })
     expect(wrapper.text()).toContain('Page 1 has no room labels the agent can read')
   })
 
@@ -224,7 +227,7 @@ describe('AgentPanel', () => {
     expect(wrapper.text()).not.toContain('Rejected 2 icons')
   })
 
-  it('keeps each page’s exchange, and reads each page’s labels once', async () => {
+  it('keeps each page’s exchange', async () => {
     api.askAgent.mockResolvedValue({ suggestions: [], question: null, reply: 'Done on page 1.' })
     const wrapper = await panel()
     await ask(wrapper, 'add a sofa')
@@ -234,7 +237,13 @@ describe('AgentPanel', () => {
     expect(wrapper.text()).toContain('Room labels the agent can read on page 2')
     await wrapper.setProps({ page: 1 })
     expect(wrapper.text()).toContain('Done on page 1.')
-    expect(api.fetchLabels).toHaveBeenCalledTimes(2)
+  })
+
+  it('says while the page’s text is still being read, and when it couldn’t be', async () => {
+    const wrapper = await panel({ text: { state: 'loading', labels: [], rooms: [] } })
+    expect(wrapper.text()).toContain('Reading the room labels on page 1…')
+    await wrapper.setProps({ text: { state: 'failed', labels: [], rooms: [] } })
+    expect(wrapper.text()).toContain('The room labels on this page couldn’t be read.')
   })
 
   it('Enter sends, Shift+Enter doesn’t', async () => {

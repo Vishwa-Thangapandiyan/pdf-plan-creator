@@ -5,6 +5,20 @@ import { openPdf, drawPage } from '@/pdf/pdf'
 
 // jsdom can't run PDF.js or draw on a canvas, so a stand-in PDF opens instantly and "draws"
 // nothing. The real drawing is checked in a browser: e2e/editor.spec.js.
+// The page text (room labels) comes from its own request; it's answered here so the fetch
+// replies each test lines up stay for the plan and the save.
+const pageText = vi.hoisted(() => ({
+  labels: [
+    { text: 'KITCHEN', x: 63.7, y: 58.1 },
+    { text: 'SCALE', x: 90, y: 90 },
+  ],
+  rooms: [{ text: 'KITCHEN', x: 63.7, y: 58.1 }],
+}))
+vi.mock('@/api/plans', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchLabels: vi.fn(async () => pageText),
+}))
+
 vi.mock('@/pdf/pdf', async (importOriginal) => {
   const real = await importOriginal()
   return { ...real, openPdf: vi.fn(), drawPage: vi.fn() }
@@ -361,6 +375,19 @@ describe('EditorView: placing, selecting, moving and deleting icons', () => {
     await flushPromises()
     expect(readout(wrapper).get('.xy').text()).toBe('12.50% across · 80.00% down')
     expect(wrapper.get('.ruler-x .at').attributes('style')).toBe('left: 12.5%;')
+  })
+
+  it('names the room near the selected icon, following it as it moves', async () => {
+    const wrapper = await editing()
+    layer(wrapper).vm.$emit('select', 'saved-1') // the sofa at 35, 45: no room label near
+    await flushPromises()
+    expect(readout(wrapper).find('.where').exists()).toBe(false)
+    layer(wrapper).vm.$emit('move', 'saved-1', { x: 61, y: 56 }) // beside the KITCHEN label
+    await flushPromises()
+    expect(readout(wrapper).get('.where').text()).toBe('near KITCHEN')
+    layer(wrapper).vm.$emit('point', { x: 85, y: 88 }) // dragged over the title block (SCALE)
+    await flushPromises()
+    expect(readout(wrapper).find('.where').exists()).toBe(false)
   })
 
   it('marks the pointer on the rulers while placing or dragging', async () => {
