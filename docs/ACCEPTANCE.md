@@ -1,6 +1,6 @@
 # Acceptance criteria → tests
 
-Each acceptance criterion from the spec (`docs/REQUIREMENTS.md` §9 and §11), and the tests that prove it. A criterion counts as covered only when a **Playwright** test named after it passes in a real browser. The API tests underneath prove the backend half first.
+Each acceptance criterion from the spec (§9 and §11), and the tests that prove it. A criterion counts as covered only when a **Playwright** test named after it passes in a real browser. The API tests underneath prove the backend half first.
 
 | # | Criterion (spec wording) | API tests (Step 2) | Playwright test | Step |
 |---|---|---|---|---|

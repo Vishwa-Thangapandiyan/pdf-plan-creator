@@ -1,13 +1,13 @@
 # Features
 
 Every feature planned for Plan Creator, grouped by screen. **Source** says why it's here:
-- **Spec**: required by `docs/REQUIREMENTS.md`, so it must ship.
+- **Spec**: required by the spec, so it must ship.
 - **Expected**: people notice when a canvas editor lacks it (DESIGN.md §2).
 - **Ours**: specific to floor plans or to Indian drawings.
 - **Agent**: Step 5.
 - **Stretch**: only if time allows.
 
-**Step** is when it gets built (CLAUDE.md "Build order"). The prototype for every screen is in `docs/design/prototypes/`.
+**Step** is when it gets built (`docs/WORKFLOW.md`). The prototype for every screen is in `docs/design/prototypes/`.
 
 ## Dashboard: the plan register
 | Feature | Source | Step |

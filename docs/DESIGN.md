@@ -137,7 +137,7 @@ The source of truth is `docs/design/prototypes/shared/tokens.css`; Step 3 copies
 - **Motion:** feedback only. Press 100ms, hover and small UI 150ms, dialog and confirmation 200ms; ease-out `cubic-bezier(.23,1,.32,1)`, ease-in-out `cubic-bezier(.77,0,.175,1)`. Nothing animates on page load; reduced motion turns all of it off.
 
 ## 8. Direction options (Step 0)
-Three layout and visual options are shown side by side on one artboard page so Vishwa can compare them before picking one. Link: https://claude.ai/artifact/32DQMB3XzdKrHVNunGzUVf (private until shared). The source is kept in `docs/design/step0-artboard/`, including `plan.svg`, the sample IS 962-style 2BHK plan the boards use. Once an option is picked, record it in §7 and note what was taken from the other options.
+Three layout and visual options were shown side by side on one artboard so Vishwa could compare them before picking one (the artboard is kept off the repo). The pick is recorded in §7, with what was taken from the other options.
 
 **Review (29 Nov 2026):** A–C read as generated (my scores 5.0, 4.0, 5.5). A fourth option, **D · Framed sheet**, was built and **Vishwa locked it**. An independent critique (impeccable's dual-agent method plus taste's app-screen rubric) then scored D at **25/40 and 6.6/10**, not the 8.0 I had given my own work, and its findings were fixed in the template below. Details: `docs/design/step0-review.md`.
 

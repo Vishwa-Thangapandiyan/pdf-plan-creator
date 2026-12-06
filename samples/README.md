@@ -13,7 +13,7 @@ Floor plans to try the app on and to test the agent with. Each one tests somethi
 ## Where they come from
 
 - **Drawn here** to IS 962 conventions: each plan is data in `plans/` (rooms as rectangles), and `make-samples.mjs` draws it. Run `node samples/make-samples.mjs` from the project root to rebuild them. `2bhk-sample.pdf` has its own script, `make-sample-pdf.mjs`.
-- **`commons-2bhk.pdf`** is [2 bhk Bungalow floor plan](https://commons.wikimedia.org/wiki/File:2_bhk_Bungalow_floor_plan.jpg) by Jithurad4539, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), via Wikimedia Commons. The picture is unchanged (`sources/2_bhk_Bungalow_floor_plan.jpg`), placed on a PDF page of the same shape. The PDF is shared under the same licence.
+- **`commons-2bhk.pdf`** is [2 bhk Bungalow floor plan](https://commons.wikimedia.org/wiki/File:2_bhk_Bungalow_floor_plan.jpg) by Jithurad4539, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), via Wikimedia Commons. The picture is unchanged, placed on a PDF page of the same shape. The PDF is shared under the same licence.
 
 ## The answer key
 

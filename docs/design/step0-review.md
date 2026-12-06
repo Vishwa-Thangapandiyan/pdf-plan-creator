@@ -87,7 +87,7 @@ This time the skills were used to design, not only to check: impeccable `polish`
 **Gate after the pass:** taste lint 0 FAIL (the same 7 shadow WARNs, all on floating things); taste inspect 0 FAIL, 0 WARN on the dashboard, and one WARN on the editor and viewer (the grey well around the fitted page, defended as before). On the first-run dashboard, one WARN for the grey frame below a short panel: an empty register is short, and that space is the screen's one rest. impeccable detect: nested cards 0, and no other findings. No console errors and no horizontal overflow at 1440, 768 or 390.
 
 ## 7. Gate 0: independent critique of the template (29 Nov 2026)
-Run with impeccable's method: two isolated reviewers. **A** did the design review (heuristics, the taste rubric, personas) and was told not to read this file, so its scores weren't anchored. **B** collected the detector and browser evidence. Neither built the template. The snapshot is in `.impeccable/critique/`.
+Run with impeccable's method: two isolated reviewers. **A** did the design review (heuristics, the taste rubric, personas) and was told not to read this file, so its scores weren't anchored. **B** collected the detector and browser evidence. Neither built the template.
 
 | | First prototype of D | Template after the designer pass |
 |---|---|---|

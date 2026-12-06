@@ -48,7 +48,7 @@ So **the canvas gets `devicePixelRatio` times more pixels** than its size on scr
 - A wide page (landscape) is limited by the **width** of the grey area.
 - A tall page (portrait) is limited by its **height**.
 
-Resize the window and 100% stays "fits". Zoom 200% simply means twice that width. Only the picture changes. Icon positions are stored as percentages of the page, so zoom never changes them (`AGENTS.md`, the coordinate rule).
+Resize the window and 100% stays "fits". Zoom 200% simply means twice that width. Only the picture changes. Icon positions are stored as percentages of the page, so zoom never changes them (the coordinate rule: an icon is its centre, in percent of the page).
 
 ---
 

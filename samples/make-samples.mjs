@@ -2,7 +2,8 @@
 //   Text plans:  Chromium prints each page's SVG to PDF; room names stay real, selectable text.
 //   Scans:       each page is screenshotted, given a paper tint and a slight blur, and only that
 //                picture goes into the PDF, so there is no text to read (like a scanned page).
-//   Commons:     the online plan's JPG on one page of the same shape (samples/sources/).
+//   Commons:     the online plan's JPG on one page of the same shape. The JPG isn't in the repo:
+//                download it from the Commons link in samples/README.md into samples/sources/.
 // The 2BHK sample has its own script (make-sample-pdf.mjs), unchanged since Step 2.
 //
 // Run from the project root:  node samples/make-samples.mjs        (or --preview <folder> for PNGs)

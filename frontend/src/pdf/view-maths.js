@@ -44,7 +44,7 @@ export function scrollToKeep(anchor, before, after) {
   }
 }
 
-// ---- the coordinate rule (AGENTS.md) ----
+// ---- the coordinate rule ----
 // An icon's position is its centre, as a percentage (0–100) of the page's width and height as
 // displayed, from the top-left. Only the drawing turns it into pixels, so zoom and window size
 // never change what is stored.
