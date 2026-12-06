@@ -1,73 +1,158 @@
 # PDF Plan Creator
 
-Upload a home floor plan (PDF), place icons on it (kitchen stove, parking, sofa, TV, fire extinguisher, first aid), save it, and reopen it with every icon in the same place. Later, an agent can also suggest icons from a typed instruction.
+**Mark up a home floor plan in the browser.** Upload a plan as a PDF, place icons on it (fire extinguisher, first aid, kitchen stove, sofa, TV, parking), save it, and open it later with every icon exactly where you left it. Or type what you want, like *"a fire extinguisher at the kitchen entrance"*, and an AI agent reads the plan and suggests where the icons go.
 
-Status: Step 1 (foundation) of the build. The steps and their progress are listed in `docs/WORKFLOW.md`.
+![The editor: a floor plan with icons placed on it, the icon palette on the left and the Agent tab on the right](docs/images/editor.png)
 
-## Requirements
-- **Node 24** via [nvm](https://github.com/nvm-sh/nvm). The version is pinned in `.nvmrc`.
-- **[Podman](https://podman.io/)** with `podman-compose` (`uv tool install podman-compose`), to run Postgres in a container.
-- **Chromium or Chrome** for the end-to-end tests. They use `/usr/bin/chromium-browser` if it exists; otherwise run `npx playwright install chromium` once.
-- For the agent (Step 5 only): a free NVIDIA API key from build.nvidia.com, or [Ollama](https://ollama.com/) for a local model.
+Vue 3 · Express 5 · PostgreSQL 18 · PDF.js · Konva · an agent loop with tool calls
 
-## Set up (once)
-```bash
-git clone <this repo>     # then cd into the folder it made
-nvm install               # installs Node 24 from .nvmrc if you don't have it, then uses it
-cp .env.example .env      # your local settings; the defaults work as they are
-podman compose up -d      # starts Postgres 18 on localhost:5432 (and creates the test database)
-until podman exec plancreator-db pg_isready -U plancreator -q; do sleep 1; done   # wait until it's ready
+---
 
-npm install               # root: Playwright, for end-to-end tests
-npm install --prefix backend
-npm install --prefix frontend
-npm run migrate --prefix backend   # creates the tables (run again whenever backend/migrations/ gets a new file)
+## What it does
+
+- **Upload a plan.** Drop a PDF anywhere on the Plans screen, or choose one. It is checked as a real PDF (up to 20MB) and stored unchanged.
+- **Place icons.** Click or drag an icon type onto the plan, then move, nudge or delete it. Zoom, rulers, undo and redo, keyboard shortcuts.
+- **Save and reopen.** Positions are stored as a percentage of the page, so icons land in the same spot at any zoom or window size, even after a refresh.
+- **View.** A read-only viewer with an icon schedule: how many of each icon, per page. On a phone, the plan sits above the schedule.
+
+| The Plans screen | The viewer |
+|---|---|
+| ![The Plans screen: saved plans with thumbnails, icon counts and dates](docs/images/plans.png) | ![The viewer: the plan with its icons and the icon schedule](docs/images/viewer.png) |
+
+### The agent
+
+Type an instruction in the Agent tab. The agent looks at the plan (the picture and the room labels printed on it), places each icon in the room you meant, and says where in that room. **Nothing joins the plan until you accept it.** If it can't tell which room you mean, it asks instead of guessing.
+
+![The Agent tab: the instruction, two suggested icons drawn dashed on the plan, each with Accept and Reject](docs/images/agent.png)
+
+<p align="center"><img src="docs/images/phone.png" alt="The viewer on a phone: the plan above its icon schedule" width="260"></p>
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser · Vue 3 + Vite"]
+    UI["Plans screen<br/>Editor · Viewer"]
+    PDF["PDF.js draws the page"]
+    K["Konva draws the icons"]
+  end
+  subgraph Server["Express API · Node 24"]
+    R["/api/plans routes"]
+    A["Agent loop"]
+  end
+  DB[("PostgreSQL 18<br/>plans · plan_icons")]
+  F[["PDF files<br/>stored unchanged"]]
+  M{{"Vision model<br/>NVIDIA NIM (free)"}}
+
+  UI -- "JSON over HTTP" --> R
+  R --> DB
+  R --> F
+  R --> A
+  A -- "page image + room labels" --> M
+  M -- "tool calls" --> A
 ```
+
+An icon is stored as its **centre, in percent of the page** (0–100, from the top-left), with its page number. That one rule is why icons never drift when you zoom or resize.
+
+The agent is a hand-written loop around three tools:
+
+```mermaid
+sequenceDiagram
+  participant You
+  participant Loop as Agent loop
+  participant Model as Vision model
+  You->>Loop: "Put a fire extinguisher at the kitchen entrance"
+  Loop->>Model: the page image, room labels, the instruction, 3 tools
+  Model->>Loop: place_icon { fire_extinguisher, room: KITCHEN, x: 55, y: 82 }
+  Loop->>Loop: check it: known icon? page it has seen? 0–100? near that room?
+  Loop->>Model: "OK" (or what to fix, so it can correct itself)
+  Model->>Loop: done
+  Loop->>You: 1 suggestion, drawn dashed, waiting for Accept
+```
+
+| Tool | What the model uses it for |
+|---|---|
+| `place_icon` | Suggest one icon: type, page, room, where in the room, x and y |
+| `look_at_page` | See another page of a multi-page plan before placing icons there |
+| `ask_user` | Ask a question when the room or the request is unclear |
+
+Every tool call is checked before it becomes a suggestion. A wrong one goes back to the model as a sentence saying what to fix. On our test set of 26 instructions over 5 plans, the default model places **24 of 26** correctly (`docs/evals/agent-scores.md`).
+
+---
 
 ## Run it
-Use two terminals (run `nvm use` in each first):
+
+**You need:** Node 24 ([nvm](https://github.com/nvm-sh/nvm)), [Podman](https://podman.io/) with `podman-compose` for the database, and Chromium or Chrome for the browser tests. For the agent, a free API key from [build.nvidia.com](https://build.nvidia.com).
 
 ```bash
-npm run dev --prefix backend    # API on http://localhost:3000 (restarts when you save a file)
-npm run dev --prefix frontend   # app on http://localhost:5173
+git clone https://github.com/Vishwa-Thangapandiyan/pdf-plan-creator.git
+cd pdf-plan-creator
+nvm install                        # Node 24, from .nvmrc
+cp .env.example .env               # then put your NVIDIA key in NVIDIA_API_KEY (only the agent needs it)
+podman compose up -d               # Postgres 18 on localhost:5432
+
+npm install
+npm install --prefix backend
+npm install --prefix frontend
+npm run migrate --prefix backend   # creates the tables
 ```
 
-Open http://localhost:5173. The Plans screen should say **"Server running · database connected"**. If it says the database isn't reachable, run `podman compose up -d`.
+Then, in two terminals:
 
-To check the API on its own, open http://localhost:3000/api/health. It should return `{"status":"ok","api":"running","database":"connected"}`.
+```bash
+npm run dev --prefix backend       # API on http://localhost:3000
+npm run dev --prefix frontend      # app on http://localhost:5173
+```
+
+Open **http://localhost:5173**. No PDF to hand? On the first visit the Plans screen offers **Open the sample**, a real 2BHK plan; the PDFs in `samples/` work too.
+
+To stop: `Ctrl+C` in each terminal, then `podman compose down`. Your plans stay in the `plancreator-pgdata` volume.
 
 ## Test it
+
 ```bash
-npm test             # from the root: backend tests, frontend tests, then end-to-end tests
-npm run test:unit    # only the backend and frontend tests (fast)
-npm run test:e2e     # only the browser tests; starts both servers itself if they aren't running (Postgres must be up)
+npm test             # everything: backend, frontend, then the browser tests
+npm run test:unit    # backend and frontend only (fast)
+npm run test:e2e     # browser tests; starts both servers if they aren't running
 ```
 
-Backend tests use the separate `plancreator_test` database (`TEST_DATABASE_URL`), so they never touch your plans.
+| Suite | Tests | What it covers |
+|---|---|---|
+| Backend (Vitest) | 229 | every API route and error message, the database, the agent's checks and loop with a scripted model |
+| Frontend (Vitest) | 273 | screens, the editor, undo and redo, the Agent tab |
+| Browser (Playwright) | 28 | every acceptance criterion of the spec, in a real browser against the real API (`docs/ACCEPTANCE.md`) |
+| Agent eval | 26 cases | the live model on 5 sample plans: right room, or a question when there is no such room |
+
+The backend tests use a separate `plancreator_test` database, so they never touch your plans.
+
+---
 
 ## What's where
+
 ```
-backend/            Express API (src/app.js builds the app, src/server.js starts it)
-frontend/           Vue 3 + Vite app (src/views/ are the screens, src/styles/ is the design template)
-e2e/                Playwright end-to-end tests, run from the root
-backend/migrations/ numbered SQL files that create and change the tables (npm run migrate)
-samples/            the sample plan PDF (and the script that builds it)
-db/init/            SQL that runs the first time the database volume is created
-compose.yaml        the Postgres container
-docs/               the spec, design, workflow, decisions (adr/) and how-it-works guides (learn/)
+frontend/            Vue 3 app: src/views/ (screens), src/components/editor/, src/editor/ (icon history, maths)
+backend/             Express API: src/routes/plans.js, src/agent/ (loop, tools, checks), src/model/ (the model adapter)
+backend/migrations/  numbered SQL files that create the tables
+backend/evals/       the agent eval: instructions and expected rooms
+e2e/                 Playwright browser tests
+samples/             sample plans (one from online, four drawn) and the answer key for the eval
+docs/learn/          how every part works, step by step, with Python beside the JavaScript for the agent
+docs/learn/API.md    every route, field and error message
+docs/adr/            why the big decisions were made
 ```
 
-Code style: Prettier, one config for the whole repo (`npm run format` at the root for the backend and tests, `npm run format --prefix frontend` for the app).
+## Read more
 
-## Stop it
-`Ctrl+C` in each terminal, then `podman compose down`. Your data stays in the `plancreator-pgdata` volume; only `podman compose down -v` deletes it.
+- [`docs/learn/00-big-picture.md`](docs/learn/00-big-picture.md): how the pieces fit, then one guide per part
+- [`docs/learn/12-agent-code.md`](docs/learn/12-agent-code.md) and [`15-agent-at-work.md`](docs/learn/15-agent-at-work.md): the agent, line by line
+- [`docs/learn/API.md`](docs/learn/API.md): the API reference
+- [`docs/FEATURES.md`](docs/FEATURES.md): every feature, by screen
+- [`docs/DESIGN.md`](docs/DESIGN.md): the design system
 
-## Project docs
-- `docs/WORKFLOW.md`: the build order, the current step and what closes each step
-- `docs/REQUIREMENTS.md`: the spec (a text copy of the PDF in `docs/`)
-- `docs/FEATURES.md`: every feature by screen and step
-- `docs/DESIGN.md`: the design direction and the page template
-- `GLOSSARY.md`: the words this project uses
-- `docs/adr/`: why the big decisions were made
-- `docs/learn/`: how everything works, explained step by step (start with `00-big-picture.md`), and `API.md`, the API reference
-- `AGENTS.md`: instructions for AI coding agents working on this repo
+## Credits
+
+The online sample plan is [*2 bhk Bungalow floor plan*](https://commons.wikimedia.org/wiki/File:2_bhk_Bungalow_floor_plan.jpg) by Jithurad4539, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), via Wikimedia Commons, placed unchanged on a PDF page. The other sample plans are drawn for this project.
+
+Code: [MIT](LICENSE) © 2026 Vishwa Thangapandiyan
