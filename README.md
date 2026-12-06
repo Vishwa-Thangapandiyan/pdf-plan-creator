@@ -2,7 +2,9 @@
 
 **Mark up a home floor plan in the browser.** Upload a plan as a PDF, place icons on it (fire extinguisher, first aid, kitchen stove, sofa, TV, parking), save it, and open it later with every icon exactly where you left it. Or type what you want, like *"a fire extinguisher at the kitchen entrance"*, and an AI agent reads the plan and suggests where the icons go.
 
-![The editor: a floor plan with icons placed on it, the icon palette on the left and the Agent tab on the right](docs/images/editor.png)
+![Demo: upload a plan, place icons by clicking and dragging, save, refresh, ask the agent, accept its suggestions, then view the plan](docs/images/demo.gif)
+
+<sub>53 seconds of the real app: upload → place and move icons → save → refresh → the agent suggests two icons → accept → view. The agent's thinking time (about 50 s) is played at 12× speed. [Full video (WebM)](docs/images/demo.webm)</sub>
 
 Vue 3 · Express 5 · PostgreSQL 18 · PDF.js · Konva · an agent loop with tool calls
 
@@ -14,6 +16,8 @@ Vue 3 · Express 5 · PostgreSQL 18 · PDF.js · Konva · an agent loop with too
 - **Place icons.** Click or drag an icon type onto the plan, then move, nudge or delete it. Zoom, rulers, undo and redo, keyboard shortcuts.
 - **Save and reopen.** Positions are stored as a percentage of the page, so icons land in the same spot at any zoom or window size, even after a refresh.
 - **View.** A read-only viewer with an icon schedule: how many of each icon, per page. On a phone, the plan sits above the schedule.
+
+![The editor: a floor plan with icons placed on it, the icon palette on the left and the Agent tab on the right](docs/images/editor.png)
 
 | The Plans screen | The viewer |
 |---|---|
