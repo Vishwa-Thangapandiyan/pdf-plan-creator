@@ -121,3 +121,29 @@ test('zoomed in and scrolled, the rulers stay at the edges of the plan area', as
   await expect(across).toHaveClass(/pinned/)
   await expect(down).toHaveClass(/pinned/)
 })
+
+test('the page is in the address: a refresh or a shared link opens the same page', async ({
+  page,
+}) => {
+  await openEditor(page)
+  const shown = page.locator('.navzoom .pg')
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(page).toHaveURL(`/plans/${planId}/edit?page=2`)
+  await expect(shown).toContainText('2 of 2')
+
+  await page.reload()
+  await expect(page.locator('main.canvas')).toHaveAttribute('aria-busy', 'false')
+  await expect(shown).toContainText('2 of 2')
+
+  // the viewer, from a shared link, and its Edit plan keeps the page
+  await page.goto(`/plans/${planId}?page=2`)
+  await expect(shown).toContainText('2 of 2')
+  await page.getByRole('link', { name: 'Edit plan' }).click()
+  await expect(page).toHaveURL(`/plans/${planId}/edit?page=2`)
+
+  // back to page 1: the address needs no ?page, and Back leaves the editor, not page by page
+  await page.getByRole('button', { name: 'Previous page' }).click()
+  await expect(page).toHaveURL(`/plans/${planId}/edit`)
+  await page.goBack()
+  await expect(page).toHaveURL(`/plans/${planId}?page=2`)
+})

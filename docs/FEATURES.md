@@ -72,6 +72,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 |---|---|---|
 | Show the saved PDF with all icons in their exact places | Spec | 4 |
 | **Edit plan** and **Back to plans** buttons | Spec | 4 |
+| The page is in the address (`/plans/3?page=2`, `/plans/3/edit?page=2`): a refresh or a shared link opens the same page, Edit plan keeps it, and turning pages doesn't fill the Back button | Ours | 6 (#19) |
 | No left panel: the pages list sits above the icon schedule in the side panel, and the plan gets the width | Ours | 4 |
 | "Back to plans" is the spec's "Back to Dashboard" button (the dashboard's title is Plans) | Spec | 4 |
 | Phone layout: page buttons, plan, schedule underneath; tap the plan for a full-screen pinch-zoom view (zoomed in on the tapped spot) | Ours | 4; the full-screen view 6 (#16) |

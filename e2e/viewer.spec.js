@@ -37,9 +37,9 @@ test('A saved plan can be viewed successfully', async ({ page, request }) => {
   await legend.getByRole('button', { name: /Page 2/ }).click()
   await expect.poll(() => colourAt(page, 70, 60).then(isGreen)).toBe(true)
 
-  // Edit plan opens the editor; the plan is the same
+  // Edit plan opens the editor on the same plan, at the page being viewed
   await page.getByRole('link', { name: 'Edit plan' }).click()
-  await expect(page).toHaveURL(`/plans/${id}/edit`)
+  await expect(page).toHaveURL(`/plans/${id}/edit?page=2`)
   await expect(page.getByRole('button', { name: 'Fire extinguisher' })).toBeVisible()
   await page.goto(`/plans/${id}`)
   await page.getByRole('link', { name: 'Back to plans' }).click()

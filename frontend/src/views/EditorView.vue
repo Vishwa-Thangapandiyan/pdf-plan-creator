@@ -35,9 +35,14 @@ import '@/styles/editor.css'
 // data-panel="closed" on the frame, and editor.css hides it and gives the plan the room.
 // mode 'view' is the viewer (/plans/:id): the same screen, read-only, with Edit plan and Back to
 // plans in the top bar. The prototype's view-mode styles key on html[data-mode="view"].
-const { id, mode = 'edit' } = defineProps({
+const {
+  id,
+  mode = 'edit',
+  pageInUrl = null,
+} = defineProps({
   id: { type: String, required: true },
   mode: { type: String, default: 'edit' }, // 'edit' or 'view'
+  pageInUrl: [String, Array], // ?page=2 from the address (the router's props, router/index.js)
 })
 const viewing = computed(() => mode === 'view')
 
@@ -95,6 +100,8 @@ async function load() {
     const loaded = await fetchPlan(id)
     if (mine !== loading) return
     plan.value = loaded
+    page.value = pageFrom(pageInUrl, loaded.page_count)
+    pageToUrl(page.value) // tidies an address that named a page this plan doesn't have
     history.reset(loaded.icons)
     saving.reset(loaded)
   } catch (err) {
@@ -131,6 +138,32 @@ onBeforeUnmount(() => pdfTask?.destroy())
 // The PDF itself knows its pages. Until it opens, the API's count stands in (null for plans made
 // before the API counted pages, so those show one page until then).
 const pageCount = computed(() => pdf.value?.numPages ?? plan.value?.page_count ?? 1)
+
+// ---- the page in the address ----
+// /plans/7/edit?page=2 opens page 2, so a refresh or a shared link shows the same page. Turning
+// the page updates the address with replace, not push: Back leaves the plan rather than stepping
+// back through every page turned. Page 1 needs no ?page.
+// A page that isn't a whole number of this plan's pages ("abc", 0, 99) opens the nearest real one.
+function pageFrom(value, count) {
+  const number = Math.trunc(Number(Array.isArray(value) ? value[0] : value))
+  if (!Number.isFinite(number) || number < 1) return 1
+  return count ? Math.min(number, count) : number
+}
+// a plan saved before the API counted its pages learns its count only when the PDF opens
+watch(pageCount, (count) => page.value > count && (page.value = count))
+function pageToUrl(number) {
+  if (!router || !plan.value) return // nothing to write while a plan is loading
+  const { page: inUrl, ...rest } = router.currentRoute.value.query
+  const wanted = number > 1 ? String(number) : undefined
+  if (inUrl === wanted) return
+  router.replace({ query: wanted ? { ...rest, page: wanted } : rest })
+}
+watch(page, pageToUrl)
+// the address changed by hand, or by a link to another page of this plan
+watch(
+  () => pageInUrl,
+  (value) => plan.value && (page.value = pageFrom(value, pageCount.value)),
+)
 const iconsOn = (number) => history.icons.value.filter((icon) => icon.page_number === number)
 // the pages list counts the plan's icons and, apart, the suggestions waiting on each page
 const iconCounts = computed(() =>
@@ -397,7 +430,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
     <template v-if="plan" #actions>
       <RouterLink class="btn btn-secondary view-only topbtn" to="/">Back to plans</RouterLink>
-      <RouterLink class="btn btn-primary view-only topbtn" :to="`/plans/${id}/edit`">
+      <RouterLink
+        class="btn btn-primary view-only topbtn"
+        :to="{ path: `/plans/${id}/edit`, query: page > 1 ? { page } : {} }"
+      >
         <AppIcon name="edit" :size="16" />Edit plan
       </RouterLink>
       <div class="tb-group edit-only">

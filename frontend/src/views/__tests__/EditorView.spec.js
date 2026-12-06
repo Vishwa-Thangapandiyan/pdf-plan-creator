@@ -809,7 +809,7 @@ describe('EditorView: the viewer (mode view)', () => {
     const { wrapper } = await viewer()
     const links = wrapper.findAllComponents(RouterLinkStub).map((l) => [l.text(), l.props('to')])
     expect(links).toContainEqual(['Back to plans', '/'])
-    expect(links).toContainEqual(['Edit plan', '/plans/7/edit'])
+    expect(links).toContainEqual(['Edit plan', { path: '/plans/7/edit', query: {} }])
   })
 
   it('shows the icons without editing: no selecting, placing or editing hints', async () => {
@@ -1263,5 +1263,71 @@ describe('EditorView: the agent’s suggestions', () => {
     wrapper.findComponent({ name: 'EditorCanvas' }).vm.$emit('reject', first)
     await flushPromises()
     expect(agent(wrapper).props('suggestions')).toHaveLength(1)
+  })
+})
+
+describe('EditorView: the page in the address', () => {
+  async function at(address, ...replies) {
+    const { createRouter, createMemoryHistory, RouterView } = await import('vue-router')
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: { template: '<p>Plans</p>' } },
+        {
+          path: '/plans/:id/edit',
+          component: EditorView,
+          props: (route) => ({ id: route.params.id, pageInUrl: route.query.page }),
+        },
+        {
+          path: '/plans/:id',
+          component: EditorView,
+          props: (route) => ({ id: route.params.id, mode: 'view', pageInUrl: route.query.page }),
+        },
+      ],
+    })
+    answer(...replies)
+    router.push(address)
+    await router.isReady()
+    const wrapper = mount(RouterView, {
+      global: { plugins: [router], stubs: { IconLayer: true, AgentPanel: true } },
+    })
+    await flushPromises()
+    return { wrapper, router }
+  }
+  const url = (router) => router.currentRoute.value.fullPath
+
+  it('opens the page the address names, so a refresh shows the same page', async () => {
+    const { wrapper } = await at('/plans/7/edit?page=2', { status: 200, body: PLAN })
+    expect(wrapper.get('.pg').text()).toContain('2 of 2')
+  })
+
+  it('turning the page updates the address, without adding a Back step; page 1 needs no ?page', async () => {
+    const { wrapper, router } = await at('/plans/7/edit', { status: 200, body: PLAN })
+    const push = vi.spyOn(router, 'push')
+    const replace = vi.spyOn(router, 'replace')
+    await wrapper.get('[aria-label="Next page"]').trigger('click')
+    await flushPromises()
+    expect(url(router)).toBe('/plans/7/edit?page=2')
+    await wrapper.get('[aria-label="Previous page"]').trigger('click')
+    await flushPromises()
+    expect(url(router)).toBe('/plans/7/edit')
+    expect(replace).toHaveBeenCalledTimes(2) // replaced, never pushed: Back leaves the plan
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('a page the plan doesn’t have opens the nearest real one, and the address is tidied', async () => {
+    const { wrapper, router } = await at('/plans/7/edit?page=99', { status: 200, body: PLAN })
+    expect(wrapper.get('.pg').text()).toContain('2 of 2')
+    expect(url(router)).toBe('/plans/7/edit?page=2')
+
+    const other = await at('/plans/7/edit?page=abc', { status: 200, body: PLAN })
+    expect(other.wrapper.get('.pg').text()).toContain('1 of 2')
+    expect(url(other.router)).toBe('/plans/7/edit')
+  })
+
+  it('the viewer’s Edit plan keeps the page you were looking at', async () => {
+    const { wrapper } = await at('/plans/7?page=2', { status: 200, body: PLAN })
+    const edit = wrapper.findAll('a').find((a) => a.text() === 'Edit plan')
+    expect(edit.attributes('href')).toBe('/plans/7/edit?page=2')
   })
 })
