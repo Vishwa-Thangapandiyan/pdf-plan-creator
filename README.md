@@ -155,4 +155,4 @@ docs/adr/            why the big decisions were made
 
 The online sample plan is [*2 bhk Bungalow floor plan*](https://commons.wikimedia.org/wiki/File:2_bhk_Bungalow_floor_plan.jpg) by Jithurad4539, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), via Wikimedia Commons, placed unchanged on a PDF page. The other sample plans are drawn for this project.
 
-Code: [MIT](LICENSE) © 2026 Vishwa Thangapandiyan
+The code is open source under the [MIT License](LICENSE), © 2026 Vishwa Thangapandiyan.
