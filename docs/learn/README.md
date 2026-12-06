@@ -22,9 +22,9 @@ Everything Vishwa reads to understand the project is in this one folder. Read a 
 | `10-agents-explained.md` | What an AI agent is, before Step 5 | 5 min |
 | `12-agent-code.md` | The agent's code: tools, loop, checks, with Python beside each idea | 5 min |
 | `15-agent-at-work.md` | The agent at work: the Agent tab, every page, the eval | 5 min |
+| `08-testing.md` | The four kinds of tests, and how to test an AI | 5 min |
+| `09-explain-this-project.md` | The 30-second pitch, three decisions, likely interview questions | 5 min |
 | `API.md` | Look-up list of every address and error. Search it; don't read it straight through | — |
-
-Coming with later steps: `08` testing and `09` explain this project (Step 6).
 
 ---
 
