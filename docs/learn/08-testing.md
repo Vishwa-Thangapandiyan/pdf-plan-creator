@@ -44,7 +44,7 @@ flowchart LR
 
 | Kind | Tool | Count | Runs in | Example from this app |
 |---|---|---|---|---|
-| **Unit** | Vitest | 277 frontend + 111 backend | milliseconds | `clampZoom(900)` gives 400 |
+| **Unit** | Vitest | 282 frontend + 111 backend | milliseconds | `clampZoom(900)` gives 400 |
 | **API** | Vitest + supertest | 118 backend | seconds | saving twice keeps 2 icons, not 4 |
 | **Browser** (end-to-end) | Playwright | 30 | about 2 minutes | upload, place, save, refresh: the icon is still there |
 | **Eval** | our own script | 26 cases | about 10 minutes | "a sofa in the hall" lands in the living room |

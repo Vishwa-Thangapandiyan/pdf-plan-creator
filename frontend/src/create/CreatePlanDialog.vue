@@ -3,12 +3,14 @@ import { computed, nextTick, ref, watch } from 'vue'
 import AppDialog from '@/components/AppDialog.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { uploadPlan } from '@/api/plans'
-import { formatMb, formatProgress, nameFromFile, problemWith } from './pdf-file'
+import { countPages } from '@/pdf/pdf'
+import { count } from '@/format'
+import { UNREADABLE, formatMb, formatProgress, nameFromFile, problemWith } from './pdf-file'
 
 // New plan (prototypes/dashboard/, dialogs create, create-uploading, create-error, create-notpdf).
-// It opens once a PDF has been picked or dropped: the file is checked first (size, and that it
-// really is a PDF), the name is filled in from the file name, and Create plan uploads it with
-// a progress bar at its true ratio. The new plan then opens in the editor (`created`).
+// It opens once a PDF has been picked or dropped: the file is checked first (size, that it
+// really is a PDF, and that PDF.js can open it, which also counts its pages), the name is filled
+// in from the file name, and Create plan uploads it with a progress bar at its true ratio. The new plan then opens in the editor (`created`).
 const open = defineModel('open', { type: Boolean, required: true })
 const { file } = defineProps({ file: { type: File, default: null } })
 const emit = defineEmits(['choose', 'created']) // choose: pick another file
@@ -17,19 +19,25 @@ const name = ref('')
 const problem = ref('') // what's wrong with the file, as a sentence
 const serverError = ref('') // the API refused the upload
 const upload = ref(null) // { sent, total, cancel } while uploading
-const checking = ref(false) // reading the start of the file to see that it's a PDF
+const checking = ref(false) // reading the file to see that it's a PDF we can open
+const pages = ref(null) // how many pages it has, once counted
 
 watch(
   () => file,
   async (chosen) => {
     serverError.value = ''
     problem.value = ''
+    pages.value = null
     if (!chosen) return
     name.value = nameFromFile(chosen.name)
     checking.value = true
-    const found = await problemWith(chosen)
+    let found = await problemWith(chosen)
+    // It looks like a PDF: open it as the editor will, which says how many pages it has.
+    const counted = found ? null : await countPages(chosen)
     if (chosen !== file) return // another file was chosen meanwhile; its own check decides
+    if (!found && counted === null) found = UNREADABLE
     problem.value = found
+    pages.value = counted
     checking.value = false
     if (!found) nextTick(() => document.getElementById('plan-name')?.focus())
   },
@@ -43,7 +51,13 @@ watch(open, (isOpen) => !isOpen && upload.value?.cancel())
 // The server's refusals that are about the file show on the file; the rest on the name.
 const NAME_ERRORS = /^(Give the plan a name|Keep the name)/
 
-const size = computed(() => (file ? formatMb(file.size) : ''))
+// "1.2MB · 2 pages", as the prototype; the size alone until the pages are counted
+const size = computed(() => {
+  if (!file) return ''
+  return pages.value
+    ? `${formatMb(file.size)} · ${count(pages.value, 'page')}`
+    : formatMb(file.size)
+})
 const percent = computed(() =>
   upload.value?.total ? Math.round((upload.value.sent / upload.value.total) * 100) : 0,
 )

@@ -58,6 +58,8 @@ A file's **first bytes** can't lie that way. Every PDF starts with `%PDF-`, and 
 
 A file can start with `%PDF-` and still be broken or locked with a password. So the server also opens it with **PDF.js**, the same library that will draw it in the editor. If PDF.js can't open it, you're told now, not shown a blank page later.
 
+The New plan dialog does the same in your browser before anything is sent (`countPages()` in `frontend/src/pdf/pdf.js`). That's how it can say **"42KB · 3 pages"** under the file name, and refuse a broken PDF without a wasted upload. The server still checks again: the browser's check is a courtesy, the server's is the rule.
+
 ---
 
 ## 4 · Why save it under a random name?

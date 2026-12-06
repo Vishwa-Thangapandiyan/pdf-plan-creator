@@ -21,6 +21,7 @@ test('A user can upload a valid PDF successfully', async ({ page }) => {
 
   const dialog = page.getByRole('dialog', { name: 'New plan' })
   await expect(dialog.getByLabel('Plan name')).toHaveValue('Ground floor 2BHK')
+  await expect(dialog.locator('.file small')).toHaveText(/ · 2 pages$/) // counted in the browser
   await dialog.getByLabel('Plan name').fill('Upload test plan')
   await dialog.getByRole('button', { name: 'Create plan' }).click()
 
@@ -56,6 +57,15 @@ test('a file that is too big or not a PDF is refused before uploading, with what
     buffer: Buffer.from('PK not a pdf'),
   })
   await expect(dialog).toContainText('This isn’t a PDF, even though its name ends in .pdf.')
+
+  // starts like a PDF, but PDF.js can't open it: refused before uploading, in the server's words
+  await pick(page, {
+    name: 'damaged.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.7\nthe rest is missing'),
+  })
+  await expect(dialog).toContainText('This PDF can’t be opened: it may be damaged')
+  await expect(dialog.getByRole('button', { name: 'Create plan' })).toHaveCount(0)
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
 })
