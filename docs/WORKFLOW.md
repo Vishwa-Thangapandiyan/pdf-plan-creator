@@ -149,7 +149,7 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 - [x] The agent reads every page of the PDF, not just the one on screen (spec §11.2, "the currently uploaded floor plan"; Vishwa, 5 Dec) · #21: a third tool, `look_at_page`; the room names of every page in the first message; an icon only on a page it has seen; the Agent tab keeps one exchange per plan and the editor goes to the page of the agent's icons. Eval 26/26 (agent `4ee1893`)
 - [x] The built-in sample is a plan from online (spec: "Use any 2D Home plan from online"): the Wikimedia Commons 2BHK, credited · #22: `POST /api/plans/sample` makes it by default; `{"sample": "drawn"}` gives the drawn 2-page plan the tests read
 - [x] On a picture-only plan the model sometimes thought past its token limit (1 run in 3 of the spec example on the online sample): a reply cut off with no answer is asked again once · #27
-- [ ] Optional RAG stretch: placement notes from NBC 2016 Part 4 and IS 2190, labelled as good practice · #9
+- [x] ~~Optional RAG stretch: placement notes from NBC 2016 Part 4 and IS 2190, labelled as good practice~~ · #9: skipped for now (Vishwa, 6 Dec 2026); not built
 - [x] Room name in the editor readout (deferred from Gate 3; needs #3) · #10: "near KITCHEN" under the selected icon's name, from the nearest room label within 15% of the page (`editor/page-text.js`); nothing when no label is near. Anti-slop gate: lint 0/0, inspect 0 FAIL (2 WARN as #8), impeccable 0
 
 **Gate 5 also needs:** the agent eval (below) run on every candidate model, with scores recorded.
