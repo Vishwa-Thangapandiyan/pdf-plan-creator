@@ -161,7 +161,7 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 - [x] Agent eval set: a box per room on each test plan, instructions with expected rooms; a placement passes inside the right box; a question about a room that doesn't exist passes. Results per model in `docs/evals/agent-scores.md`; re-run whenever the prompt, tools or model change · #13: 26 cases on the 5 sample plans (`backend/evals/`), run with `scripts/eval-agent.mjs`. 6 Dec, agent `e165c73` (after the Gate 5 reviews): Nemotron 3.5 VL **24/26** (median 8.7 s; both misses passed on re-run), Step 5 preview 17/26 (median 42.2 s). Ollama `qwen3-vl:4b` isn't downloaded on this laptop yet, so it has no score
 - [x] README, `docs/learn/API.md`, a short demo video · #14: the README shows the app (a 53 s demo GIF and full WebM recorded from the real app with the live model, five screenshots in `docs/images/`), diagrams of the parts and the agent loop, run and test; `API.md` checked against every route, field and error message; no broken links in the docs
 - [x] `docs/learn/08` (the four kinds of tests, and testing an AI) and `09` (the pitch, three decisions, interview questions) · #15
-- [ ] Deferred from Gates 3–4: phone tap-to-zoom · #16; page count in the New plan dialog · #17; rulers kept in view when zoomed · #18; current page in the URL · #19
+- [ ] Deferred from Gates 3–4: ~~phone tap-to-zoom · #16~~ (done: tap the plan for a full-screen view at the tapped spot, pinch to zoom, Close or Esc); page count in the New plan dialog · #17; rulers kept in view when zoomed · #18; current page in the URL · #19
 
 ## Step 7: Extras beyond the spec (after Gate 5) · `step-7-extras`
 

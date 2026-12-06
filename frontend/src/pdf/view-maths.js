@@ -25,6 +25,15 @@ export function stepZoom(zoom, direction) {
   return ZOOM_STEPS.findLast((step) => step < zoom) ?? ZOOM_MIN
 }
 
+/**
+ * Two-finger pinch on a phone: the zoom when the fingers touched down, scaled by how far apart
+ * they are now compared with then. Fingers twice as far apart double the zoom.
+ */
+export function pinchZoom(startZoom, startSpread, spread) {
+  if (!(startSpread > 0) || !(spread > 0)) return clampZoom(startZoom)
+  return clampZoom((startZoom * spread) / startSpread)
+}
+
 /** Ctrl+scroll: each wheel notch scales by the same ratio, so zooming feels even at any level. */
 export function wheelZoom(zoom, deltaY) {
   return clampZoom(zoom * Math.exp(-deltaY * 0.0015))

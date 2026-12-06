@@ -61,7 +61,7 @@ Pick the one that fits the job you're interviewing for: the first for frontend r
 
 <details><summary>"How do you know it works?"</summary>
 
-Four kinds of tests (`docs/learn/08-testing.md`): 229 backend, 273 frontend, 28 browser tests (one per spec item, in `docs/ACCEPTANCE.md`), and an eval of the live model, 24/26.
+Four kinds of tests (`docs/learn/08-testing.md`): 229 backend, 277 frontend, 30 browser tests (at least one per spec item, listed in `docs/ACCEPTANCE.md`), and an eval of the live model, 24/26.
 </details>
 
 <details><summary>"How do you stop the AI making things up?"</summary>

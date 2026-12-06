@@ -63,6 +63,11 @@ Resize the window and 100% stays "fits". Zoom 200% simply means twice that width
 
 **Keeping the spot under the pointer:** after zooming, the page is bigger, so the spot you were looking at has moved. `scrollToKeep()` works out how far, and the view scrolls by exactly that much.
 
+<details><summary>More: zooming on a phone</summary>
+
+A phone shows the whole page with no zoom buttons, too small to read the room names. **Tap the plan** and it opens full screen at 300%, scrolled so the spot you tapped is in the middle (`openFull()` in `EditorCanvas.vue`). One finger moves around; two fingers pinch. The browser's own pinch would zoom the whole screen, buttons and all, so the CSS turns it off (`touch-action: pan-x pan-y`) and `pinchZoom()` in `view-maths.js` zooms the page instead: fingers twice as far apart, twice the zoom. **Close** or Esc goes back to the whole page. Icons stay on their spots because they're stored in percent.
+</details>
+
 ---
 
 ## 6 · How do icons land on the right spot?

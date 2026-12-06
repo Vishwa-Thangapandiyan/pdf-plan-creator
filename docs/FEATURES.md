@@ -73,7 +73,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | **Edit plan** and **Back to plans** buttons | Spec | 4 |
 | No left panel: the pages list sits above the icon schedule in the side panel, and the plan gets the width | Ours | 4 |
 | "Back to plans" is the spec's "Back to Dashboard" button (the dashboard's title is Plans) | Spec | 4 |
-| Phone layout: page buttons, plan, schedule underneath; tap the plan for a full-screen pinch-zoom view | Ours | 4 |
+| Phone layout: page buttons, plan, schedule underneath; tap the plan for a full-screen pinch-zoom view (zoomed in on the tapped spot) | Ours | 4; the full-screen view 6 (#16) |
 
 ## Agent (Step 5)
 | Feature | Source | Step |

@@ -597,7 +597,7 @@ describe('EditorView: below 768px, view only', () => {
     const { wrapper } = await openEditor({ status: 200, body: PLAN })
     await flushPromises()
     expect(wrapper.get('.phone-note').text()).toBe(
-      'View only on a phone. To edit, open this plan on a tablet or computer.',
+      'View only on a phone. To edit, open this plan on a tablet or computer. Tap the plan to zoom in.',
     )
     const pages = wrapper.findAll('.phone-pages button')
     expect(pages.map((b) => b.text())).toEqual(['Page 1', 'Page 2'])
@@ -605,6 +605,42 @@ describe('EditorView: below 768px, view only', () => {
     await pages[1].trigger('click')
     expect(wrapper.get('.pg').text()).toContain('2 of 2')
     expect(layer(wrapper).props()).toMatchObject({ editable: false, compact: true })
+  })
+
+  it('tapping the plan opens it full screen, zoomed in; Close and Esc go back to the whole page', async () => {
+    onPhone()
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    await flushPromises()
+    const canvas = wrapper.get('main.canvas')
+    expect(canvas.classes()).not.toContain('full')
+    await wrapper.get('.page').trigger('click')
+    await flushPromises()
+    expect(canvas.classes()).toContain('full')
+    expect(wrapper.get('output').text()).toBe('300%')
+    expect(document.documentElement.style.overflow).toBe('hidden') // the screen behind stays put
+    expect(wrapper.find('.phone-note').exists()).toBe(false)
+    expect(layer(wrapper).props('compact')).toBe(false) // full-size icons, up close
+
+    await wrapper.get('.full-close button').trigger('click')
+    await flushPromises()
+    expect(canvas.classes()).not.toContain('full')
+    expect(wrapper.get('output').text()).toBe('100%')
+    expect(document.documentElement.style.overflow).toBe('')
+
+    await wrapper.get('.page').trigger('click')
+    await flushPromises()
+    press('Escape')
+    await flushPromises()
+    expect(canvas.classes()).not.toContain('full')
+  })
+
+  it('a wider screen has no full-screen view: clicking the plan does nothing to the zoom', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    await flushPromises()
+    await wrapper.get('.page').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('main.canvas').classes()).not.toContain('full')
+    expect(wrapper.get('output').text()).toBe('100%')
   })
 
   it('ignores the editing shortcuts', async () => {

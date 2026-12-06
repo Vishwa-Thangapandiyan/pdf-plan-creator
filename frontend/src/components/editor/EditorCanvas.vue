@@ -15,6 +15,7 @@ import {
   ZOOM_MIN,
   clampZoom,
   fitWidth,
+  pinchZoom,
   scrollToKeep,
   stepZoom,
   toPercent,
@@ -27,6 +28,7 @@ import {
 // stay in view however far the page is zoomed or moved.
 // Zoom is a percentage of the "fit" size: at 100% the whole page fits the well, whatever the window.
 // Ctrl+scroll zooms around the pointer; Space+drag (or a middle-button drag) moves around the page.
+// A phone shows the whole page with no zoom; tapping it opens the full-screen view (below).
 const {
   pdf,
   pdfError = '',
@@ -156,6 +158,7 @@ onMounted(() => {
   window.addEventListener('blur', letGo)
 })
 onBeforeUnmount(() => {
+  if (full.value) lockScroll(false)
   observer?.disconnect()
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('keyup', onKeyup)
@@ -213,6 +216,7 @@ const panning = ref(null) // where the drag started: pointer position and scroll
 let movedWhilePanning = false
 
 function onKeydown(event) {
+  if (full.value && event.key === 'Escape') return closeFull()
   if (isTyping(event.target)) return
   if (event.code !== 'Space' || !hovering.value) return
   event.preventDefault() // otherwise Space scrolls the screen or presses the focused button
@@ -256,12 +260,110 @@ function onClickCapture(event) {
   movedWhilePanning = false
   event.stopPropagation()
 }
+
+// ---- a phone's full-screen view ----
+// On a phone the page fits the screen's width, too small to read the room names. Tapping it opens
+// the page full screen, zoomed in on the spot that was tapped. One finger moves around (the
+// browser scrolls), two fingers pinch to zoom, and Close (or Esc) goes back to the whole page.
+// Only the view changes: icons are stored in percent of the page, so they stay on their spots.
+const FULL_ZOOM = 300
+const phoneNote = computed(
+  () =>
+    (viewing ? '' : 'View only on a phone. To edit, open this plan on a tablet or computer. ') +
+    'Tap the plan to zoom in.',
+)
+const full = ref(false)
+const closeButton = useTemplateRef('closeButton')
+
+// While the view is open, the screen behind it mustn't scroll.
+function lockScroll(on) {
+  document.documentElement.style.overflow = on ? 'hidden' : ''
+}
+
+async function openFull(event) {
+  if (!compact || full.value || !pageBox.value) return
+  // the tapped spot, in percent of the page (a keyboard "click" has no spot: use the middle)
+  const box = pageBox.value.getBoundingClientRect()
+  const spot = event.detail
+    ? toPercent({ x: event.clientX - box.left, y: event.clientY - box.top }, box)
+    : { x: 50, y: 50 }
+  full.value = true
+  lockScroll(true)
+  await nextTick()
+  measure() // the screen is now the space the page fits
+  zoom.value = FULL_ZOOM
+  await nextTick()
+  centreOn(spot)
+  closeButton.value?.focus()
+}
+
+function closeFull() {
+  full.value = false
+  pinch = null
+  lockScroll(false)
+  zoom.value = 100 // back to the whole page
+  nextTick(measure)
+}
+
+// Scrolls so the spot (percent of the page) is in the middle of the screen.
+function centreOn(spot) {
+  const view = well.value?.getBoundingClientRect()
+  const box = pageBox.value?.getBoundingClientRect()
+  if (!view || !box?.width) return
+  well.value.scrollLeft += box.left + (spot.x / 100) * box.width - (view.left + view.width / 2)
+  well.value.scrollTop += box.top + (spot.y / 100) * box.height - (view.top + view.height / 2)
+}
+
+// Turning the phone sideways past 767px leaves the phone layout, so the view closes.
+watch(
+  () => compact,
+  (phone) => {
+    if (!phone && full.value) closeFull()
+  },
+)
+
+// ---- pinch to zoom, in the full-screen view ----
+// The browser's own pinch would zoom the whole screen, controls and all, so the view turns it
+// off (touch-action in the CSS) and zooms the page instead, around the point between the fingers.
+let pinch = null // { spread, zoom } when the second finger touched down
+const spreadOf = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+const middleOf = ([a, b]) => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 })
+
+function onTouchstart(event) {
+  if (!full.value || event.touches.length !== 2) return
+  pinch = { spread: spreadOf(event.touches), zoom: zoom.value }
+}
+function onTouchmove(event) {
+  if (!pinch || event.touches.length !== 2) return
+  event.preventDefault() // the fingers zoom the page; they don't scroll it
+  pinchTo(pinchZoom(pinch.zoom, pinch.spread, spreadOf(event.touches)), middleOf(event.touches))
+}
+function onTouchend(event) {
+  if (event.touches.length < 2) pinch = null
+}
+
+// A pinch sends many moves per frame. Each zoom must be drawn before the next is measured, or the
+// scroll that keeps the spot under the fingers would be counted twice; so moves that arrive while
+// one is being drawn are folded into the latest.
+let latest = null
+let zooming = false
+async function pinchTo(value, at) {
+  latest = { value, at }
+  if (zooming) return
+  zooming = true
+  while (latest) {
+    const next = latest
+    latest = null
+    await zoomTo(next.value, next.at)
+  }
+  zooming = false
+}
 </script>
 
 <template>
   <main
     class="canvas"
-    :class="{ pan: spaceHeld, panning: !!panning, placing: !!armed }"
+    :class="{ pan: spaceHeld, panning: !!panning, placing: !!armed, full }"
     :aria-label="`Page ${page} of ${pageCount}`"
     :aria-busy="!drawn && !pdfError && !pageError"
     @wheel="onWheel"
@@ -273,15 +375,19 @@ function onClickCapture(event) {
     @pointercancel="onPointerup"
     @click.capture="onClickCapture"
   >
-    <div ref="well" class="scroller">
+    <div
+      ref="well"
+      class="scroller"
+      @touchstart="onTouchstart"
+      @touchmove="onTouchmove"
+      @touchend="onTouchend"
+      @touchcancel="onTouchend"
+    >
       <div ref="stage" class="stage">
-        <template v-if="!pdfError && !pageError && !editable">
+        <template v-if="!pdfError && !pageError && !editable && !full">
           <RouterLink class="btn btn-secondary btn-sm phone-back" to="/">
             <AppIcon name="left" :size="16" />Back to plans
           </RouterLink>
-          <p v-if="!viewing" class="phone-note">
-            View only on a phone. To edit, open this plan on a tablet or computer.
-          </p>
           <div v-if="pageCount > 1" class="phone-pages" role="group" aria-label="Pages">
             <button
               v-for="n in pageCount"
@@ -294,6 +400,7 @@ function onClickCapture(event) {
               Page {{ n }}
             </button>
           </div>
+          <p class="phone-note">{{ phoneNote }}</p>
         </template>
         <div v-if="pdfError || pageError" class="state" role="alert">
           <h2>This page can’t be shown</h2>
@@ -307,6 +414,7 @@ function onClickCapture(event) {
           ref="pageBox"
           class="page"
           :style="{ width: `${shownWidth}px`, maxWidth: 'none' }"
+          @click="openFull"
         >
           <PageRulers :mark="mark" />
           <PdfPage
@@ -328,7 +436,7 @@ function onClickCapture(event) {
             :linked="linked"
             :armed="armed"
             :editable="editable"
-            :compact="compact"
+            :compact="compact && !full"
             :locked="spaceHeld || !!panning"
             @select="selected = $event"
             @place="emit('place', $event)"
@@ -415,6 +523,12 @@ function onClickCapture(event) {
         No icons on this page yet · choose an icon type on the left
       </span>
       <span v-else class="idle">No icons on this page</span>
+    </div>
+
+    <div v-if="full" class="overlay full-close">
+      <button ref="closeButton" type="button" class="btn btn-quiet btn-sm" @click="closeFull">
+        <AppIcon name="close" :size="16" />Close
+      </button>
     </div>
 
     <div class="overlay navzoom">
@@ -512,6 +626,36 @@ function onClickCapture(event) {
   .scroller {
     overflow: visible; /* a phone's page grows with its content and the screen scrolls */
   }
+  .canvas:not(.full) .page {
+    cursor: zoom-in; /* tapping it opens the full-screen view */
+  }
+}
+/* a phone's full-screen view: the canvas covers the screen and scrolls again, like the desktop's */
+.canvas.full {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  border-radius: 0;
+  overflow: hidden;
+}
+.canvas.full .scroller {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y; /* one finger scrolls; a pinch is ours (onTouchmove) */
+}
+.canvas.full .stage {
+  width: max-content;
+  min-width: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 64px var(--s-4) 72px;
+}
+.canvas.full .navzoom {
+  display: flex !important;
+}
+.full-close {
+  top: var(--s-3);
+  right: var(--s-3);
 }
 .canvas.pan,
 .canvas.pan .page {

@@ -15,7 +15,7 @@ Vue 3 · Express 5 · PostgreSQL 18 · PDF.js · Konva · an agent loop with too
 - **Upload a plan.** Drop a PDF anywhere on the Plans screen, or choose one. It is checked as a real PDF (up to 20MB) and stored unchanged.
 - **Place icons.** Click or drag an icon type onto the plan, then move, nudge or delete it. Zoom, rulers, undo and redo, keyboard shortcuts.
 - **Save and reopen.** Positions are stored as a percentage of the page, so icons land in the same spot at any zoom or window size, even after a refresh.
-- **View.** A read-only viewer with an icon schedule: how many of each icon, per page. On a phone, the plan sits above the schedule.
+- **View.** A read-only viewer with an icon schedule: how many of each icon, per page. On a phone, the plan sits above the schedule; tap it to read it up close, full screen, and pinch to zoom.
 
 ![The editor: a floor plan with icons placed on it, the icon palette on the left and the Agent tab on the right](docs/images/editor.png)
 
@@ -125,8 +125,8 @@ npm run test:e2e     # browser tests; starts both servers if they aren't running
 | Suite | Tests | What it covers |
 |---|---|---|
 | Backend (Vitest) | 229 | every API route and error message, the database, the agent's checks and loop with a scripted model |
-| Frontend (Vitest) | 273 | screens, the editor, undo and redo, the Agent tab |
-| Browser (Playwright) | 28 | every acceptance criterion of the spec, in a real browser against the real API (`docs/ACCEPTANCE.md`) |
+| Frontend (Vitest) | 277 | screens, the editor, undo and redo, the Agent tab |
+| Browser (Playwright) | 30 | every acceptance criterion of the spec, in a real browser against the real API (`docs/ACCEPTANCE.md`) |
 | Agent eval | 26 cases | the live model on 5 sample plans: right room, or a question when there is no such room |
 
 The backend tests use a separate `plancreator_test` database, so they never touch your plans.

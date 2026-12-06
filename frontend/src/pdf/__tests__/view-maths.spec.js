@@ -4,6 +4,7 @@ import {
   clampZoom,
   stepZoom,
   wheelZoom,
+  pinchZoom,
   scrollToKeep,
   toPixels,
   toPercent,
@@ -48,6 +49,18 @@ describe('zoom levels', () => {
     expect(wheelZoom(100, -100)).toBe(116)
     expect(wheelZoom(100, 100)).toBe(86)
     expect(wheelZoom(200, -100)).toBe(232)
+  })
+
+  it('a pinch scales the starting zoom by how far the fingers have spread', () => {
+    expect(pinchZoom(100, 100, 200)).toBe(200) // twice as far apart: twice the zoom
+    expect(pinchZoom(300, 200, 100)).toBe(150) // half as far: half
+    expect(pinchZoom(300, 100, 100)).toBe(300) // fingers still: no change
+  })
+
+  it('a pinch stays within 25–400%, and two fingers on one spot change nothing', () => {
+    expect(pinchZoom(300, 50, 500)).toBe(400)
+    expect(pinchZoom(100, 500, 10)).toBe(25)
+    expect(pinchZoom(150, 0, 80)).toBe(150)
   })
 })
 
