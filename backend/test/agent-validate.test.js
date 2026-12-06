@@ -45,11 +45,22 @@ describe('checkPlacement', () => {
 
   it('takes the page shown when the model leaves the page out, and the edges 0 and 100', () => {
     const { page: _, ...noPage } = good
-    expect(checkPlacement({ ...noPage, x: 0, y: 100 }, page).icon).toMatchObject({
+    const corner = { seen: new Map([[1, [{ text: 'PORCH', x: 10, y: 90 }]]]), pageCount: 1 }
+    expect(checkPlacement({ ...noPage, room: 'PORCH', x: 0, y: 100 }, corner).icon).toMatchObject({
       page_number: 1,
       position_x: 0,
       position_y: 100,
     })
+  })
+
+  it('refuses an icon placed far from the room it names, and keeps one at the edge of reach', () => {
+    // KITCHEN is labelled at 63.7, 58.1; 35 is the farthest an icon may be from its label
+    expect(refusal({ ...good, x: 10, y: 10 })).toBe(
+      'KITCHEN is labelled at x 64, y 58, but you placed the icon at x 10, y 10, too far away ' +
+        'to be in that room. Place it inside KITCHEN, or call ask_user if you can’t tell where it is.',
+    )
+    expect(refusal({ ...good, x: 63.7 + 35, y: 58.1 })).toBeUndefined()
+    expect(refusal({ ...good, x: 63.7 - 35.1, y: 58.1 })).toMatch(/too far away/)
   })
 
   it('refuses an icon type that isn’t one of the six, naming them', () => {
@@ -86,7 +97,9 @@ describe('checkPlacement', () => {
       ]),
       pageCount: 3,
     }
-    expect(checkPlacement({ ...good, page: 2, room: 'bedroom 3' }, both).icon).toMatchObject({
+    expect(
+      checkPlacement({ ...good, page: 2, room: 'bedroom 3', x: 30, y: 45 }, both).icon,
+    ).toMatchObject({
       page_number: 2,
       room: 'BEDROOM 3',
     })
@@ -122,9 +135,9 @@ describe('checkPlacement', () => {
     )
   })
 
-  it('matches room names whatever their case and spacing', () => {
+  it('matches room labels whatever their case and spacing', () => {
     expect(refusal({ ...good, room: 'Living  /  dining' })).toBeUndefined()
-    expect(refusal({ ...good, room: 'bedroom 1' })).toBeUndefined()
+    expect(refusal({ ...good, room: 'bedroom 1', x: 20, y: 30 })).toBeUndefined()
     expect(refusal({ ...good, room: 'Living' })).toBeUndefined()
     // the suggestion names the room as the plan prints it
     expect(checkPlacement({ ...good, room: 'living' }, page).icon.room).toBe('LIVING / DINING')

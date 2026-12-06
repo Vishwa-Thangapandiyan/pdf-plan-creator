@@ -28,9 +28,8 @@ const { planId, page, pageCount, text, suggestions } = defineProps({
 const emit = defineEmits(['suggest', 'accept', 'reject', 'link', 'select'])
 
 // ---- what the agent can read on this page ----
-const here = computed(() => text)
 // no room labels: a scan, or a page whose only text is its title block
-const scanned = computed(() => here.value.state === 'ready' && here.value.rooms.length === 0)
+const scanned = computed(() => text.state === 'ready' && text.rooms.length === 0)
 
 // "the plan", "both pages", "all 3 pages": what the agent reads
 const reads = computed(() =>
@@ -62,6 +61,7 @@ async function send(said = draft.value.trim(), retrying = null) {
   const sent = { said, instruction, followUp }
   turn.value = { ...sent, state: 'thinking' }
   draft.value = ''
+  decided.value = '' // the note about the last decision belongs to the last exchange
   const mine = (controller = new AbortController())
   try {
     const answer = await askAgent(planId, { page, instruction, followUp }, { signal: mine.signal })
@@ -84,6 +84,8 @@ async function send(said = draft.value.trim(), retrying = null) {
     }
   } catch (err) {
     turn.value = { ...sent, state: err.cancelled ? 'stopped' : 'error', error: err.message }
+    // Stopped or failed: give back what was typed, so it can be changed or sent again
+    if (!draft.value.trim()) draft.value = said
   } finally {
     if (controller === mine) controller = null
   }
@@ -105,8 +107,8 @@ function onKey(event) {
   }
 }
 // A label clicked joins the instruction, so rooms are named the way the plan writes them.
-async function addLabel(text) {
-  draft.value = draft.value.trim() ? `${draft.value.trimEnd()} ${text}` : text
+async function addLabel(label) {
+  draft.value = draft.value.trim() ? `${draft.value.trimEnd()} ${label}` : label
   await nextTick()
   box.value?.focus()
 }
@@ -131,8 +133,10 @@ const confirmation = computed(() =>
   turn.value?.icons?.length ? `Suggested ${onPages(turn.value.icons)}.` : '',
 )
 // A row says where its icon is; one on another page says which: "KITCHEN · page 1".
-const rowWhere = (icon) =>
-  icon.page_number === page ? where(icon) : `${where(icon)} · page ${icon.page_number}`
+const rowWhere = (icon) => {
+  const spot = where(icon) || 'where you moved it'
+  return icon.page_number === page ? spot : `${spot} · page ${icon.page_number}`
+}
 
 // ---- deciding ----
 const decided = ref('') // "Accepted 2 fire extinguishers on page 1."
@@ -171,10 +175,10 @@ const thinking = computed(() => turn.value?.state === 'thinking')
             the drawing only. It may miss small rooms: check each suggestion before you accept it.
           </span>
         </p>
-        <template v-else-if="here.state === 'ready'">
+        <template v-else-if="text.state === 'ready'">
           <p class="sub">Room labels the agent can read on page {{ page }}</p>
           <ul class="labels">
-            <li v-for="label in here.rooms" :key="`${label.text}-${label.x}-${label.y}`">
+            <li v-for="label in text.rooms" :key="`${label.text}-${label.x}-${label.y}`">
               <button type="button" @click="addLabel(label.text)">{{ label.text }}</button>
             </li>
           </ul>
@@ -183,7 +187,7 @@ const thinking = computed(() => turn.value?.state === 'thinking')
             instruction.
           </p>
         </template>
-        <p v-else-if="here.state === 'failed'" class="help">
+        <p v-else-if="text.state === 'failed'" class="help">
           The room labels on this page couldn’t be read. You can still ask the agent.
         </p>
         <p v-else class="help">Reading the room labels on page {{ page }}…</p>
@@ -205,13 +209,13 @@ const thinking = computed(() => turn.value?.state === 'thinking')
                 <template v-if="scanned"
                   >Page {{ page }} has no room labels: reading the drawing</template
                 >
-                <template v-else-if="here.state === 'ready'"
-                  >Read {{ count(here.labels.length, 'label') }} on page {{ page }}</template
+                <template v-else-if="text.state === 'ready'"
+                  >Read {{ count(text.rooms.length, 'room label') }} on page {{ page }}</template
                 >
                 <template v-else>Read page {{ page }}</template>
               </li>
               <li v-if="pageCount > 1" class="done">
-                <AppIcon name="check" :size="16" />Read the room names on the other pages
+                <AppIcon name="check" :size="16" />Read the room labels on the other pages
               </li>
               <li class="now">Choosing where each icon goes…</li>
             </ol>
@@ -258,7 +262,9 @@ const thinking = computed(() => turn.value?.state === 'thinking')
           <template v-else>
             <p v-if="confirmation">{{ confirmation }}</p>
             <p v-else>The agent didn’t suggest any icons.</p>
-            <p v-if="turn.reply" class="reply">{{ turn.reply }}</p>
+            <!-- the model's own sentence only when the app has nothing to confirm: beside a
+                 confirmation it repeats it, and says "placed" for icons that are only suggested -->
+            <p v-if="turn.reply && !confirmation" class="reply">{{ turn.reply }}</p>
             <p v-if="turn.stoppedAtLimit" class="note">
               <AppIcon name="alert" :size="16" />
               <span>
@@ -334,9 +340,11 @@ const thinking = computed(() => turn.value?.state === 'thinking')
         ref="box"
         v-model="draft"
         class="input"
+        name="instruction"
+        autocomplete="off"
         rows="1"
         maxlength="500"
-        :placeholder="turn?.state === 'ask' ? 'Your answer' : 'Put first aid in the utility room'"
+        :placeholder="turn?.state === 'ask' ? 'Your answer…' : 'Put first aid in the utility room…'"
         :disabled="thinking"
         @keydown="onKey"
       ></textarea>
@@ -361,6 +369,8 @@ const thinking = computed(() => turn.value?.state === 'thinking')
   color: var(--muted); /* the model's own words, under the app's confirmation */
 }
 .row-name {
+  min-width: 0; /* a long room label wraps instead of pushing Accept and Reject out */
+  overflow-wrap: anywhere;
   border: 0;
   padding: 0;
   background: none;
@@ -370,7 +380,7 @@ const thinking = computed(() => turn.value?.state === 'thinking')
 }
 .row-acts {
   display: flex;
-  gap: 2px;
+  gap: var(--s-2); /* apart enough that a finger on a tablet hits the one it means */
 }
 .note svg {
   flex: none; /* a long sentence beside it mustn't squeeze the icon */

@@ -92,6 +92,19 @@ describe('the icon history', () => {
       { page_number: 1, icon_type: 'tv', position_x: 40, position_y: 60, room: 'LIVING / DINING' },
     ]
 
+    it('a moved suggestion drops the agent’s room and spot, which no longer describe it', () => {
+      const history = loaded()
+      const [key] = history.suggest(fromAgent)
+      history.move(key, { x: 20, y: 30 })
+      expect(history.icons.value.find((i) => i.key === key)).toMatchObject({
+        position_x: 20,
+        position_y: 30,
+        room: null,
+        location: null,
+        suggested: true,
+      })
+    })
+
     it('adds a whole reply as one change, marked as suggested with its room and spot', () => {
       const history = loaded()
       const keys = history.suggest(fromAgent)

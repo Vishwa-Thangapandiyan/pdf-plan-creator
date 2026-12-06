@@ -4,7 +4,7 @@ import { findRoom, roomLabels } from '../src/agent/rooms.js'
 const at = (text) => ({ text, x: 10, y: 10 })
 
 describe('roomLabels', () => {
-  it('keeps room names and leaves out the title block, as on the sample plan', () => {
+  it('keeps room labels and leaves out the title block, as on the sample plan', () => {
     const page = [
       'BEDROOM 1',
       'KITCHEN',
@@ -55,9 +55,12 @@ describe('roomLabels', () => {
 describe('findRoom', () => {
   const rooms = ['KITCHEN', 'LIVING / DINING', 'BEDROOM 1', 'BEDROOM 2'].map(at)
   it('finds a room by its label or a whole word of it, in any case', () => {
-    expect(findRoom(rooms, 'kitchen')).toEqual({ room: 'KITCHEN' })
-    expect(findRoom(rooms, 'Dining')).toEqual({ room: 'LIVING / DINING' })
-    expect(findRoom(rooms, 'bedroom 2')).toEqual({ room: 'BEDROOM 2' })
+    expect(findRoom(rooms, 'kitchen')).toMatchObject({
+      room: 'KITCHEN',
+      label: { text: 'KITCHEN' },
+    })
+    expect(findRoom(rooms, 'Dining')).toMatchObject({ room: 'LIVING / DINING' })
+    expect(findRoom(rooms, 'bedroom 2')).toMatchObject({ room: 'BEDROOM 2' })
   })
   it('gives every match when a name fits none or several', () => {
     expect(findRoom(rooms, 'BED')).toEqual({ matches: [] })

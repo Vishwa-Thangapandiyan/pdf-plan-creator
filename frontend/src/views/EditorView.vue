@@ -132,11 +132,17 @@ onBeforeUnmount(() => pdfTask?.destroy())
 // before the API counted pages, so those show one page until then).
 const pageCount = computed(() => pdf.value?.numPages ?? plan.value?.page_count ?? 1)
 const iconsOn = (number) => history.icons.value.filter((icon) => icon.page_number === number)
-// the pages list counts the plan's icons, not suggestions waiting to be accepted
+// the pages list counts the plan's icons and, apart, the suggestions waiting on each page
 const iconCounts = computed(() =>
   Array.from(
     { length: pageCount.value },
     (_, i) => iconsOn(i + 1).filter((icon) => !icon.suggested).length,
+  ),
+)
+const suggestedCounts = computed(() =>
+  Array.from(
+    { length: pageCount.value },
+    (_, i) => iconsOn(i + 1).filter((icon) => icon.suggested).length,
   ),
 )
 // suggestions show only where they can be reviewed: not on a phone, not in the viewer
@@ -453,6 +459,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :pdf="pdf"
         :page-count="pageCount"
         :icon-counts="iconCounts"
+        :suggested-counts="suggestedCounts"
         @shortcuts="showKeys = true"
         @place-centre="placeAtCentre"
       />

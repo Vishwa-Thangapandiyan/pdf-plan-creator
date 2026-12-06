@@ -19,7 +19,8 @@ export const placeIcon = {
       'Suggest one icon on the plan. Call it once for each icon the instruction asks for. ' +
       'Place it inside the room the instruction names: where the instruction says, else at ' +
       'the usual spot for that icon (a fire extinguisher by the room’s door, a stove along ' +
-      'the kitchen counter), else near the room’s label.',
+      'the kitchen counter), else near the room’s label. Never on the label itself: the ' +
+      'person must still read it, so keep the icon about 5 below or above the label’s y.',
     parameters: {
       type: 'object',
       properties: {
@@ -98,7 +99,7 @@ export const askUser = {
 }
 
 // Shows the model another page of the plan (issue #21). It starts with the page on screen and
-// a list of the room names on every other page; to place an icon on another page it must look
+// a list of the room labels on every other page; to place an icon on another page it must look
 // at that page first. A tool's answer can only be text, so the loop sends the picture in a
 // message of its own, right after the tool answers.
 export const lookAtPage = {
@@ -108,7 +109,7 @@ export const lookAtPage = {
     description:
       'See another page of the plan: its picture and the text printed on it come in the next ' +
       'message. Call it before placing an icon on a page other than the one on screen, when ' +
-      'the room is on that page (the room names of every page are listed for you).',
+      'the room is on that page (the room labels of every page are listed for you).',
     parameters: {
       type: 'object',
       properties: {

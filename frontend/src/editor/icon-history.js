@@ -53,7 +53,10 @@ export function useIconHistory() {
     move(key, { x, y }) {
       const icon = icons.value.find((i) => i.key === key)
       if (!icon || (icon.position_x === x && icon.position_y === y)) return
-      change(icons.value.map((i) => (i.key === key ? { ...i, position_x: x, position_y: y } : i)))
+      // A moved icon is wherever the person put it: the agent's room and "at the entrance" no
+      // longer describe it, so they go (the readout still names the nearest room label).
+      const moved = { position_x: x, position_y: y, room: null, location: null }
+      change(icons.value.map((i) => (i.key === key ? { ...i, ...moved } : i)))
     },
 
     remove(key) {

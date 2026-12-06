@@ -7,14 +7,16 @@
 import { readFileSync } from 'node:fs'
 import { loadConfig } from '../src/config.js'
 import { createChat } from '../src/model/chat.js'
-import { readPage } from '../src/pages/read-page.js'
+import { readAllLabels, readPage } from '../src/pages/read-page.js'
 import { runAgent } from '../src/agent/loop.js'
 
 const instruction = process.argv[2] || 'put a fire extinguisher in the kitchen'
 const pageNumber = Number(process.argv[3] || 1)
 
 const pdf = readFileSync(new URL('../../samples/2bhk-sample.pdf', import.meta.url))
-const { image, labels } = await readPage(pdf, pageNumber)
+const { image } = await readPage(pdf, pageNumber) // the page on screen
+const labelsOfEach = await readAllLabels(pdf) // every page's text, as the route sends it
+const lookAt = async (n) => (await readPage(pdf, n)).image // a page the model asks to see
 
 // Wrap the real model so each turn is printed as it happens.
 const model = createChat(loadConfig().model)
@@ -31,7 +33,7 @@ async function chat(request) {
 
 console.log(`Instruction: ${instruction} (page ${pageNumber})\n`)
 try {
-  const result = await runAgent({ chat, image, labels, pageNumber, instruction })
+  const result = await runAgent({ chat, image, labelsOfEach, pageNumber, lookAt, instruction })
   console.log('\nResult:', JSON.stringify(result, null, 2))
 } catch (err) {
   console.error(err.message)

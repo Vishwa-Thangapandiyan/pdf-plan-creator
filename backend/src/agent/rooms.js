@@ -67,19 +67,19 @@ export function roomLabels(labels) {
   })
 }
 
-// Which room on the page a name means. Returns { room } (the label as printed), or
-// { matches } when the name fits none of them, or more than one.
+// Which room on the page a name means. Returns { room, label } (the label as printed, and the
+// label itself with its x, y), or { matches } when the name fits none of them, or more than one.
 //   "Kitchen" → KITCHEN       "living" → LIVING / DINING (a whole word of the label)
 //   "BED"     → none          (part of a word isn't enough)
 //   "bedroom" → BEDROOM 1 and BEDROOM 2: two matches, so the caller asks which
 export function findRoom(rooms, name) {
   const wanted = plain(name)
   const exact = rooms.find((label) => plain(label.text) === wanted)
-  if (exact) return { room: exact.text }
+  if (exact) return { room: exact.text, label: exact }
   const words = wanted.split(/[^A-Z0-9]+/).filter(Boolean)
   const matches = rooms.filter((label) => {
     const labelWords = new Set(plain(label.text).split(/[^A-Z0-9]+/))
     return words.length > 0 && words.every((word) => labelWords.has(word))
   })
-  return matches.length === 1 ? { room: matches[0].text } : { matches }
+  return matches.length === 1 ? { room: matches[0].text, label: matches[0] } : { matches }
 }

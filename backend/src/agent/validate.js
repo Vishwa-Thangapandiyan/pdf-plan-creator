@@ -7,6 +7,16 @@ import { findRoom, roomLabels } from './rooms.js'
 
 export const LOCATION_MAX = 60 // "where in the room" is a few words, not a paragraph
 
+// How far (percent of the page) an icon may be from the label of the room it names. Measured on
+// the sample plans: the farthest corner of any room is 33 from its label (the duplex's open
+// terrace), so a right answer is never refused, and an icon thrown across the page is.
+export const ROOM_REACH = 35
+
+// The message for a page number the plan doesn't have. The loop's look_at_page uses it too.
+export function noSuchPage(page, pageCount) {
+  return `There’s no page ${JSON.stringify(page)}: this plan has pages 1 to ${pageCount}.`
+}
+
 // Checks one place_icon's inputs against the pages the agent has seen.
 //   seen:      Map of page number → that page's labels, for every page the model has seen
 //   pageCount: how many pages the plan has
@@ -28,9 +38,7 @@ export function checkPlacement(args, { seen, pageCount, canLook = true }) {
   if (!seen.has(page)) {
     const pages = [...seen.keys()].join(' and ')
     if (!Number.isInteger(page) || page < 1 || page > pageCount) {
-      return {
-        error: `There’s no page ${JSON.stringify(page)}: this plan has pages 1 to ${pageCount}.`,
-      }
+      return { error: noSuchPage(page, pageCount) }
     }
     if (!canLook) {
       return {
@@ -82,6 +90,16 @@ export function checkPlacement(args, { seen, pageCount, canLook = true }) {
       }
     }
     name = found.room // as printed on the plan, so the person sees the same words
+
+    // 4b. Near that room: naming the kitchen but placing the icon in the far corner of the
+    //     page is a guess, and the spec says to ask rather than place an icon at random.
+    const far = Math.hypot(x - found.label.x, y - found.label.y)
+    if (far > ROOM_REACH) {
+      const [lx, ly] = [Math.round(found.label.x), Math.round(found.label.y)]
+      return {
+        error: `${name} is labelled at x ${lx}, y ${ly}, but you placed the icon at x ${x}, y ${y}, too far away to be in that room. Place it inside ${name}, or call ask_user if you can’t tell where it is.`,
+      }
+    }
   }
 
   // 5. Where in the room (optional): a few words of free text. The room was checked above;

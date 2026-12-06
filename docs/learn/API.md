@@ -176,7 +176,7 @@ The text printed on one page, with the centre of each line in percent from the t
 | 404 | `There’s no plan 7. It may have been deleted.` |
 
 ## POST /api/plans/:id/agent
-Ask the agent for suggested icons, on any page of the plan. The body is JSON: `{"page": 1, "instruction": "put a fire extinguisher in the kitchen"}`. `page` is the page on screen: the agent sees it first, is told the room names on every other page, and looks at another page (its picture) before placing an icon there, at most 4 pages per instruction. **Nothing is saved**: the person accepts or rejects each suggestion, then saves with `PUT`. Takes a few seconds (one model call per turn, up to 5, each allowed two minutes). Closing the request (Stop in the editor) stops the model calls too.
+Ask the agent for suggested icons, on any page of the plan. The body is JSON: `{"page": 1, "instruction": "put a fire extinguisher in the kitchen"}`. `page` is the page on screen: the agent sees it first, is told the room labels on every other page, and looks at another page (its picture) before placing an icon there, at most 4 pages per instruction. **Nothing is saved**: the person accepts or rejects each suggestion, then saves with `PUT`. Takes a few seconds (one model call per turn, up to 5, each allowed two minutes). Closing the request (Stop in the editor) stops the model calls too.
 
 | Field | Rule |
 |---|---|
@@ -207,6 +207,7 @@ Ask the agent for suggested icons, on any page of the plan. The body is JSON: `{
 | 400 | `Keep the answer to 500 characters or fewer (this one has 612).` |
 | 400 | `Send the icons already suggested as a list of up to 30, each with an icon type and a room.` |
 | 404 | `There’s no plan 7. It may have been deleted.` |
+| 499 | `Stopped.` when the person presses Stop: the browser has already closed the request, so nobody reads it (nginx's code for "client closed request"; `backend/src/model/chat.js`) |
 | 502–504 | The model's errors, each saying what to do: no key, key refused, model unavailable, request too large for the model, limit reached, busy, no answer within two minutes (`backend/src/model/chat.js`); and 502 "The model ran out of room while thinking and didn't answer…" when it is cut off twice in a row before placing anything (one cut-off is asked again; `backend/src/agent/loop.js`) |
 | 503 | `The agent isn’t set up on this server.` |
 

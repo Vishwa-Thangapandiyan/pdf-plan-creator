@@ -20,7 +20,8 @@ Everything Vishwa reads to understand the project is in this one folder. Read a 
 | `07-design-and-motion.md` | Why it looks this way, and how Save and upload work | 5 min |
 | `11-dev-environment.md` | nvm, Podman, `.env` | 5 min |
 | `10-agents-explained.md` | What an AI agent is, before Step 5 | 5 min |
-| `12-agent-code.md` | The agent's code, with Python beside each idea | 5 min a part |
+| `12-agent-code.md` | The agent's code: tools, loop, checks, with Python beside each idea | 5 min |
+| `15-agent-at-work.md` | The agent at work: the Agent tab, every page, the eval | 5 min |
 | `API.md` | Look-up list of every address and error. Search it; don't read it straight through | — |
 
 Coming with later steps: `08` testing and `09` explain this project (Step 6).
@@ -58,7 +59,8 @@ Writing rules: short sentences in plain words, and every term explained the firs
 | `09-explain-this-project.md` | A 2-minute pitch, the architecture in one diagram, key decisions, likely questions | 6 |
 | `10-agents-explained.md` | Model call, tool, loop, harness, workflow vs agent, grounding vs RAG | 5 |
 | `11-dev-environment.md` | nvm and `.nvmrc`, containers and Podman, compose, `.env` files | 1 |
-| `12-agent-code.md` | The agent's code (tools, loop, validation), with the Python equivalent beside it | 5 |
+| `12-agent-code.md` | The agent's code (tools, loop, validation, rooms), with the Python equivalent beside it | 5 |
+| `15-agent-at-work.md` | The Agent tab, reading every page, a model that thinks first, the eval | 5 |
 | `13-node-for-python-people.md` | Node vs Python, every package and its Python cousin, a JS syntax table | 5 |
 | `14-one-instruction-traced.md` | One instruction from the Agent tab to the model and back; the agent in Python | 5 |
 | `API.md` | Reference, not a lesson: every route, its fields and every error (a spec deliverable) | 2 |

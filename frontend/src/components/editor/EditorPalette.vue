@@ -8,10 +8,11 @@ import PageList from './PageList.vue'
 // An icon type is placed two ways: click it (it stays armed: each click on the plan places one,
 // until Esc or a second click here), or drag it onto the plan. Each page row shows the page
 // itself, drawn small.
-const { pdf, pageCount, iconCounts } = defineProps({
+const { pdf, pageCount, iconCounts, suggestedCounts } = defineProps({
   pdf: Object, // the PDF.js document, or null while it opens
   pageCount: { type: Number, required: true },
   iconCounts: { type: Array, required: true }, // icons on each page: iconCounts[0] is page 1
+  suggestedCounts: { type: Array, default: () => [] }, // the agent's suggestions waiting on each
 })
 const page = defineModel('page', { type: Number, required: true })
 const armed = defineModel('armed', { type: String, default: null })
@@ -72,6 +73,12 @@ const groups = [
       </p>
     </section>
 
-    <PageList v-model:page="page" :pdf="pdf" :page-count="pageCount" :icon-counts="iconCounts" />
+    <PageList
+      v-model:page="page"
+      :pdf="pdf"
+      :page-count="pageCount"
+      :icon-counts="iconCounts"
+      :suggested-counts="suggestedCounts"
+    />
   </aside>
 </template>

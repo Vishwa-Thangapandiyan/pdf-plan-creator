@@ -51,7 +51,9 @@ test('The agent suggests an icon; accepting and saving stores it', async ({ page
   await panel.getByLabel('Instruction for the agent').fill('put a fire extinguisher in the kitchen')
   await panel.getByRole('button', { name: 'Send' }).click()
 
-  await expect(panel.getByText('I placed a fire extinguisher in the kitchen.')).toBeVisible()
+  // the app's own confirmation; the model's "I placed…" would only repeat it
+  await expect(panel.getByText('Suggested 1 fire extinguisher on page 1.')).toBeVisible()
+  await expect(panel.getByText('I placed a fire extinguisher in the kitchen.')).toHaveCount(0)
   expect(asked).toEqual([{ page: 1, instruction: 'put a fire extinguisher in the kitchen' }])
   // drawn on the plan as a suggestion, counted on the tab, and not part of the plan yet
   await expect(iconList(page)).toContainText('Fire extinguisher, suggested in KITCHEN')

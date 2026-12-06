@@ -71,7 +71,7 @@ describe('AgentPanel', () => {
       { page: 1, instruction: 'put a fire extinguisher in the kitchen', followUp: null },
       { signal: expect.any(AbortSignal) },
     )
-    expect(wrapper.get('.steps').text()).toContain('Read 3 labels on page 1')
+    expect(wrapper.get('.steps').text()).toContain('Read 2 room labels on page 1')
     expect(wrapper.get('.steps').text()).toContain('Choosing where each icon goes…')
     expect(wrapper.get('textarea').attributes('disabled')).toBeDefined()
 
@@ -83,9 +83,9 @@ describe('AgentPanel', () => {
     })
     await flushPromises()
     expect(wrapper.emitted('suggest')).toEqual([[[SUGGESTED]]])
-    // the app's own confirmation, then the model's sentence
+    // the app's own confirmation; the model's sentence would only repeat it ("placed")
     expect(wrapper.text()).toContain('Suggested 1 fire extinguisher on page 1.')
-    expect(wrapper.text()).toContain('Placed one.')
+    expect(wrapper.text()).not.toContain('Placed one.')
     expect(wrapper.find('.steps').exists()).toBe(false)
   })
 
@@ -104,6 +104,39 @@ describe('AgentPanel', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Stopped. Nothing was suggested; your plan hasn’t changed.')
     expect(wrapper.emitted('suggest')).toBeUndefined()
+    // what was typed comes back, to change or send again
+    expect(wrapper.get('textarea').element.value).toBe('add a sofa')
+  })
+
+  it('shows the model’s sentence when there’s nothing to confirm', async () => {
+    api.askAgent.mockResolvedValue({
+      suggestions: [],
+      question: null,
+      reply: 'There is already a fire extinguisher in the kitchen.',
+    })
+    const wrapper = await panel()
+    await ask(wrapper, 'a fire extinguisher in the kitchen')
+    await flushPromises()
+    expect(wrapper.text()).toContain('There is already a fire extinguisher in the kitchen.')
+  })
+
+  it('clears the note about the last decision when a new instruction is sent', async () => {
+    api.askAgent.mockResolvedValue({ suggestions: [], question: null, reply: 'Done.' })
+    const wrapper = await panel({ suggestions: [SUGGESTED] })
+    await ask(wrapper, 'a fire extinguisher in the kitchen')
+    await flushPromises()
+    await wrapper.get('[aria-label="Reject Fire extinguisher, KITCHEN"]').trigger('click')
+    expect(wrapper.text()).toContain('Rejected 1 fire extinguisher.')
+    await ask(wrapper, 'a TV in the kitchen')
+    expect(wrapper.text()).not.toContain('Rejected 1 fire extinguisher.')
+  })
+
+  it('a suggestion the person moved says so instead of the agent’s room', async () => {
+    const moved = { ...SUGGESTED, room: null, location: null }
+    const wrapper = await panel({ suggestions: [moved] })
+    await ask(wrapper, 'x')
+    await flushPromises()
+    expect(wrapper.get('.listbox li').text()).toBe('Fire extinguisherwhere you moved it')
   })
 
   it('shows a question, and sends the answer as a follow-up to the first instruction', async () => {
@@ -119,7 +152,7 @@ describe('AgentPanel', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Suggested 1 fire extinguisher on page 1.')
     expect(wrapper.text()).toContain('Did you mean CAR PARKING?')
-    expect(wrapper.get('textarea').attributes('placeholder')).toBe('Your answer')
+    expect(wrapper.get('textarea').attributes('placeholder')).toBe('Your answer…')
 
     api.askAgent.mockResolvedValueOnce({ suggestions: [], question: null, reply: 'Done.' })
     await ask(wrapper, 'yes, car parking')

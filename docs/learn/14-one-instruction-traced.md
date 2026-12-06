@@ -88,7 +88,7 @@ def chat(messages):                                   # model/chat.js
     r = requests.post(URL, timeout=60,
         headers={"Authorization": f"Bearer {os.environ['NVIDIA_API_KEY']}"},
         json={"model": MODEL, "messages": messages, "tools": TOOLS, "temperature": 0,
-              "max_tokens": 8192})                    # room to think first (12-agent-code §6)
+              "max_tokens": 8192})                    # room to think first (15-agent-at-work §3)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]
 

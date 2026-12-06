@@ -19,7 +19,7 @@ A web app: upload a home floor plan PDF, place six icon types on it, save it as 
 
 **The agent's code is read to learn** (anything under `backend/src/agent/`). Vishwa learns tool use, agent loops and RAG by reading it, then rebuilds them in Python in another project (his call, 3 Dec 2026). He knows Python, not Node, so:
 - Every function opens with a comment on what it does and why, in plain words.
-- Each file is walked through in `docs/learn/12-agent-code.md`, with the **Python equivalent beside the JavaScript** for each idea.
+- Each file is walked through in `docs/learn/12-agent-code.md` (the code) and `15-agent-at-work.md` (the tab, every page, the eval), with the **Python equivalent beside the JavaScript** for each idea.
 
 ## The task loop (build mode, every task)
 
@@ -51,14 +51,13 @@ Scores of the work come from tools or from an independent reviewer (a fresh agen
 
 ## Decisions everything depends on
 
-**Coordinate rule.** An icon's position is its centre, as a percentage (0–100) of the PDF page's width and height as displayed (after any /Rotate), from the top-left. `page_number` starts at 1. To draw: `pixelX = x / 100 * renderedPageWidth`. Zoom and window size never change what is stored. The agent outputs the same format:
+**Coordinate rule.** An icon's position is its centre, as a percentage (0–100) of the PDF page's width and height as displayed (after any /Rotate), from the top-left. `page_number` starts at 1. To draw: `pixelX = x / 100 * renderedPageWidth`. Zoom and window size never change what is stored. The agent uses the same units: instead of the spec's one `{"action": "place_icons", "icons": […]}` reply (§11.3), it calls a tool once per icon, with the same fields plus the room:
 
 ```json
-{ "action": "place_icons",
-  "icons": [ { "icon_type": "fire_extinguisher", "page": 1, "location": "kitchen_entrance", "x": 35, "y": 45 } ] }
-{ "action": "ask_user", "question": "I can't find a kitchen on this plan — where is it?" }
+place_icon { "icon_type": "fire_extinguisher", "page": 1, "room": "KITCHEN", "location": "at the entrance", "x": 35, "y": 45 }
+ask_user   { "question": "I can't find a gym on this plan. Which room did you mean?" }
 ```
-Icon types: `kitchen_stove`, `parking`, `sofa`, `tv`, `fire_extinguisher`, `first_aid`.
+The tools are in `backend/src/agent/tools.js`; the route returns each checked call as a suggested icon (`docs/learn/API.md`). Icon types: `kitchen_stove`, `parking`, `sofa`, `tv`, `fire_extinguisher`, `first_aid`.
 
 **Data.** The tables are defined in `backend/migrations/` (the source of truth; `docs/learn/03-database-postgres.md` explains them). Add a new numbered file for every change; a file that has run is never edited. Only accepted icons are stored; suggested icons live in the browser. `PUT /api/plans/:id` replaces a plan's icons in one transaction, so saving never duplicates.
 
