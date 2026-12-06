@@ -50,6 +50,8 @@
 .ruler-x b{position:absolute;top:0;transform:translateX(-50%);font-weight:var(--fw-regular)}
 .ruler-y b{position:absolute;right:11px;transform:translateY(-50%);font-weight:var(--fw-regular)}
 .ruler .at{background:var(--ink-blue)}
+/* slid over the plan while zoomed in: a band of the well's grey, so the numbers read over the drawing */
+.ruler.pinned{z-index:1;background:var(--well)}
 .ruler-x .at{width:2px;height:14px;margin-left:-1px}.ruler-y .at{height:2px;width:14px;margin-top:-1px}
 html[data-mode="view"] .ruler{display:none}
 .page{position:relative;width:100%;max-width:1040px;background:#fff;border:1px solid var(--page-edge)}

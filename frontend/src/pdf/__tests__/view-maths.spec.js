@@ -8,6 +8,7 @@ import {
   scrollToKeep,
   toPixels,
   toPercent,
+  rulerPin,
 } from '../view-maths'
 
 describe('fitWidth', () => {
@@ -118,5 +119,25 @@ describe('the coordinate rule', () => {
     expect(
       toPercent(toPixels(icon, { width: 1234, height: 873 }), { width: 1234, height: 873 }),
     ).toEqual(icon)
+  })
+})
+
+describe('rulerPin', () => {
+  const view = { top: 100, left: 200 } // the plan area's top-left corner on screen
+
+  it('leaves the rulers where they are while the page’s top and left edges are in view', () => {
+    const page = { top: 140, left: 260, width: 800, height: 560 }
+    expect(rulerPin(view, page)).toEqual({ down: 0, across: 0 })
+  })
+
+  it('scrolled down and right, slides each ruler back to the edge of the plan area', () => {
+    // the page's top is 300px above the view, so its ruler (24px above the page) slides 324px down
+    const page = { top: -200, left: 100, width: 2400, height: 1700 }
+    expect(rulerPin(view, page)).toEqual({ down: 324, across: 132 })
+  })
+
+  it('never slides a ruler past the far edge of its page', () => {
+    const page = { top: -5000, left: -5000, width: 800, height: 560 }
+    expect(rulerPin(view, page)).toEqual({ down: 560, across: 800 })
   })
 })

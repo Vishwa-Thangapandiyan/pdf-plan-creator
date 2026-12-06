@@ -16,6 +16,7 @@ import {
   clampZoom,
   fitWidth,
   pinchZoom,
+  rulerPin,
   scrollToKeep,
   stepZoom,
   toPercent,
@@ -164,6 +165,26 @@ onBeforeUnmount(() => {
   window.removeEventListener('keyup', onKeyup)
   window.removeEventListener('blur', letGo)
 })
+
+// ---- the rulers stay in view ----
+// Scrolled across a zoomed page, its top and left edges (where the rulers sit) leave the screen.
+// After every scroll or change of size the rulers are slid back to the edges of the plan area,
+// once per frame however many scroll events arrive.
+const pin = ref({ down: 0, across: 0 })
+let pinFrame = 0
+function pinRulers() {
+  if (pinFrame) return
+  pinFrame = requestAnimationFrame(() => {
+    pinFrame = 0
+    const view = well.value?.getBoundingClientRect()
+    const box = pageBox.value?.getBoundingClientRect()
+    if (!view || !box?.width) return
+    const next = rulerPin(view, box)
+    if (next.down !== pin.value.down || next.across !== pin.value.across) pin.value = next
+  })
+}
+watch([shownWidth, shownHeight], () => nextTick(pinRulers))
+onBeforeUnmount(() => cancelAnimationFrame(pinFrame))
 
 // ---- zoom ----
 // Changes the zoom, then scrolls so the point under `anchor` (the pointer, or the middle of the
@@ -378,6 +399,7 @@ async function pinchTo(value, at) {
     <div
       ref="well"
       class="scroller"
+      @scroll="pinRulers"
       @touchstart="onTouchstart"
       @touchmove="onTouchmove"
       @touchend="onTouchend"
@@ -416,7 +438,7 @@ async function pinchTo(value, at) {
           :style="{ width: `${shownWidth}px`, maxWidth: 'none' }"
           @click="openFull"
         >
-          <PageRulers :mark="mark" />
+          <PageRulers :mark="mark" :pin="pin" />
           <PdfPage
             :key="attempt"
             :pdf="pdf"

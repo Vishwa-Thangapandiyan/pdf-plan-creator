@@ -71,6 +71,21 @@ export function toPercent({ x, y }, { width, height }) {
   return { x: keepOnPage((x / width) * 100), y: keepOnPage((y / height) * 100) }
 }
 
+/**
+ * How far to slide the rulers so they stay in view: the across ruler down (it sits `above` px over
+ * the page), the down ruler right (it sits `beside` px left of it), both from the page's outer
+ * edge (editor.css's 25px and 33px, less the page's 1px border). Zero while the page's edge is in
+ * view; never past the far edge of the page, so a ruler never leaves the page it measures.
+ * `view` and `page` are screen rectangles (getBoundingClientRect).
+ */
+export function rulerPin(view, page, { above = 24, beside = 32 } = {}) {
+  const slide = (gap, limit) => Math.round(Math.min(limit, Math.max(0, gap)))
+  return {
+    down: slide(view.top - (page.top - above), page.height),
+    across: slide(view.left - (page.left - beside), page.width),
+  }
+}
+
 /** A percentage kept on the page (0–100) and rounded to the stored 4 decimals. */
 export function keepOnPage(percent) {
   return Math.round(Math.min(100, Math.max(0, percent)) * 10_000) / 10_000

@@ -97,3 +97,27 @@ test('zoom with the buttons and Ctrl+scroll, move with Space+drag, and fit again
   await expect(zoom).toHaveText('100%')
   expect((await pageBox.boundingBox()).width).toBeCloseTo(fitted, 0)
 })
+
+test('zoomed in and scrolled, the rulers stay at the edges of the plan area', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openEditor(page)
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Zoom in' }).click()
+  await expect(page.getByLabel('Zoom level')).toHaveText('200%')
+  const well = page.locator('main.canvas .scroller')
+  const across = page.locator('.ruler-x')
+  const down = page.locator('.ruler-y')
+
+  // at the page's top-left corner, the rulers sit outside the page, as at 100%
+  await well.evaluate((el) => el.scrollTo(0, 0))
+  const pageAt = await page.locator('.canvas .page').boundingBox()
+  await expect.poll(async () => (await across.boundingBox()).y).toBeLessThan(pageAt.y)
+  await expect(across).not.toHaveClass(/pinned/)
+
+  // scrolled into the middle of the page, they slide back to the top and left of the view
+  await well.evaluate((el) => el.scrollTo(600, 400))
+  const view = await well.boundingBox()
+  await expect.poll(async () => Math.round((await across.boundingBox()).y)).toBe(Math.round(view.y))
+  await expect.poll(async () => Math.round((await down.boundingBox()).x)).toBe(Math.round(view.x))
+  await expect(across).toHaveClass(/pinned/)
+  await expect(down).toHaveClass(/pinned/)
+})

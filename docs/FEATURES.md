@@ -49,7 +49,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | Undo / redo (Ctrl+Z, Ctrl+Shift+Z), kept in the data | Expected | 3 |
 | Zoom (−, %, +, fit page, Ctrl+scroll) and pan (Space+drag) | Expected | 3 |
 | Selection readout: icon type, "34.52% across · 72.39% down", delete (the room joins in Step 5) | Ours | 3 |
-| **Page rulers**, 0–100 across and down on the page edges, marking the selected icon or the one being placed | Ours | 3 |
+| **Page rulers**, 0–100 across and down on the page edges, marking the selected icon or the one being placed; zoomed in and scrolled, they slide to the edges of the plan area so they stay in view | Ours | 3; kept in view 6 (#18) |
 | Alignment guides near other icons (Ctrl turns snapping off) | Expected | 3 |
 | Safety icons in IS 16451 colours; everyday icons as plain ink | Ours | 3 |
 | **Icon schedule** (Legend tab): whole plan, per page and total, like the legend on a drawing | Ours | 3 |

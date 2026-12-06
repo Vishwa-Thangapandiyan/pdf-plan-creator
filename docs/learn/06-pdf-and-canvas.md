@@ -84,7 +84,7 @@ Zoom to 200% and the page width doubles, so the pixel doubles too: **the icon st
 
 <details><summary>More: placing and moving go the other way</summary>
 
-You click the plan at pixel 280 of an 800px-wide page. `toPercent()` divides: 280 ÷ 800 × 100 = **35%**, and that is what's stored. Dragging an icon does the same when you let go. The rulers along the page show these 0–100 numbers, so you can read a position straight off the plan.
+You click the plan at pixel 280 of an 800px-wide page. `toPercent()` divides: 280 ÷ 800 × 100 = **35%**, and that is what's stored. Dragging an icon does the same when you let go. The rulers along the page show these 0–100 numbers, so you can read a position straight off the plan. Zoomed in and scrolled, the page's edges leave the screen, so the rulers slide back to the edges of the plan area on a grey band (`rulerPin()` in `view-maths.js` works out how far).
 </details>
 
 <details><summary>More: why zooming doesn't flash white</summary>

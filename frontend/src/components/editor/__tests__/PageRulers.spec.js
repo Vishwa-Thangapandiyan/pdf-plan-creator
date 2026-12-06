@@ -22,6 +22,16 @@ describe('PageRulers', () => {
     expect(wrapper.get('.ruler-y .at').attributes('style')).toBe('top: 72%;')
   })
 
+  it('slides each ruler by its pin to stay in view, on a pale band only while slid', () => {
+    const wrapper = mount(PageRulers, { props: { pin: { down: 120, across: 0 } } })
+    const across = wrapper.get('.ruler-x')
+    expect(across.attributes('style')).toBe('transform: translateY(120px);')
+    expect(across.classes()).toContain('pinned')
+    const down = wrapper.get('.ruler-y')
+    expect(down.attributes('style')).toBeUndefined()
+    expect(down.classes()).not.toContain('pinned')
+  })
+
   it('marks nothing when no icon is selected, and is hidden from screen readers', () => {
     const wrapper = mount(PageRulers)
     expect(wrapper.find('.at').exists()).toBe(false)
