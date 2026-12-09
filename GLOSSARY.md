@@ -21,8 +21,12 @@ _Avoid_: Sheet, slide
 ### Marking up
 
 **Icon type**:
-One of the 22 kinds of symbol a user can place: the spec's six (kitchen stove, parking, sofa, TV, fire extinguisher, first aid) and 16 more, such as smoke detector, bed and WC.
+One kind of symbol a user can place. The 22 built-in ones are the spec's six (kitchen stove, parking, sofa, TV, fire extinguisher, first aid) and 16 more, such as smoke detector, bed and WC; then there are **your own icon types**.
 _Avoid_: Icon (when you mean the kind), asset, symbol
+
+**Your own icon type**:
+An icon type made by the agent or the user when none of the built-in ones fits ("Piano"), kept for every plan and drawn as up to three letters on a square.
+_Avoid_: Custom icon, new icon, user icon
 
 **Icon**:
 One icon type placed on one page of a plan at a position. Three fire extinguishers on a plan are three icons of one icon type.

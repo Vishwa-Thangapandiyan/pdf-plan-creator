@@ -32,7 +32,8 @@ const count = (type, onPage) =>
     .length
 
 const allTypes = ref(false)
-const typeCount = Object.keys(ICON_TYPES).length
+// the 22 and your own (#29): it grows when the agent makes an icon type
+const typeCount = computed(() => Object.keys(ICON_TYPES).length)
 const rows = computed(() =>
   Object.keys(ICON_TYPES)
     .filter((type) => allTypes.value || count(type))

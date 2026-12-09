@@ -1,6 +1,15 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { ICON_DRAG_TYPE, ICON_GROUPS, ICON_TYPES, KEYED_TYPES, iconTypesIn } from '@/icon-types'
+import {
+  ICON_DRAG_TYPE,
+  ICON_GROUPS,
+  ICON_TYPES,
+  KEYED_TYPES,
+  addIconTypes,
+  iconTypesIn,
+  removeIconType,
+} from '@/icon-types'
+import { makeIconType, removeIconTypeOnServer } from '@/api/icon-types'
 import IconTile from '@/components/IconTile.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PageList from './PageList.vue'
@@ -10,11 +19,14 @@ import PageList from './PageList.vue'
 // An icon type is placed two ways: click it (it stays armed: each click on the plan places one,
 // until Esc or a second click here), or drag it onto the plan. Each page row shows the page
 // itself, drawn small.
-const { pdf, pageCount, iconCounts, suggestedCounts } = defineProps({
+// Your own icon types (#29) head the list: the find box makes one when nothing has that name
+// ("Make “Harmonium” an icon type"), and each has a remove button, refused while a plan uses it.
+const { pdf, pageCount, iconCounts, suggestedCounts, typesInUse } = defineProps({
   pdf: Object, // the PDF.js document, or null while it opens
   pageCount: { type: Number, required: true },
   iconCounts: { type: Array, required: true }, // icons on each page: iconCounts[0] is page 1
   suggestedCounts: { type: Array, default: () => [] }, // the agent's suggestions waiting on each
+  typesInUse: { type: Array, default: () => [] }, // icon types on this plan, or that Undo brings back
 })
 const page = defineModel('page', { type: Number, required: true })
 const armed = defineModel('armed', { type: String, default: null })
@@ -36,6 +48,46 @@ const groups = computed(() =>
     (group) => group.types.length,
   ),
 )
+// ---- your own icon types ----
+const making = ref(false)
+const ownError = ref('') // the API's sentence when making or removing fails
+const asked = computed(() => find.value.trim().replace(/\s+/g, ' '))
+const askedLabel = computed(() => asked.value.charAt(0).toUpperCase() + asked.value.slice(1))
+
+// Makes the icon type named in the find box (or finds the one with that name), then arms it, so
+// the next click on the plan places one.
+async function makeFromFind() {
+  making.value = true
+  ownError.value = ''
+  try {
+    const { icon_type: type } = await makeIconType(asked.value)
+    if (!type.builtin) addIconTypes([type])
+    find.value = ''
+    armed.value = type.key
+  } catch (err) {
+    ownError.value = err.message
+  } finally {
+    making.value = false
+  }
+}
+
+async function removeOwn(type) {
+  ownError.value = ''
+  const { label } = ICON_TYPES[type]
+  if (typesInUse.includes(type)) {
+    // the server only knows saved icons; this plan's unsaved ones, and Undo's, count too
+    ownError.value = `${label} is on this plan, or Undo can bring it back, so it stays.`
+    return
+  }
+  try {
+    await removeIconTypeOnServer(type)
+    if (armed.value === type) armed.value = null
+    removeIconType(type)
+  } catch (err) {
+    ownError.value = err.message
+  }
+}
+
 const shortcut = (type) =>
   KEYED_TYPES.includes(type) ? String(KEYED_TYPES.indexOf(type) + 1) : undefined
 </script>
@@ -62,27 +114,46 @@ const shortcut = (type) =>
         :aria-labelledby="`g-${group.id}`"
       >
         <h2 :id="`g-${group.id}`" class="group-label">{{ group.label }}</h2>
-        <button
-          v-for="type in group.types"
-          :key="type"
-          type="button"
-          class="item"
-          :data-type="type"
-          :aria-pressed="armed === type"
-          :aria-keyshortcuts="shortcut(type)"
-          draggable="true"
-          @click="armed = armed === type ? null : type"
-          @keydown.enter.prevent="emit('place-centre', type)"
-          @dragstart="onDragStart($event, type)"
-        >
-          <IconTile :type="type" />
-          <span>{{ ICON_TYPES[type].label }}</span>
-          <AppIcon class="grip" name="grip" :size="14" />
-        </button>
+        <div v-for="type in group.types" :key="type" :class="{ own: group.id === 'yours' }">
+          <button
+            type="button"
+            class="item"
+            :data-type="type"
+            :aria-pressed="armed === type"
+            :aria-keyshortcuts="shortcut(type)"
+            draggable="true"
+            @click="armed = armed === type ? null : type"
+            @keydown.enter.prevent="emit('place-centre', type)"
+            @dragstart="onDragStart($event, type)"
+          >
+            <IconTile :type="type" />
+            <span>{{ ICON_TYPES[type].label }}</span>
+            <AppIcon class="grip" name="grip" :size="14" />
+          </button>
+          <button
+            v-if="group.id === 'yours'"
+            type="button"
+            class="iconbtn iconbtn-sm"
+            :aria-label="`Remove the icon type ${ICON_TYPES[type].label}`"
+            title="Remove"
+            @click="removeOwn(type)"
+          >
+            <AppIcon name="close" :size="16" />
+          </button>
+        </div>
       </section>
-      <p v-if="!groups.length" class="types-none" role="status">
-        No icon type called “{{ find.trim() }}”.
-      </p>
+      <div v-if="!groups.length" class="types-none">
+        <p role="status">No icon type called “{{ asked }}”.</p>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          :disabled="making"
+          @click="makeFromFind"
+        >
+          {{ making ? 'Making…' : `Make “${askedLabel}” an icon type` }}
+        </button>
+      </div>
+      <p v-if="ownError" class="types-error" role="alert">{{ ownError }}</p>
     </div>
     <p class="hint edit-only">
       Drag onto the plan, or click one and then click the plan.

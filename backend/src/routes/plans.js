@@ -5,6 +5,7 @@ import { HttpError } from '../http-error.js'
 import { checkPdf, countPages, createPdfStore, tooBigMessage } from '../pdf-files.js'
 import { checkAgentRequest, checkName, checkSave, planIdFrom } from '../plan-input.js'
 import { createPlanStore } from '../plan-store.js'
+import { createIconTypeStore } from '../icon-type-store.js'
 import { readAllLabels, readLabels, readPage } from '../pages/read-page.js'
 import { TURN_LIMIT, runAgent } from '../agent/loop.js'
 import { roomLabels } from '../agent/rooms.js'
@@ -27,6 +28,7 @@ const sampleFile = (file) => new URL(`../../../samples/${file}`, import.meta.url
 export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
   const router = Router()
   const plans = createPlanStore(db)
+  const iconTypes = createIconTypeStore(db)
   const pdfs = createPdfStore(uploadDir)
 
   // multer reads multipart/form-data (a form with a file). It keeps the file in memory, so we
@@ -136,7 +138,11 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
     const stored = await plans.stored(id)
     if (!stored) throw noSuchPlan(req.params.id)
     // Icons are checked against this plan's pages: an icon on page 5 of a 2-page plan is refused.
-    const plan = await plans.save(id, checkSave(req.body, { pageCount: stored.page_count }))
+    const checked = checkSave(req.body, {
+      pageCount: stored.page_count,
+      iconTypes: await iconTypes.keys(), // the 22 and your own
+    })
+    const plan = await plans.save(id, checked)
     if (!plan) throw noSuchPlan(req.params.id) // deleted in the moment between the two queries
     res.json(plan)
   })
@@ -170,8 +176,10 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
   router.post('/plans/:id/agent', async (req, res) => {
     const row = await plans.stored(idOf(req))
     if (!row) throw noSuchPlan(req.params.id)
+    const known = await iconTypes.keys()
     const { page, instruction, followUp } = checkAgentRequest(req.body, {
       pageCount: row.page_count,
+      iconTypes: known,
     })
     if (!chat) throw new HttpError(503, 'The agent isn’t set up on this server.')
 
@@ -192,6 +200,9 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
       lookAt: async (number) => (await readPage(pdf, number)).image,
       instruction,
       followUp,
+      iconTypes: known,
+      // the agent can make an icon type when none fits ("a piano"); it's saved straight away
+      makeIconType: (label, short) => iconTypes.make(label, short),
       signal: stop.signal,
     })
     res.json({
@@ -199,6 +210,7 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
       question: result.question,
       answers: result.answers,
       reply: result.reply,
+      new_icon_types: result.newIconTypes, // the editor adds these to the palette
       stopped_at_limit: result.stoppedAtLimit,
       turn_limit: TURN_LIMIT,
     })

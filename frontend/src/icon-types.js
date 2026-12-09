@@ -1,10 +1,14 @@
+import { reactive } from 'vue'
+
 // The 22 icon types, in the order the palette lists them: the spec's six plus 16 more (#23).
 // The keys are the API's icon_type values (backend/src/icon-types.js). `symbol` is the id in
 // public/icons.svg. `kind` sets how the icon is drawn: safety icons are IS 16451 tiles (red for
 // fire-fighting equipment and alarms, green for first aid and escape, ADR 0004); everyday icons are
 // ink glyphs. `group` is the palette heading it sits under (ICON_GROUPS). `bold`: the first aid
 // cross is drawn with a heavier line, as the sign is.
-export const ICON_TYPES = {
+// Your own icon types (#29) join this list while the app runs (addIconTypes below), so it is
+// reactive: a palette or a legend that lists it updates when the agent makes "Piano".
+export const ICON_TYPES = reactive({
   fire_extinguisher: { label: 'Fire extinguisher', symbol: 'ext', kind: 'red', group: 'safety' },
   fire_alarm: { label: 'Fire alarm call point', symbol: 'alarm', kind: 'red', group: 'safety' },
   smoke_detector: { label: 'Smoke detector', symbol: 'smoke', kind: 'red', group: 'safety' },
@@ -27,10 +31,11 @@ export const ICON_TYPES = {
   ac_unit: { label: 'AC unit', symbol: 'ac', kind: 'ink', group: 'services' },
   electrical_board: { label: 'Electrical board', symbol: 'board', kind: 'ink', group: 'services' },
   parking: { label: 'Parking', symbol: 'park', kind: 'ink', group: 'services' },
-}
+})
 
 /** The palette's headings, in order. */
 export const ICON_GROUPS = [
+  { id: 'yours', label: 'Your icon types' },
   { id: 'safety', label: 'Safety' },
   { id: 'furniture', label: 'Furniture' },
   { id: 'kitchen', label: 'Kitchen and utility' },
@@ -58,4 +63,23 @@ export function iconTypesIn(group, find = '') {
     (type) =>
       ICON_TYPES[type].group === group && ICON_TYPES[type].label.toLowerCase().includes(words),
   )
+}
+
+/** How many icon types come with the app; the rest are your own. */
+export const BUILT_IN_COUNT = Object.keys(ICON_TYPES).length
+
+/**
+ * Adds your own icon types, as GET /api/icon-types and the agent send them:
+ * [{ key: 'piano', label: 'Piano', short: 'PNO' }]. Drawn as a square with the letters.
+ */
+export function addIconTypes(list = []) {
+  for (const { key, label, short } of list) {
+    if (ICON_TYPES[key] && ICON_TYPES[key].kind !== 'custom') continue // never replace the 22
+    ICON_TYPES[key] = { label, short, kind: 'custom', group: 'yours' }
+  }
+}
+
+/** Takes one of your own icon types out of the list, after the API removed it. */
+export function removeIconType(key) {
+  if (ICON_TYPES[key]?.kind === 'custom') delete ICON_TYPES[key]
 }

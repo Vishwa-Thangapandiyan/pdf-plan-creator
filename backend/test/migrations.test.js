@@ -33,6 +33,7 @@ describe('migrations: plans and plan_icons', () => {
       '001_plans_and_icons.sql',
       '002_plan_page_count.sql',
       '003_more_icon_types.sql',
+      '004_icon_types_table.sql',
     ])
     expect(await migrate(db, { log: () => {} })).toEqual([])
   })
@@ -68,7 +69,7 @@ describe('migrations: plans and plan_icons', () => {
     ['x above 100', { x: 100.0001 }, /plan_icons_position_x_check/],
     ['y above 100', { y: 250 }, /plan_icons_position_y_check/],
     ['page 0', { page: 0 }, /plan_icons_page_number_check/],
-    ['an unknown icon type', { type: 'lamp' }, /plan_icons_icon_type_check/],
+    ['an unknown icon type', { type: 'lamp' }, /plan_icons_icon_type_fkey/],
   ])('refuses an icon with %s', async (_label, icon, constraint) => {
     const planId = await insertPlan()
     await expect(insertIcon(planId, icon)).rejects.toThrow(constraint)

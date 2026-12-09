@@ -5,6 +5,7 @@
 ## 🧭 In short
 
 - The agent is four small files: **tools** (what the model may ask for), **the loop** (asks, acts, repeats), **validation** (refuses bad requests) and **rooms** (which text on a page is a room).
+- One tool changes something: `create_icon_type` makes a new icon type when none fits (§5).
 - The JavaScript here is short, and each idea is shown again in Python, so you can rebuild it in a Python project.
 - Ideas carry over unchanged. Only the spelling differs: `const` vs nothing, `{}` vs `dict`, `import { x } from './y.js'` vs `from y import x`.
 
@@ -232,6 +233,57 @@ except Asked as asked:
 
 ---
 
+## 5 · A tool that changes something: `create_icon_type` (#29)
+
+You type *"a piano in the living room"*. None of the 22 icon types is a piano. Before #29 the agent had to ask. Now it has a fourth tool: it **makes** the icon type, then places it.
+
+```
+turn 1  create_icon_type {"label": "Piano", "short": "PNO"}
+        → "Made the icon type piano (“Piano”). Now place it: place_icon with icon_type "piano"."
+turn 2  place_icon {"icon_type": "piano", "page": 1, "room": "LIVING / DINING", "x": 40, "y": 60}
+turn 3  "I placed a piano in the living room."
+```
+
+Three things are new:
+
+1. **The tool list is built for each run.** `place_icon`'s `enum` has to include your own types ("piano"), and they change while the app runs. So the loop calls `toolsFor(types)` on every turn instead of using one fixed list. When the model makes a type, the next turn's `enum` has it.
+2. **It's the one tool that writes.** `place_icon` only *suggests*, and nothing is saved until you accept. A made type **is saved at once** (the `icon_types` table, `03-database-postgres.md`), because a suggestion needs its type to exist. That's why there are limits: at most 3 per instruction (`NEW_TYPES_MAX`), 100 in all.
+3. **The prompt says when not to use it.** "Use an existing type when one means the same thing: a couch is a sofa." The eval tests both ways: *a piano* must make one, and *a couch* must make none.
+
+| JavaScript (`loop.js`, `tools.js`) | Python |
+|---|---|
+| `toolsFor(types, { canMake })` | `tools_for(types, can_make=False)` |
+| `structuredClone(placeIcon)` | `copy.deepcopy(place_icon)` |
+| `await makeType(call, {...})` | `make_type(call, ...)` (a normal call, or `await` with asyncio) |
+| `if (err instanceof HttpError)` | `except HttpError as err:` |
+
+```python
+NEW_TYPES_MAX = 3
+
+def tools_for(types, can_make=False):
+    place = copy.deepcopy(place_icon)                   # never change the shared one
+    place["function"]["parameters"]["properties"]["icon_type"]["enum"] = list(types)
+    return [place, look_at_page, ask_user] + ([create_icon_type] if can_make else [])
+
+def make_type(args, make_icon_type, types, new_types):
+    if len(new_types) >= NEW_TYPES_MAX:
+        return "Error: you've made 3 icon types for this instruction, the most at once."
+    try:
+        type_, made = make_icon_type(args.get("label"), args.get("short"))  # saves it
+    except HttpError as err:                            # a bad name: tell the model
+        return f"Error: {err}"
+    if type_["builtin"]:                                # "Sofa" exists: point to it
+        return f"There's already an icon type for that: {type_['key']}."
+    if type_["key"] not in types:
+        types.append(type_["key"])                      # place_icon accepts it from now on
+    new_types.append(type_)                             # the route sends these to the editor
+    return f"Made the icon type {type_['key']}. Now place it with place_icon."
+```
+
+**`makeIconType` is passed in.** The loop doesn't know about databases. The route gives it the real one (`icon-type-store.js`); the eval gives it one that keeps types in memory; the tests give it a fake. Leave it out, and the agent runs without the tool, as before.
+
+---
+
 ## 📖 Words
 
 | Word | Meaning |
@@ -245,6 +297,7 @@ except Asked as asked:
 | Harness | Our code around the model: the loop, the checks, what goes into each request |
 | Validation | Checking inputs before acting on them; here, every tool call the model sends |
 | Room label | Text printed on the plan that names a room (KITCHEN); title-block text isn't one |
+| Your own icon type | One made while the app runs ("Piano"), by the agent or the find box; drawn as letters on a square |
 
 ## ✅ Check yourself
 
@@ -265,8 +318,10 @@ except Asked as asked:
 5. The model's inputs arrive as a string. What must the loop do before using them?
 6. The model says KITCHEN but places the icon at x 10, y 10, across the page from the KITCHEN label. What happens?
 7. Name one thing the SDK's runner hides that our loop shows.
+8. Why does the loop rebuild its tool list every turn now?
+9. Suggested icons wait for you to accept them. Why is a made icon type saved straight away?
 
-Answers: 4. So it can only pick one of the 22 types the database accepts. 5. Parse the JSON (`JSON.parse` / `json.loads`), and handle it failing. 6. It's refused (more than 35 from the label), and the model is told to place it inside the kitchen or ask. 7. That it hit the turn limit (it ends quietly), or the messages it builds, or its retries.
+Answers: 4. So it can only pick one of the 22 types the database accepts. 5. Parse the JSON (`JSON.parse` / `json.loads`), and handle it failing. 6. It's refused (more than 35 from the label), and the model is told to place it inside the kitchen or ask. 7. That it hit the turn limit (it ends quietly), or the messages it builds, or its retries. 8. `place_icon`'s `enum` must list the icon types that exist, and `create_icon_type` adds one mid-run. 9. A suggestion points at its type, so the type must exist for the suggestion to be drawn, accepted and saved.
 </details>
 
 ## 🧪 Try it

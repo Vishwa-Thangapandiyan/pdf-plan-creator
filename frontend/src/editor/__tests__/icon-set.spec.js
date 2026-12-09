@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { ICON_GROUPS, ICON_TYPES } from '@/icon-types'
+import { ICON_GROUPS, ICON_TYPES, addIconTypes } from '@/icon-types'
 import { glyphSvg, symbolsFrom } from '../glyphs'
 
 // The icon set (ADR 0004): the 22 icon types the API accepts, each drawn from its own symbol in
@@ -14,12 +14,28 @@ const quoted = (file) =>
   [...readFileSync(resolve(file), 'utf8').matchAll(/'([a-z_]+)'/g)].map((m) => m[1])
 const API_TYPES = quoted('../backend/src/icon-types.js') // the server's list
 const DB_TYPES = quoted('../backend/migrations/003_more_icon_types.sql') // the database's CHECK
+// the icon_types table (#29) seeds the 22 with their labels: ('sofa', 'Sofa', true)
+const SEEDED = [
+  ...readFileSync(resolve('../backend/migrations/004_icon_types_table.sql'), 'utf8').matchAll(
+    /\('([a-z_]+)', '([^']+)', true\)/g,
+  ),
+].map((m) => [m[1], m[2]])
 
 describe('the icon set', () => {
   it('has exactly the 22 icon types the API and the database accept, in the same order', () => {
     expect(API_TYPES).toHaveLength(22)
     expect(Object.keys(ICON_TYPES)).toEqual(API_TYPES)
     expect(DB_TYPES).toEqual(API_TYPES)
+  })
+
+  it('seeds the icon_types table with the same 22 and the same labels', () => {
+    // the labels matter: making "sofa" must find the built-in Sofa, not make a second one
+    expect(SEEDED).toEqual(Object.entries(ICON_TYPES).map(([key, { label }]) => [key, label]))
+  })
+
+  it('never lets one of your own icon types replace one of the 22 (#29)', () => {
+    addIconTypes([{ key: 'sofa', label: 'Couch', short: 'CO' }])
+    expect(ICON_TYPES.sofa.label).toBe('Sofa')
   })
 
   it('gives each icon type its own symbol, label and palette heading', () => {

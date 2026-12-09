@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 
 import AppIcon from '@/components/AppIcon.vue'
 import IconTile from '@/components/IconTile.vue'
 import { askAgent } from '@/api/plans'
-import { ICON_TYPES } from '@/icon-types'
+import { ICON_TYPES, addIconTypes } from '@/icon-types'
 import { count } from '@/format'
 import { where } from '@/editor/icon-history'
 
@@ -65,6 +65,9 @@ async function send(said = draft.value.trim(), retrying = null) {
   const mine = (controller = new AbortController())
   try {
     const answer = await askAgent(planId, { page, instruction, followUp }, { signal: mine.signal })
+    // icon types it made (#29) join the palette before their suggestions are drawn
+    const made = answer.new_icon_types ?? []
+    addIconTypes(made)
     const icons = answer.suggestions ?? []
     if (icons.length) emit('suggest', icons)
     turn.value = {
@@ -81,6 +84,7 @@ async function send(said = draft.value.trim(), retrying = null) {
       icons,
       stoppedAtLimit: answer.stopped_at_limit,
       turnLimit: answer.turn_limit,
+      made: made.map((type) => type.label),
     }
   } catch (err) {
     turn.value = { ...sent, state: err.cancelled ? 'stopped' : 'error', error: err.message }
@@ -118,7 +122,8 @@ async function addLabel(label) {
 const what = (list) => {
   const types = new Set(list.map((icon) => icon.icon_type))
   if (types.size !== 1) return count(list.length, 'icon')
-  const label = ICON_TYPES[list[0].icon_type].label
+  // an icon type of your own may have been removed since (#29): its key still names it
+  const label = ICON_TYPES[list[0].icon_type]?.label ?? list[0].icon_type
   const name = label === label.toUpperCase() ? label : label.toLowerCase() // "TV" stays "TV"
   return count(list.length, name)
 }
@@ -128,6 +133,14 @@ const onPages = (list) =>
     .sort((a, b) => a - b)
     .map((n) => `${what(list.filter((icon) => icon.page_number === n))} on page ${n}`)
     .join(' and ')
+// "Piano is a new icon type, in Your icon types." Said whether or not it was used, because the
+// type stays in the palette either way.
+const madeNote = computed(() => {
+  const made = turn.value?.made ?? []
+  if (!made.length) return ''
+  const names = made.length === 1 ? made[0] : `${made.slice(0, -1).join(', ')} and ${made.at(-1)}`
+  return `${names} ${made.length === 1 ? 'is a new icon type' : 'are new icon types'}, in Your icon types.`
+})
 // The confirmation doesn't depend on the model's sentence, which can be missing or wrong.
 const confirmation = computed(() =>
   turn.value?.icons?.length ? `Suggested ${onPages(turn.value.icons)}.` : '',
@@ -238,6 +251,7 @@ const thinking = computed(() => turn.value?.state === 'thinking')
 
           <template v-else-if="turn.state === 'ask'">
             <p v-if="confirmation">{{ confirmation }}</p>
+            <p v-if="madeNote" class="help">{{ madeNote }}</p>
             <p>{{ turn.question }}</p>
             <div v-if="turn.answers.length" class="decide">
               <button
@@ -262,6 +276,7 @@ const thinking = computed(() => turn.value?.state === 'thinking')
           <template v-else>
             <p v-if="confirmation">{{ confirmation }}</p>
             <p v-else>The agent didn’t suggest any icons.</p>
+            <p v-if="madeNote" class="help">{{ madeNote }}</p>
             <!-- the model's own sentence only when the app has nothing to confirm: beside a
                  confirmation it repeats it, and says "placed" for icons that are only suggested -->
             <p v-if="turn.reply && !confirmation" class="reply">{{ turn.reply }}</p>

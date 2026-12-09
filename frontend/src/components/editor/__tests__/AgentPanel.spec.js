@@ -4,6 +4,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 const api = vi.hoisted(() => ({ askAgent: vi.fn() }))
 vi.mock('@/api/plans', () => api)
 import AgentPanel from '../AgentPanel.vue'
+import { ICON_TYPES, removeIconType } from '@/icon-types'
 
 const LABELS = [
   { text: 'KITCHEN', x: 63.7, y: 58.1 },
@@ -118,6 +119,30 @@ describe('AgentPanel', () => {
     await ask(wrapper, 'a fire extinguisher in the kitchen')
     await flushPromises()
     expect(wrapper.text()).toContain('There is already a fire extinguisher in the kitchen.')
+  })
+
+  it('adds an icon type it made to the list, and says so (#29)', async () => {
+    api.askAgent.mockResolvedValue({
+      suggestions: [{ ...SUGGESTED, icon_type: 'piano', room: 'LIVING / DINING' }],
+      question: null,
+      reply: 'Placed a piano.',
+      new_icon_types: [{ key: 'piano', label: 'Piano', short: 'PNO' }],
+    })
+    const wrapper = await panel()
+    await ask(wrapper, 'a piano in the living room')
+    await flushPromises()
+    expect(ICON_TYPES.piano).toEqual({
+      label: 'Piano',
+      short: 'PNO',
+      kind: 'custom',
+      group: 'yours',
+    })
+    expect(wrapper.text()).toContain('Suggested 1 piano on page 1.')
+    expect(wrapper.text()).toContain('Piano is a new icon type, in Your icon types.')
+    // rejected, then removed from the palette: the note about this instruction still reads
+    removeIconType('piano')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Suggested 1 piano on page 1.')
   })
 
   it('clears the note about the last decision when a new instruction is sent', async () => {

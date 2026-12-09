@@ -70,6 +70,42 @@ describe('POST /api/plans/:id/agent', () => {
     expect((await request(app).get(`/api/plans/${plan.id}`)).body.icons).toEqual([])
   })
 
+  it('makes an icon type when none fits, saves it, and returns it with the suggestion (#29)', async () => {
+    await db.query('DELETE FROM icon_types WHERE NOT builtin')
+    const fn = (name, args) => ({
+      id: name,
+      type: 'function',
+      function: { name, arguments: JSON.stringify(args) },
+    })
+    const replies = [
+      [fn('create_icon_type', { label: 'Piano', short: 'PNO' })],
+      [fn('place_icon', { icon_type: 'piano', page: 1, room: 'BEDROOM 1', x: 17, y: 28 })],
+    ]
+    const making = async (req) => {
+      sent.push(req)
+      const calls = replies[sent.length - 1]
+      return calls
+        ? { message: { role: 'assistant', content: null, tool_calls: calls } }
+        : { message: { role: 'assistant', content: 'Placed a piano.' } }
+    }
+    const app = appWith({ chat: making })
+    const plan = await samplePlan(app)
+
+    const res = await request(app)
+      .post(`/api/plans/${plan.id}/agent`)
+      .send({ page: 1, instruction: 'a piano in bedroom 1' })
+      .expect(200)
+    expect(res.body.new_icon_types).toEqual([{ key: 'piano', label: 'Piano', short: 'PNO' }])
+    expect(res.body.suggestions).toMatchObject([{ icon_type: 'piano', room: 'BEDROOM 1' }])
+    // the type is saved for every plan; the icon is only suggested, so nothing is on the plan
+    expect((await request(app).get('/api/icon-types')).body.icon_types).toHaveLength(1)
+    expect((await request(app).get(`/api/plans/${plan.id}`)).body.icons).toEqual([])
+    // the next run knows it, so placing it needs no making
+    sent = []
+    await request(app).post(`/api/plans/${plan.id}/agent`).send({ page: 1, instruction: 'x' })
+    expect(sent[0].messages[0].content).toMatch(/, parking, piano\./)
+  })
+
   it('tells the agent about the other page, and shows it that page when it asks', async () => {
     const look = {
       id: 'l1',

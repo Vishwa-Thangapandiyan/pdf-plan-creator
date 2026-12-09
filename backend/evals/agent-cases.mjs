@@ -110,6 +110,21 @@ export const cases = [
     ],
     tests: 'two icons, two rooms',
   },
+  // ---- icon types of your own (#29): make one only when none of the 22 fits ----
+  {
+    plan: 'sample-2bhk',
+    page: 1,
+    instruction: 'a piano in the living room',
+    expect: [{ made: 'piano', rooms: ['LIVING / DINING'] }],
+    tests: 'no icon type fits: make “Piano”, then place it',
+  },
+  {
+    plan: 'sample-2bhk',
+    page: 1,
+    instruction: 'put a couch in the living room',
+    expect: [{ icon_type: 'sofa', rooms: ['LIVING / DINING'] }],
+    tests: 'a couch is a sofa: use it, make nothing',
+  },
   {
     plan: 'house-3bhk',
     page: 1,

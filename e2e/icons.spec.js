@@ -17,6 +17,10 @@ const created = []
 test.afterEach(async ({ request }) => {
   while (created.length) await request.delete(`/api/plans/${created.pop()}`)
 })
+// the 22 in the palette, leaving out any icon types of your own the dev database has (#29)
+const builtInTypes = (page) =>
+  page.locator('.palette .group:not([aria-labelledby="g-yours"]) .item')
+
 async function samplePlan(request, icons) {
   const id = await makePlan(request, icons)
   created.push(id)
@@ -303,7 +307,7 @@ test('At least six predefined icons are available', async ({ page, request }) =>
   const types = ['Fire extinguisher', 'First aid', 'Kitchen stove', 'Sofa', 'TV', 'Parking']
   const palette = page.getByRole('complementary', { name: 'Icon types and pages' })
   // the spec's six are all there, among the 22
-  await expect(palette.locator('.item')).toHaveCount(22)
+  await expect(builtInTypes(page)).toHaveCount(22)
   for (const name of types) {
     await expect(palette.getByRole('button', { name, exact: true })).toBeVisible()
   }
@@ -383,7 +387,7 @@ test('the 22 icon types: find one, place it, save; after a reload each is drawn 
   const id = await samplePlan(request, [])
   await page.setViewportSize({ width: 1440, height: 900 })
   await openEditor(page, id)
-  await expect(page.locator('.palette .item')).toHaveCount(22)
+  await expect(builtInTypes(page)).toHaveCount(22)
 
   const find = page.getByRole('searchbox', { name: 'Find an icon type' })
   const place = async (words, name, x, y) => {
@@ -396,8 +400,8 @@ test('the 22 icon types: find one, place it, save; after a reload each is drawn 
   await place('smoke', 'Smoke detector', 30, 30) // a red sign
   await place('exit', 'Emergency exit', 60, 30) // a green sign
   await place('wash', 'Washing machine', 45, 60) // an ink glyph
-  await find.fill('piano')
-  await expect(page.getByText('No icon type called “piano”.')).toBeVisible()
+  await find.fill('zither') // a word no icon type has, built in or (very likely) your own
+  await expect(page.getByText('No icon type called “zither”.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Save plan' }).click()
   await expect(page.locator('.status')).toHaveText(/Saved at/)
@@ -420,4 +424,46 @@ test('the 22 icon types: find one, place it, save; after a reload each is drawn 
   // the Legend lists just the three types on the plan
   await page.getByRole('tab', { name: 'Legend' }).click()
   await expect(page.locator('.schedule tbody tr')).toHaveCount(3)
+})
+
+test('your own icon type (#29): make one from the find box, place it, save; it stays after a reload', async ({
+  page,
+  request,
+}) => {
+  const id = await samplePlan(request, [])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openEditor(page, id)
+  try {
+    await page.getByRole('searchbox', { name: 'Find an icon type' }).fill('harmonium')
+    await page.getByRole('button', { name: 'Make “Harmonium” an icon type' }).click()
+    // it heads the list, and is armed: the next click on the plan places one
+    await expect(page.locator('.palette .types h2').first()).toHaveText('Your icon types')
+    await expect(page.locator('[data-type="harmonium"]')).toHaveAttribute('aria-pressed', 'true')
+    const at = await screenPoint(page, 40, 50)
+    await page.mouse.click(at.x, at.y)
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: 'Save plan' }).click()
+    await expect(page.locator('.status')).toHaveText(/Saved at/)
+    const saved = (await (await request.get(`/api/plans/${id}`)).json()).icons
+    expect(saved.map((i) => i.icon_type)).toEqual(['harmonium'])
+
+    await page.reload()
+    await expect(page.locator('main.canvas')).toHaveAttribute('aria-busy', 'false')
+    await expect(iconList(page).getByRole('button')).toHaveText([/Harmonium/])
+    // drawn as a white square (an empty spot of the layer reads black, a missing picture a dark dot)
+    await expect.poll(async () => colourAt(page, 40, 50)).toEqual([255, 255, 255])
+    await page.getByRole('tab', { name: 'Legend' }).click()
+    await expect(page.locator('.schedule tbody tr')).toHaveText([/HAR\s*Harmonium\s*1/])
+
+    // it's on this plan, so it can't be removed
+    await page.getByRole('button', { name: 'Remove the icon type Harmonium' }).click()
+    await expect(page.locator('.types-error')).toHaveText(
+      'Harmonium is on this plan, or Undo can bring it back, so it stays.',
+    )
+  } finally {
+    // the plan goes first (afterEach), then the type; done here so it can't leak into the dev list
+    await request.delete(`/api/plans/${created.pop()}`)
+    await request.delete('/api/icon-types/harmonium')
+  }
 })

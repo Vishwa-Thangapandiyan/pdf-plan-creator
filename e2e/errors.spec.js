@@ -118,9 +118,11 @@ test('wrong requests get a sentence saying what to fix, never a server error', a
   const bad = await request.put(`/api/plans/${plan.id}`, {
     data: {
       name: plan.name,
-      icons: [{ icon_type: 'piano', page_number: 1, position_x: 5, position_y: 5 }],
+      // a key no icon type can have (keys are lower-case letters, digits and _), so this holds
+      // even when someone has made an icon type of their own called "Piano" (#29)
+      icons: [{ icon_type: 'Piano!', page_number: 1, position_x: 5, position_y: 5 }],
     },
   })
   expect(bad.status()).toBe(400)
-  expect((await bad.json()).error).toContain('piano')
+  expect((await bad.json()).error).toContain('Piano!')
 })

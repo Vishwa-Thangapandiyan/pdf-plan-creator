@@ -10,13 +10,14 @@ import {
   watch,
 } from 'vue'
 import { fetchPlan } from '@/api/plans'
+import { listIconTypes } from '@/api/icon-types'
 import { openPdf, pdfErrorText } from '@/pdf/pdf'
 import { useIconHistory, where } from '@/editor/icon-history'
 import { useSaving } from '@/editor/use-saving'
 import { usePageText } from '@/editor/page-text'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { count } from '@/format'
-import { ICON_TYPES } from '@/icon-types'
+import { ICON_TYPES, addIconTypes } from '@/icon-types'
 import { nudged, shortcutFor } from '@/editor/shortcuts'
 import AppShell from '@/components/AppShell.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -97,8 +98,10 @@ async function load() {
   selected.value = null
   armed.value = null
   try {
-    const loaded = await fetchPlan(id)
+    // your own icon types (#29) come first, so a plan with a "Piano" on it can be drawn
+    const [loaded, own] = await Promise.all([fetchPlan(id), listIconTypes()])
     if (mine !== loading) return
+    addIconTypes(own)
     plan.value = loaded
     page.value = pageFrom(pageInUrl, loaded.page_count)
     pageToUrl(page.value) // tidies an address that named a page this plan doesn't have
@@ -166,6 +169,9 @@ watch(
 )
 const iconsOn = (number) => history.icons.value.filter((icon) => icon.page_number === number)
 // the pages list counts the plan's icons and, apart, the suggestions waiting on each page
+// every icon type on this plan, suggestions and unsaved icons too, and any Undo can bring back:
+// your own can't be removed then
+const typesInUse = computed(() => [...history.typesKept.value])
 const iconCounts = computed(() =>
   Array.from(
     { length: pageCount.value },
@@ -496,6 +502,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :page-count="pageCount"
         :icon-counts="iconCounts"
         :suggested-counts="suggestedCounts"
+        :types-in-use="typesInUse"
         @shortcuts="showKeys = true"
         @place-centre="placeAtCentre"
       />

@@ -7,7 +7,7 @@ Each case is one instruction on one page of a sample plan (`samples/`). A placem
 
 | Model | Date | Agent | Passed | Placing | Asking | No text (scan, picture) | Another page | Median time |
 |---|---|---|---|---|---|---|---|---|
-| `nvidia/nemotron-3.5-super-vl-120b-a12b` | 2026-12-09 | `c0219f4` | **29/29** | 23/23 | 6/6 | 7/7 | 4/4 | 12s |
+| `nvidia/nemotron-3.5-super-vl-120b-a12b` | 2026-12-09 | `199b093` | **31/31** | 25/25 | 6/6 | 7/7 | 4/4 | 11.4s |
 | `stepfun-ai/step-5-preview` | 2026-12-06 | `e165c73` | **17/26** | 11/20 | 6/6 | 4/7 | 3/4 | 42.2s |
 
 ## Each case
@@ -25,6 +25,8 @@ Each case is one instruction on one page of a sample plan (`samples/`). A placem
 | house-3bhk p1 | a TV in the master bedroom | a new room name | ✓ | ✓ |
 | house-3bhk p1 | put a parking icon where the car goes | a room described, not named | ✓ | ✓ |
 | house-3bhk p1 | a stove in the kitchen and a first aid kit in the utility | two icons, two rooms | ✓ | ✗ error: The model didn’t answer within 120 seconds. Try again. |
+| sample-2bhk p1 | a piano in the living room | no icon type fits: make “Piano”, then place it | ✓ | – |
+| sample-2bhk p1 | put a couch in the living room | a couch is a sofa: use it, make nothing | ✓ | – |
 | house-3bhk p1 | put a sofa in the hall | Indian English: the hall is the living room | ✓ | ✓ |
 | house-3bhk p1 | put a TV in the bedroom | ambiguous: three bedrooms | ✓ | ✓ |
 | house-3bhk p1 | a fire extinguisher by the swimming pool | a room that isn’t there | ✓ | ✓ |

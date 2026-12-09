@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { mount, flushPromises, RouterLinkStub, enableAutoUnmount } from '@vue/test-utils'
 import EditorView from '../EditorView.vue'
 import { openPdf, drawPage } from '@/pdf/pdf'
+import { listIconTypes, makeIconType, removeIconTypeOnServer } from '@/api/icon-types'
+import { ICON_TYPES, removeIconType } from '@/icon-types'
 
 // jsdom can't run PDF.js or draw on a canvas, so a stand-in PDF opens instantly and "draws"
 // nothing. The real drawing is checked in a browser: e2e/editor.spec.js.
@@ -17,6 +19,14 @@ const pageText = vi.hoisted(() => ({
 vi.mock('@/api/plans', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchLabels: vi.fn(async () => pageText),
+}))
+
+// your own icon types (#29): none, unless a test says otherwise
+const ownTypes = vi.hoisted(() => ({ list: [] }))
+vi.mock('@/api/icon-types', () => ({
+  listIconTypes: vi.fn(async () => ownTypes.list),
+  makeIconType: vi.fn(),
+  removeIconTypeOnServer: vi.fn(),
 }))
 
 vi.mock('@/pdf/pdf', async (importOriginal) => {
@@ -142,9 +152,89 @@ describe('EditorView', () => {
     expect(wrapper.findAll('.palette .item').map((b) => b.text())).toEqual(['Shower'])
     await find.setValue('piano')
     expect(wrapper.findAll('.palette .item')).toHaveLength(0)
-    expect(wrapper.get('.types-none').text()).toBe('No icon type called “piano”.')
+    expect(wrapper.get('.types-none [role="status"]').text()).toBe('No icon type called “piano”.')
     await find.trigger('keydown', { key: 'Escape' })
     expect(wrapper.findAll('.palette .item')).toHaveLength(22)
+  })
+
+  describe('your own icon types (#29)', () => {
+    const piano = { key: 'piano', label: 'Piano', short: 'PNO' }
+    afterEach(() => {
+      ownTypes.list = []
+      for (const key of Object.keys(ICON_TYPES)) removeIconType(key) // only your own go
+    })
+    const ownItems = (wrapper) => wrapper.findAll('.own .item').map((b) => b.text())
+
+    it('makes one from the find box, lists it first under Your icon types, and arms it', async () => {
+      makeIconType.mockResolvedValueOnce({
+        icon_type: { key: 'harmonium', label: 'Harmonium', short: 'HAR', builtin: false },
+        made: true,
+      })
+      const { wrapper } = await openEditor({ status: 200, body: PLAN })
+      await wrapper.get('input[type="search"]').setValue('  harmonium ')
+      const make = wrapper.get('.types-none button')
+      expect(make.text()).toBe('Make “Harmonium” an icon type')
+      await make.trigger('click')
+      await flushPromises()
+      expect(makeIconType).toHaveBeenCalledWith('harmonium')
+      expect(wrapper.get('.palette .types h2').text()).toBe('Your icon types')
+      expect(ownItems(wrapper)).toEqual(['HARHarmonium'])
+      expect(wrapper.get('[data-type="harmonium"]').attributes('aria-pressed')).toBe('true')
+      expect(wrapper.get('input[type="search"]').element.value).toBe('')
+    })
+
+    it('a name that’s taken arms the type that has it; a refused name is shown', async () => {
+      makeIconType
+        .mockResolvedValueOnce({
+          icon_type: { key: 'sofa', label: 'Sofa', short: null, builtin: true },
+          made: false,
+        })
+        .mockRejectedValueOnce(new Error('Name the icon type in 1 to 40 letters.'))
+      const { wrapper } = await openEditor({ status: 200, body: PLAN })
+      const find = wrapper.get('input[type="search"]')
+      await find.setValue('couch') // no type is called "couch"; pretend the server knows better
+      await wrapper.get('.types-none button').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('[data-type="sofa"]').attributes('aria-pressed')).toBe('true')
+      expect(ownItems(wrapper)).toEqual([])
+
+      await find.setValue('???')
+      await wrapper.get('.types-none button').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('.types-error').text()).toBe('Name the icon type in 1 to 40 letters.')
+    })
+
+    it('opens a plan with one of your own on it, and won’t remove a type the plan uses', async () => {
+      ownTypes.list = [piano]
+      const icon = { id: 9, page_number: 1, icon_type: 'piano', position_x: 40, position_y: 50 }
+      const { wrapper } = await openEditor({
+        status: 200,
+        body: { ...PLAN, icons: [...PLAN.icons, icon] },
+      })
+      expect(listIconTypes).toHaveBeenCalled()
+      expect(ownItems(wrapper)).toEqual(['PNOPiano'])
+      await wrapper.get('[aria-label="Remove the icon type Piano"]').trigger('click')
+      expect(removeIconTypeOnServer).not.toHaveBeenCalled()
+      expect(wrapper.get('.types-error').text()).toBe(
+        'Piano is on this plan, or Undo can bring it back, so it stays.',
+      )
+    })
+
+    it('removes one the plan doesn’t use; the server’s refusal is shown', async () => {
+      ownTypes.list = [piano, { key: 'harp', label: 'Harp', short: 'HRP' }]
+      removeIconTypeOnServer
+        .mockResolvedValueOnce(null)
+        .mockRejectedValueOnce(new Error('Harp is on a plan, so it stays.'))
+      const { wrapper } = await openEditor({ status: 200, body: PLAN })
+      await wrapper.get('[aria-label="Remove the icon type Piano"]').trigger('click')
+      await flushPromises()
+      expect(removeIconTypeOnServer).toHaveBeenCalledWith('piano')
+      expect(ownItems(wrapper)).toEqual(['HRPHarp'])
+      await wrapper.get('[aria-label="Remove the icon type Harp"]').trigger('click')
+      await flushPromises()
+      expect(ownItems(wrapper)).toEqual(['HRPHarp'])
+      expect(wrapper.get('.types-error').text()).toBe('Harp is on a plan, so it stays.')
+    })
   })
 
   it('lists each page with its icon count, and the readout counts this page', async () => {

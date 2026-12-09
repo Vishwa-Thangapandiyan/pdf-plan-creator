@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import IconSchedule from '../IconSchedule.vue'
+import { addIconTypes, removeIconType } from '@/icon-types'
+import { nextTick } from 'vue'
 
 const icon = (page_number, icon_type) => ({
   key: `${page_number}-${icon_type}-${Math.random()}`,
@@ -56,6 +58,17 @@ describe('IconSchedule', () => {
     expect(more.attributes('aria-pressed')).toBe('true')
     await more.trigger('click')
     expect(wrapper.findAll('tbody tr')).toHaveLength(3)
+  })
+
+  it('counts and lists your own icon types too, as the agent makes them (#29)', async () => {
+    const wrapper = schedule({ icons: [...ICONS, icon(2, 'piano')] })
+    addIconTypes([{ key: 'piano', label: 'Piano', short: 'PNO' }])
+    await nextTick()
+    expect(wrapper.get('.schedule-more').text()).toBe('Show all 23 icon types')
+    expect(row(wrapper, 'Piano')).toEqual(['0', '1', '1'])
+    expect(wrapper.get('tbody tr:has(td) .tile-custom').text()).toBe('PNO')
+    wrapper.unmount() // the app never removes a type its plan shows, so the test doesn't either
+    removeIconType('piano')
   })
 
   it('an empty plan has no rows until asked, and still totals 0', () => {

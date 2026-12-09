@@ -4,6 +4,9 @@
 //   { expect: [{ icon_type: 'tv', rooms: ['LIVING / DINING'] }] }   place these, in one of these rooms
 //   { expect: [{ icon_type: 'tv', rooms: ['HOME OFFICE'], page: 3 }] } … on another page (#21)
 //   { expect: 'ask' }                                                 ask, and place nothing
+//   { expect: [{ made: 'piano', rooms: ['LIVING / DINING'] }] }      make an icon type whose
+//                                    name has "piano" in it, and place it there (#29)
+// An icon type made when no case asks for one fails the case: a couch is a sofa.
 // An expected icon goes on the case's own page unless it names another. The agent's result is
 // what runAgent() returns ({ suggestions, question, … }), and `roomsOn(page)` is the answer key
 // for a page: [{ name, box: [left, top, right, bottom] }] in percent.
@@ -46,21 +49,35 @@ export function scoreCase(testCase, result, roomsOn) {
   for (const want of testCase.expect) {
     const page = want.page ?? testCase.page
     const boxes = roomsOn(page).filter((room) => want.rooms.includes(room.name))
+    // a type it made counts when its name has the word in it ("Grand piano" for 'piano')
+    const madeOne = (key) =>
+      (result.newIconTypes ?? []).some(
+        (type) => type.key === key && type.label.toLowerCase().includes(want.made),
+      )
     const hit = placed.find(
       (p) =>
         !p.right &&
-        p.icon_type === want.icon_type &&
+        (want.made ? madeOne(p.icon_type) : p.icon_type === want.icon_type) &&
         p.page === page &&
         boxes.some((r) => inside(p.x, p.y, r.box)),
     )
     if (hit) hit.right = true
-    else missing.push(`${want.icon_type} in ${named(want.rooms.join(' or '), page)}`)
+    else {
+      const what = want.made ? `a new “${want.made}” type` : want.icon_type
+      missing.push(`${what} in ${named(want.rooms.join(' or '), page)}`)
+    }
   }
+  const needless = testCase.expect.some((want) => want.made)
+    ? []
+    : (result.newIconTypes ?? []).map((type) => type.label)
   const extra = placed.filter((p) => !p.right)
 
   if (missing.length > 0) {
     const asked = result.question ? ' (it asked instead)' : ''
     return { pass: false, why: `missing ${missing.join(', ')}${asked}`, placed }
+  }
+  if (needless.length > 0) {
+    return { pass: false, why: `made an icon type it didn’t need: ${needless.join(', ')}`, placed }
   }
   if (extra.length > 0) {
     const what = extra.map((p) => `${p.icon_type} in ${named(p.landed ?? 'no room', p.page)}`)

@@ -24,6 +24,13 @@
 .types .group-label{position:sticky;top:0;z-index:1;background:var(--surface);padding:6px var(--s-2);margin:0}
 .types .group + .group{margin-top:var(--s-3)}
 .types-none{padding:var(--s-3) var(--s-2);color:var(--muted);font-size:var(--fs-small)}
+.types-none .btn{margin-top:var(--s-2)}
+.types-error{margin:var(--s-2);color:var(--danger);font-size:var(--fs-small)}
+/* your own icon types (#29): the remove button shows on hover or focus, always on touch */
+.own{display:grid;grid-template-columns:1fr auto;align-items:center}
+.own .iconbtn{opacity:0;transition:opacity var(--dur-ui)}
+.own:hover .iconbtn,.own .iconbtn:focus-visible{opacity:1}
+@media (hover:none){.own .iconbtn{opacity:1}}
 .palette > .group{flex:0 0 auto;max-height:40%;overflow:auto;margin-top:var(--s-4);padding-top:var(--s-3);border-top:1px solid var(--border)}
 .schedule-more{margin-top:var(--s-2)}
 .item{display:grid;grid-template-columns:28px 1fr 14px;align-items:center;gap:10px;width:100%;height:40px;padding:0 var(--s-2);border:0;border-radius:var(--r-control);background:transparent;text-align:left;cursor:grab}

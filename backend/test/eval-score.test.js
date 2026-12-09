@@ -78,4 +78,24 @@ describe('roomAt', () => {
     expect(roomAt(rooms, 63, 58).name).toBe('KITCHEN')
     expect(roomAt(rooms, 5, 5)).toBeNull()
   })
+
+  it('passes an icon type it made, when the case asks for one (#29)', () => {
+    const piano = { page: 1, expect: [{ made: 'piano', rooms: ['LIVING / DINING'] }] }
+    const made = [{ key: 'grand_piano', label: 'Grand piano', short: 'GP' }]
+    const placed = [at('grand_piano', 40, 60)]
+    expect(scoreCase(piano, { ...result(placed), newIconTypes: made }, roomsOn)).toMatchObject({
+      pass: true,
+    })
+    // placed a type that wasn't made in this run: not what was asked
+    expect(scoreCase(piano, result([at('sofa', 40, 60)]), roomsOn).why).toBe(
+      'missing a new “piano” type in LIVING / DINING',
+    )
+  })
+
+  it('fails a case that made an icon type it didn’t need (a couch is a sofa)', () => {
+    const couch = { page: 1, expect: [{ icon_type: 'sofa', rooms: ['LIVING / DINING'] }] }
+    const made = [{ key: 'couch', label: 'Couch', short: 'COU' }]
+    const score = scoreCase(couch, { ...result([at('sofa', 40, 60)]), newIconTypes: made }, roomsOn)
+    expect(score).toMatchObject({ pass: false, why: 'made an icon type it didn’t need: Couch' })
+  })
 })

@@ -22,8 +22,9 @@ export function checkName(raw) {
 
 // The body of PUT /api/plans/:id: { name, icons: [{ page_number, icon_type, position_x, position_y }] }.
 // `pageCount` is how many pages the plan's PDF has (null for plans made before it was counted).
+// `iconTypes` is every icon type an icon may have: the 22, then your own (icon-type-store.js).
 // Returns the cleaned-up version, or throws an HttpError naming the first problem.
-export function checkSave(body, { pageCount = null } = {}) {
+export function checkSave(body, { pageCount = null, iconTypes = ICON_TYPES } = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw new HttpError(400, 'Send the plan as JSON: {"name": "...", "icons": [...]}.')
   }
@@ -38,14 +39,15 @@ export function checkSave(body, { pageCount = null } = {}) {
       `A plan can hold up to ${count(ICONS_MAX)} icons (this one has ${count(body.icons.length)}).`,
     )
   }
-  return { name, icons: body.icons.map((icon, index) => checkIcon(icon, index, pageCount)) }
+  return {
+    name,
+    icons: body.icons.map((icon, index) => checkIcon(icon, index, pageCount, iconTypes)),
+  }
 }
 
 const INT_MAX = 2147483647 // the largest integer Postgres stores
-const TYPES_LIST = ICON_TYPES.join(', ')
-
 // People count from 1, so the messages say "Icon 1" for the first icon in the list.
-function checkIcon(icon, index, pageCount) {
+function checkIcon(icon, index, pageCount, iconTypes) {
   const which = `Icon ${index + 1}`
   const fail = (message) => {
     throw new HttpError(400, `${which} ${message}`)
@@ -53,9 +55,10 @@ function checkIcon(icon, index, pageCount) {
   if (!icon || typeof icon !== 'object' || Array.isArray(icon)) fail("isn't an icon.")
 
   const { page_number, icon_type, position_x, position_y } = icon
-  if (icon_type === undefined) fail(`needs an icon_type: one of ${TYPES_LIST}.`)
-  if (!ICON_TYPES.includes(icon_type)) {
-    fail(`has an unknown icon type (${JSON.stringify(icon_type)}). Use one of: ${TYPES_LIST}.`)
+  const list = iconTypes.join(', ')
+  if (icon_type === undefined) fail(`needs an icon_type: one of ${list}.`)
+  if (!iconTypes.includes(icon_type)) {
+    fail(`has an unknown icon type (${JSON.stringify(icon_type)}). Use one of: ${list}.`)
   }
 
   if (page_number === undefined) fail('needs a page_number, counting pages from 1.')
@@ -92,8 +95,9 @@ export const PLACED_MAX = 30
 // The body of POST /api/plans/:id/agent: { "page": 1, "instruction": "put a fire extinguisher in
 // the kitchen" }, plus, when answering the agent's question, "follow_up": { "question": "…",
 // "answer": "…", "placed": [{ "icon_type": "tv", "room": "KITCHEN" }] }. `pageCount` is how many
-// pages the plan has. Returns { page, instruction, followUp } (followUp is null without one).
-export function checkAgentRequest(body, { pageCount }) {
+// pages the plan has; `iconTypes` every icon type there is. Returns { page, instruction, followUp }
+// (followUp is null without one).
+export function checkAgentRequest(body, { pageCount, iconTypes = ICON_TYPES }) {
   const {
     page,
     instruction: raw,
@@ -117,12 +121,16 @@ export function checkAgentRequest(body, { pageCount }) {
       `Send the page on screen, where the agent starts, as a number from 1 (this plan has ${pages}).`,
     )
   }
-  return { page, instruction, followUp: followUp === null ? null : checkFollowUp(followUp) }
+  return {
+    page,
+    instruction,
+    followUp: followUp === null ? null : checkFollowUp(followUp, iconTypes),
+  }
 }
 
 // The answer to the agent's question. The answer is what the person typed, so it has the same
 // limit as an instruction; the question came from the agent, so it gets more room.
-function checkFollowUp(followUp) {
+function checkFollowUp(followUp, iconTypes) {
   const { question, answer, placed = [] } = typeof followUp === 'object' ? followUp : {}
   const text = (value) => (typeof value === 'string' ? value.trim() : '')
   if (!text(question) || [...text(question)].length > QUESTION_MAX) {
@@ -138,7 +146,7 @@ function checkFollowUp(followUp) {
     )
   }
   const fine = (icon) =>
-    ICON_TYPES.includes(icon?.icon_type) && text(icon?.room) && icon.room.length <= 100
+    iconTypes.includes(icon?.icon_type) && text(icon?.room) && icon.room.length <= 100
   if (!Array.isArray(placed) || placed.length > PLACED_MAX || !placed.every(fine)) {
     throw new HttpError(
       400,

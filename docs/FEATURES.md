@@ -41,6 +41,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | Show the PDF with page navigation (‹ Page 1 of 2 ›, page thumbnails with icon counts) | Spec | 3 |
 | Six icon types in a sidebar: fire extinguisher and first aid (safety), kitchen stove, sofa, TV, parking | Spec | 3 |
 | 16 more, 22 in all, under five headings with a find box: safety signs (fire alarm call point, smoke detector, emergency exit, assembly point), furniture (bed, dining table, wardrobe, plant), kitchen and utility (fridge, sink, washing machine, water heater), bathroom (WC, shower), services (AC unit, electrical board). The agent can place every one | Ours | 7 (#23) |
+| **Your own icon types**: asked for something none of the 22 covers ("a piano"), the agent makes an icon type and places it; the find box makes one too ("Make “Harmonium” an icon type"). Kept for every plan under "Your icon types", drawn as up to 3 letters on a square, removable while no plan uses it | Ours (Vishwa, 9 Dec) | 7 (#29) |
 | Drag an icon onto the plan; see it immediately | Spec | 3 |
 | Move and delete icons | Spec | 3 |
 | Positions stored as % of the page, so zoom and window size never move an icon | Spec | 3 |

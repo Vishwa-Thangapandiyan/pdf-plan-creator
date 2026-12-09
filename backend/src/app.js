@@ -2,6 +2,7 @@ import path from 'node:path'
 import express from 'express'
 import { healthRouter } from './routes/health.js'
 import { plansRouter } from './routes/plans.js'
+import { iconTypesRouter } from './routes/icon-types.js'
 import { notFound, errorHandler } from './middleware/errors.js'
 
 // Builds the Express app without starting it. server.js starts it on a port; the tests
@@ -17,6 +18,7 @@ export function createApp({ db, uploadDir, maxUploadMb, chat, staticDir }) {
 
   app.use('/api', healthRouter({ db }))
   app.use('/api', plansRouter({ db, uploadDir, maxUploadMb, chat }))
+  app.use('/api', iconTypesRouter({ db }))
   if (staticDir) serveFrontend(app, staticDir)
 
   app.use(notFound)

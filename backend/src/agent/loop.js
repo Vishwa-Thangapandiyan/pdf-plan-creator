@@ -11,7 +11,7 @@
 
 import { HttpError } from '../http-error.js'
 import { ICON_TYPES } from '../icon-types.js'
-import { tools } from './tools.js'
+import { toolsFor } from './tools.js'
 import { roomLabels } from './rooms.js'
 import { checkPlacement, noSuchPage } from './validate.js'
 
@@ -26,12 +26,29 @@ export const AGENT_MAX_TOKENS = 8192
 export const CUT_OFF_REPLY =
   'The model ran out of room before it finished. Check that everything you asked for is here.'
 
-// The standing instructions, sent first on every run.
-export const SYSTEM_PROMPT = [
+// The standing instructions, sent first on every run: the icon types it may use (the 22 and your
+// own), and, when it can make icon types (#29), when to make one.
+export function systemPrompt(iconTypes = ICON_TYPES, { canMake = false } = {}) {
+  const making = canMake
+    ? [
+        'When the instruction asks for something that none of the icon types is (a piano, a',
+        'bookshelf), call create_icon_type with its name, then place it with the name it returns.',
+        'Use an existing type when one means the same thing: a couch is a sofa, a cooker is a',
+        'kitchen_stove, a toilet is a wc.',
+      ]
+    : []
+  return [
+    ...BASE_PROMPT.slice(0, 3),
+    `The icon types are: ${iconTypes.join(', ')}.`,
+    ...making,
+    ...BASE_PROMPT.slice(3),
+  ].join(' ')
+}
+
+const BASE_PROMPT = [
   'You suggest icons on a home floor plan for the person editing it.',
   'A plan can have several pages (one floor each). You are shown the page on screen and told the',
   'room labels on the other pages; to place an icon on another page, call look_at_page first.',
-  `The icon types are: ${ICON_TYPES.join(', ')}.`,
   'A position is the icon’s centre in percent (0–100) of the page’s width and height, from the',
   'top-left corner: the same unit as the text positions you are given. Never use pixels.',
   'Call place_icon once for each icon the instruction asks for, inside the room it names.',
@@ -40,7 +57,10 @@ export const SYSTEM_PROMPT = [
   'Place only what the instruction asks for.',
   'If you cannot place an icon with confidence, call ask_user instead of guessing.',
   'When every icon is placed, reply with one short sentence saying what you placed.',
-].join(' ')
+]
+
+// The prompt with the 22 icon types and no create_icon_type (the SDK comparison sends this one).
+export const SYSTEM_PROMPT = systemPrompt()
 
 // Runs one instruction on a plan, starting from the page on screen. `chat` is the model
 // (src/model/chat.js).
@@ -56,6 +76,9 @@ export const SYSTEM_PROMPT = [
 //   stoppedAtLimit: true if it was still calling tools when the turn limit came
 //   answers:     short answers the person can click, offered with the question ([] if none)
 //   lookedAt:    the other pages it looked at, like [3]
+//   newIconTypes: icon types of your own it made or reused this run, [{ key, label, short }]
+// `iconTypes` is every icon type it may place (the 22, then your own); `makeIconType(label, short)`
+// makes one (icon-type-store.js make()), or is left out to run without create_icon_type.
 // `followUp` is the person's answer to the agent's last question (see describePage).
 // `signal` stops the run: the route aborts it when the person presses Stop or leaves.
 export async function runAgent({
@@ -66,14 +89,19 @@ export async function runAgent({
   lookAt,
   instruction,
   followUp = null,
+  iconTypes = ICON_TYPES,
+  makeIconType = null,
   turnLimit = TURN_LIMIT,
   signal,
 }) {
+  const canMake = Boolean(makeIconType)
+  const types = [...iconTypes] // grows when it makes an icon type
+  const newIconTypes = []
   const labels = labelsOfEach[pageNumber - 1]
   const plan = { labelsOfEach, pageNumber }
   // The conversation so far. It grows every turn: the model's request, then our answers.
   const messages = [
-    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'system', content: systemPrompt(types, { canMake }) },
     {
       role: 'user',
       content: [
@@ -90,7 +118,7 @@ export async function runAgent({
   for (let turn = 1; turn <= turnLimit; turn++) {
     const { message, finishReason } = await askModel(chat, {
       messages,
-      tools,
+      tools: toolsFor(types, { canMake }),
       temperature: 0,
       maxTokens: AGENT_MAX_TOKENS,
       signal,
@@ -109,6 +137,7 @@ export async function runAgent({
           reply: CUT_OFF_REPLY,
           stoppedAtLimit: false,
           lookedAt,
+          newIconTypes,
         }
       }
       throw new HttpError(
@@ -128,14 +157,26 @@ export async function runAgent({
     // No tool calls: the model has finished and answered in words.
     if (calls.length === 0) {
       const reply = message.content?.trim() || null
-      return { suggestions, question: null, answers: [], reply, stoppedAtLimit: false, lookedAt }
+      return {
+        suggestions,
+        question: null,
+        answers: [],
+        reply,
+        stoppedAtLimit: false,
+        lookedAt,
+        newIconTypes,
+      }
     }
 
     // Run every tool it asked for, and answer each one by its id.
     let asked = null
     const looking = [] // pages it asked to see this turn
     for (const call of calls) {
-      const outcome = runTool(call, { seen, looking, labelsOfEach })
+      // create_icon_type writes to the database, so it's the one tool that waits
+      const outcome =
+        call.function?.name === 'create_icon_type' && canMake
+          ? await makeType(call, { makeIconType, types, newIconTypes })
+          : runTool(call, { seen, looking, labelsOfEach, iconTypes: types, canMake })
       if (outcome.icon) suggestions.push(outcome.icon)
       if (outcome.question) asked = outcome
       if (outcome.look) looking.push(outcome.look)
@@ -146,7 +187,15 @@ export async function runAgent({
     // follow-up to the same instruction.
     if (asked) {
       const { question, answers } = asked
-      return { suggestions, question, answers, reply: null, stoppedAtLimit: false, lookedAt }
+      return {
+        suggestions,
+        question,
+        answers,
+        reply: null,
+        stoppedAtLimit: false,
+        lookedAt,
+        newIconTypes,
+      }
     }
 
     // The pages it asked to see. A tool's answer can only be text, so each picture goes in a
@@ -165,7 +214,15 @@ export async function runAgent({
     }
   }
 
-  return { suggestions, question: null, answers: [], reply: null, stoppedAtLimit: true, lookedAt }
+  return {
+    suggestions,
+    question: null,
+    answers: [],
+    reply: null,
+    stoppedAtLimit: true,
+    lookedAt,
+    newIconTypes,
+  }
 }
 
 // One model call. A reply cut off mid-thought (no tool calls, and finish_reason "length") is
@@ -186,7 +243,10 @@ export const PAGES_SEEN_MAX = 4
 //   seen:    Map of page number → labels, for the pages the model has seen
 //   looking: the pages it has asked to see this turn (their pictures come after the tool answers)
 // Returns { result, icon?, question?, answers?, look? }.
-export function runTool(call, { seen, looking = [], labelsOfEach }) {
+export function runTool(
+  call,
+  { seen, looking = [], labelsOfEach, iconTypes = ICON_TYPES, canMake = false },
+) {
   const name = call.function?.name
   let args
   try {
@@ -198,7 +258,12 @@ export function runTool(call, { seen, looking = [], labelsOfEach }) {
 
   if (name === 'place_icon') {
     // The harness: every placement is checked before it becomes a suggestion (validate.js).
-    const { icon, error } = checkPlacement(args, { seen, pageCount: labelsOfEach.length })
+    const { icon, error } = checkPlacement(args, {
+      seen,
+      pageCount: labelsOfEach.length,
+      iconTypes,
+      canMake,
+    })
     if (error) return { result: `Error: ${error}` }
     return {
       icon,
@@ -236,8 +301,51 @@ export function runTool(call, { seen, looking = [], labelsOfEach }) {
     return { look: page, result: `Page ${page} is in the next message.` }
   }
 
+  const names = canMake
+    ? 'place_icon, look_at_page, ask_user or create_icon_type'
+    : 'place_icon, look_at_page or ask_user'
+  return { result: `Error: there’s no tool called ${name}. Use ${names}.` }
+}
+
+// The most icon types it may make for one instruction: a confused model can't fill the palette.
+export const NEW_TYPES_MAX = 3
+
+// create_icon_type (#29): makes the icon type, or finds the one with that name, and says which
+// name to place it with. A built-in type ("Sofa") is pointed out, not made again. The new type
+// joins `types`, so place_icon accepts it from now on, and `newIconTypes`, for the editor.
+export async function makeType(call, { makeIconType, types, newIconTypes }) {
+  let args
+  try {
+    args = JSON.parse(call.function?.arguments || '{}')
+  } catch {
+    return { result: 'Error: the inputs for create_icon_type weren’t valid JSON. Send them again.' }
+  }
+  if (newIconTypes.length >= NEW_TYPES_MAX) {
+    return {
+      result: `Error: you’ve made ${NEW_TYPES_MAX} icon types for this instruction, the most at once. Place what you have, or call ask_user.`,
+    }
+  }
+  let type, made
+  try {
+    ;({ type, made } = await makeIconType(args.label, args.short))
+  } catch (err) {
+    if (err instanceof HttpError) return { result: `Error: ${err.message}` } // a bad name, or full
+    throw err
+  }
+  if (type.builtin) {
+    return {
+      result: `There’s already an icon type for that: ${type.key}. Place it with place_icon.`,
+    }
+  }
+  if (!types.includes(type.key)) types.push(type.key)
+  if (!newIconTypes.some((own) => own.key === type.key)) {
+    newIconTypes.push({ key: type.key, label: type.label, short: type.short })
+  }
+  const what = `${type.key} (“${type.label}”)`
   return {
-    result: `Error: there’s no tool called ${name}. Use place_icon, look_at_page or ask_user.`,
+    result: made
+      ? `Made the icon type ${what}. Now place it: place_icon with icon_type "${type.key}".`
+      : `The icon type ${what} already exists. Place it: place_icon with icon_type "${type.key}".`,
   }
 }
 

@@ -17,6 +17,8 @@ import { loadConfig } from '../src/config.js'
 import { createChat } from '../src/model/chat.js'
 import { readAllLabels, readPage } from '../src/pages/read-page.js'
 import { runAgent } from '../src/agent/loop.js'
+import { ICON_TYPES } from '../src/icon-types.js'
+import { cleanLabel, keyFor, shortFor } from '../src/icon-type-store.js'
 import { cases } from '../evals/agent-cases.mjs'
 import { scoreCase } from '../evals/score.mjs'
 import { plans } from '../../samples/plans/index.mjs'
@@ -57,6 +59,23 @@ async function planOf(planId) {
   return read.get(planId)
 }
 
+// Icon types made in one case (#29), kept in memory: the eval never writes to the database.
+// Each case starts with the 22 only. Mirrors icon-type-store.js make().
+function memoryTypes() {
+  const made = new Map()
+  return async (rawLabel, rawShort) => {
+    const label = cleanLabel(rawLabel)
+    const key = keyFor(label)
+    if (ICON_TYPES.includes(key)) {
+      return { type: { key, label, short: null, builtin: true }, made: false }
+    }
+    if (made.has(key)) return { type: made.get(key), made: false }
+    const type = { key, label, short: shortFor(label, rawShort), builtin: false }
+    made.set(key, type)
+    return { type, made: true }
+  }
+}
+
 async function runCase(testCase) {
   const { plan, labelsOfEach, pictureOf } = await planOf(testCase.plan)
   const roomsOn = (number) => plan.pages.find((p) => p.number === number)?.rooms ?? []
@@ -74,6 +93,7 @@ async function runCase(testCase) {
       pageNumber: testCase.page,
       lookAt: pictureOf,
       instruction: testCase.instruction,
+      makeIconType: memoryTypes(),
     })
     const score = scoreCase(testCase, result, roomsOn)
     return {

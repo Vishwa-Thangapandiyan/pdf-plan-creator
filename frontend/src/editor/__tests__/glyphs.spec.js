@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { glyphSvg, loadGlyphs, symbolsFrom } from '../glyphs'
+import { glyphSvg, loadGlyphs, ownGlyphSvg, symbolsFrom } from '../glyphs'
+import { addIconTypes, removeIconType } from '@/icon-types'
 
 const SPRITE = `<svg xmlns="http://www.w3.org/2000/svg">
 <symbol id="i-ext" viewBox="0 0 24 24"><path d="M12 7.5V5"/></symbol>
@@ -20,6 +21,15 @@ describe('icon pictures for the canvas', () => {
     expect(svg).toContain('fill="#b3261e"')
     expect(svg).toContain('stroke="#fff" stroke-width="2"')
     expect(svg).toContain('<path d="M1 1"/>')
+  })
+
+  it('draws your own icon type as its letters on a white square, never a safety colour (#29)', () => {
+    expect(ownGlyphSvg('PNO')).toContain('fill="#fff" stroke="#131416"')
+    expect(ownGlyphSvg('PNO')).toMatch(/>PNO<\/text>/)
+    addIconTypes([{ key: 'piano', label: 'Piano', short: 'PNO' }])
+    expect(glyphSvg('piano', '')).toBe(ownGlyphSvg('PNO'))
+    expect(Object.keys(symbolsFrom(SPRITE))).not.toContain('piano') // not in the sprite
+    removeIconType('piano')
   })
 
   it('draws first aid on a green tile with a bolder cross', () => {

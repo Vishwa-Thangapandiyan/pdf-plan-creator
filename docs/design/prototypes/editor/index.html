@@ -36,6 +36,13 @@
 .types .group-label{position:sticky;top:0;z-index:1;background:var(--surface);padding:6px var(--s-2);margin:0}
 .types .group + .group{margin-top:var(--s-3)}
 .types-none{padding:var(--s-3) var(--s-2);color:var(--muted);font-size:var(--fs-small)}
+.types-none .btn{margin-top:var(--s-2)}
+.types-error{margin:var(--s-2);color:var(--danger);font-size:var(--fs-small)}
+/* your own icon types (#29): the remove button shows on hover or focus, always on touch */
+.own{display:grid;grid-template-columns:1fr auto;align-items:center}
+.own .iconbtn{opacity:0;transition:opacity var(--dur-ui)}
+.own:hover .iconbtn,.own .iconbtn:focus-visible{opacity:1}
+@media (hover:none){.own .iconbtn{opacity:1}}
 .palette > .group{flex:0 0 auto;max-height:40%;overflow:auto;margin-top:var(--s-4);padding-top:var(--s-3);border-top:1px solid var(--border)}
 .schedule-more{margin-top:var(--s-2)}
 .item{display:grid;grid-template-columns:28px 1fr 14px;align-items:center;gap:10px;width:100%;height:40px;padding:0 var(--s-2);border:0;border-radius:var(--r-control);background:transparent;text-align:left;cursor:grab}
@@ -390,12 +397,15 @@ const TYPES = {
   ac_unit:           { label: 'AC unit', plural: 'AC units', sym: 'i-ac', kind: 'ink', group: 'services' },
   electrical_board:  { label: 'Electrical board', plural: 'electrical boards', sym: 'i-board', kind: 'ink', group: 'services' },
   parking:           { label: 'Parking', plural: 'parking', sym: 'i-park', kind: 'ink', group: 'services' },
+  // your own icon types (#29): made by the agent, or from the find box; drawn as letters
+  piano:             { label: 'Piano', plural: 'pianos', short: 'PNO', kind: 'custom', group: 'yours' },
 };
-const GROUPS = [['safety', 'Safety'], ['furniture', 'Furniture'], ['kitchen', 'Kitchen and utility'], ['bathroom', 'Bathroom'], ['services', 'Services and outside']];
+const GROUPS = [['yours', 'Your icon types'], ['safety', 'Safety'], ['furniture', 'Furniture'], ['kitchen', 'Kitchen and utility'], ['bathroom', 'Bathroom'], ['services', 'Services and outside']];
 const KEYED = ['fire_extinguisher', 'first_aid', 'kitchen_stove', 'sofa', 'tv', 'parking']; // keys 1–6: the spec's six
 let finding = '';
 let allTypes = false; // the schedule: only icon types on the plan, or all 22
 let icons = [
+  { id: 20, type: 'piano', page: 1, x: 37.5, y: 66, room: 'Living / dining' },
   { id: 1, type: 'kitchen_stove', page: 1, x: 68.45, y: 50.51, room: 'Kitchen' },
   { id: 2, type: 'first_aid', page: 1, x: 70.24, y: 75.76, room: 'Utility' },
   { id: 3, type: 'parking', page: 1, x: 14.88, y: 74.07, room: 'Car parking' },
@@ -420,6 +430,7 @@ let selected = mode === 'view' || state === 'placing' || SAMPLE ? null : +(new U
 
 const glyph = (t, size, plan) => {
   const T = TYPES[t];
+  if (T.kind === 'custom') return `<span class="tile tile-custom">${T.short}</span>`;
   if (T.kind === 'ink') {
     const s = size + 4;
     return plan
@@ -439,9 +450,11 @@ function renderPalette() {
   const q = finding.trim().toLowerCase();
   const html = GROUPS.map(([g, label]) => {
     const ts = Object.keys(TYPES).filter(t => TYPES[t].group === g && (!q || TYPES[t].label.toLowerCase().includes(q)));
-    return ts.length ? `<section class="group" aria-labelledby="g-${g}"><h2 class="group-label" id="g-${g}">${label}</h2>${ts.map(item).join('')}</section>` : '';
+    const row = t => g === 'yours' ? `<div class="own">${item(t)}<button class="iconbtn iconbtn-sm" data-remove="${t}" aria-label="Remove the icon type ${TYPES[t].label}" title="Remove"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-close"/></svg></button></div>` : item(t);
+    return ts.length ? `<section class="group" aria-labelledby="g-${g}"><h2 class="group-label" id="g-${g}">${label}</h2>${ts.map(row).join('')}</section>` : '';
   }).join('');
-  $('#types').innerHTML = html || `<p class="types-none">No icon type called “${finding.trim()}”.</p>`;
+  const name = finding.trim();
+  $('#types').innerHTML = html || `<div class="types-none"><p>No icon type called “${name}”.</p><button class="btn btn-secondary btn-sm" id="make-type">Make “${name[0].toUpperCase() + name.slice(1)}” an icon type</button></div>`;
 }
 function renderPages() {
   $('#pages').innerHTML = [1, 2].map(p => {
@@ -553,6 +566,22 @@ function decide(act, id) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) decide(b.dataset.act, b.dataset.id); });
 $('#find').addEventListener('input', e => { finding = e.target.value; renderPalette(); });
+// make an icon type from the find box; remove one of your own (refused while the plan uses it)
+$('#types').addEventListener('click', e => {
+  if (e.target.closest('#make-type')) {
+    const label = finding.trim()[0].toUpperCase() + finding.trim().slice(1);
+    const key = label.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const words = label.split(/\s+/);
+    TYPES[key] = { label, plural: label.toLowerCase() + 's', short: (words.length > 1 ? words.map(w => w[0]).join('') : label.slice(0, 3)).toUpperCase().slice(0, 3), kind: 'custom', group: 'yours' };
+    finding = ''; $('#find').value = ''; renderPalette();
+  }
+  const rm = e.target.closest('[data-remove]');
+  if (rm) {
+    const t = rm.dataset.remove;
+    if (icons.some(i => i.type === t)) { rm.closest('.own').insertAdjacentHTML('afterend', `<p class="hint" role="status">${TYPES[t].label} is on this plan, or Undo can bring it back, so it stays.</p>`); return; }
+    delete TYPES[t]; renderPalette();
+  }
+});
 $('#schedule-more').addEventListener('click', () => { allTypes = !allTypes; renderSchedule(); });
 // hovering a suggestion row points at its icon on the plan
 $('#thread').addEventListener('mouseover', e => {

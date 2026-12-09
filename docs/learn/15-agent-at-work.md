@@ -34,6 +34,8 @@ flowchart LR
 | the pages list says "1 suggestion" under the page it waits on | `PageList.vue` |
 | moving it drops the agent's room and "at the entrance": they no longer describe it | `icon-history.js` |
 
+**Asked for something no icon type covers** (*"a piano"*), the agent makes one (`12-agent-code.md` §5). The reply carries it as `new_icon_types`; the panel adds it to the palette under **Your icon types** before drawing the suggestion, and says *"Piano is a new icon type, in Your icon types."* The type stays even if you reject the piano: remove it with its × in the palette (refused while this plan, its Undo, or any saved plan still has one).
+
 The panel itself is `frontend/src/components/editor/AgentPanel.vue`. There's no Python version of this part: it's the browser side, and in a Python project it would be whatever UI you build. The idea carries over, though: **the model only ever suggests, and a person decides.**
 
 <details><summary>More: answering the agent's question, and Stop</summary>
@@ -162,12 +164,12 @@ You change one word in the prompt. Did the agent get better or worse? Trying two
 | Piece | File | Python cousin |
 |---|---|---|
 | The plans, and a box per room (the answer key) | `samples/plans/index.mjs` | a dict of `{room: (left, top, right, bottom)}` |
-| 29 cases: instruction, page, what a good agent does | `backend/evals/agent-cases.mjs` | a list of dicts, like pytest's `parametrize` |
+| 31 cases: instruction, page, what a good agent does | `backend/evals/agent-cases.mjs` | a list of dicts, like pytest's `parametrize` |
 | Scoring one case | `backend/evals/score.mjs` | a pure function you unit-test |
 | Running every case on one model | `backend/scripts/eval-agent.mjs` | a script with `argparse` |
 | The scores, one column per model | `docs/evals/agent-scores.md` | a report the script writes |
 
-**A placement is right when it lands inside the right room's box.** The position decides, not the room the model named, so "KITCHEN at 40, 60" (which is in the living room) fails. An "ask" case passes when it asks and places nothing.
+**A placement is right when it lands inside the right room's box.** The position decides, not the room the model named, so "KITCHEN at 40, 60" (which is in the living room) fails. An "ask" case passes when it asks and places nothing. A case can also expect a **made** icon type (`{ made: 'piano', rooms: [...] }`: a new type whose name has "piano" in it), and any case that doesn't expect one fails if the agent made one anyway (*"a couch"* must be a sofa). The eval keeps made types in memory, so it never writes to your database.
 
 ```python
 def inside(x, y, box):
