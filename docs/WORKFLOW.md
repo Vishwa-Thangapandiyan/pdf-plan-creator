@@ -23,7 +23,7 @@ flowchart LR
 
 ## Now
 
-**Step 5 is merged and tagged `step-5`** (9 Dec 2026). Next: the app in Docker (one command runs the app and Postgres), then Step 7 on branch `step-7-extras`. Vishwa's key is in `.env` (1 Dec 2026).
+**Step 5 is merged and tagged `step-5`** (9 Dec 2026). Now: Step 7 on branch `step-7-extras`, in the order of its list. Vishwa's key is in `.env` (1 Dec 2026).
 
 ## Gates: what closes a step
 
@@ -169,7 +169,9 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 
 Vishwa's call on 5 Dec 2026, after re-reading the spec PDF together: the spec is met, and these make the app richer. Same task loop and gate as the other steps.
 
+- [ ] The whole app in Docker: `docker compose up` runs the app and Postgres, PDFs kept in a volume (Vishwa, 9 Dec: Docker rather than Vercel, whose function limits don't fit 20MB uploads or PDFs on disk) · #28
 - [ ] 16 more icon types: safety signs (emergency exit, fire alarm call point, smoke detector, assembly point), furniture (bed, dining table, wardrobe, plant), kitchen and utility (fridge, washing machine, sink, water heater), bathroom and services (WC, shower, AC unit, electrical board) · #23
+- [ ] Your own icon types: asked for something no icon type covers ("a piano"), the agent creates a new icon type, a labelled tile, saved and shown in the sidebar for every plan (Vishwa, 9 Dec) · #29
 - [ ] Export the plan as a PDF with its icons: a new copy, the stored original never changed (the spec's §8 lists export as not required) · #24
 - [ ] Design taste pass: an independent critique of every screen, then the fixes, prototype first · #25
 - [ ] Bigger agent eval: ~30 varied plans from CubiCasa5K (CC BY-NC), answer boxes from their room outlines, every model re-run · #26
