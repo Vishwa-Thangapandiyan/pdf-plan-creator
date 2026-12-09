@@ -1,0 +1,15 @@
+# Only what the Dockerfile copies goes to the build. Everything else stays out:
+# node_modules (installed fresh inside), .env and its key, uploads, tests, docs.
+*
+!backend/package.json
+!backend/package-lock.json
+!backend/src/
+!backend/migrations/
+!backend/scripts/migrate.js
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/vite.config.js
+!frontend/src/
+!frontend/public/
+!samples/*.pdf

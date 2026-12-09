@@ -70,4 +70,4 @@ sequenceDiagram
 </details>
 
 ## Try it
-Stop the database with `podman compose down`, then reload http://localhost:5173. Which words appear, and which file chose them? Open http://localhost:3000/api/health too, and note its status code in the browser's Network tab. Start the database again with `podman compose up -d`.
+Stop the database with `podman compose down`, then reload http://localhost:5173. Which words appear, and which file chose them? Open http://localhost:3000/api/health too, and note its status code in the browser's Network tab. Start the database again with `podman compose up -d db`.

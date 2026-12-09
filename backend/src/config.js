@@ -29,6 +29,9 @@ export function loadConfig(env = process.env) {
     // Relative to the project root, wherever the server is started from.
     uploadDir: path.resolve(PROJECT_ROOT, env.UPLOAD_DIR || 'backend/uploads'),
     maxUploadMb,
+    // The built frontend, served by this server (the Docker image sets it). Unset in development,
+    // where Vite serves the frontend.
+    staticDir: env.STATIC_DIR ? path.resolve(PROJECT_ROOT, env.STATIC_DIR) : null,
     model: modelSettings(env),
   }
 }

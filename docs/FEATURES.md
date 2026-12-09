@@ -99,6 +99,11 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 ## Quality and delivery (Step 6, alongside)
 Sample plans (one free-to-use from online, three drawn to IS 962), Playwright tests for every acceptance criterion, README and API docs, a short demo video, and the learning docs.
 
+## Running it
+| Feature | Source | Step |
+|---|---|---|
+| `docker compose up` runs the whole app (the server with the built pages, and Postgres) on http://localhost:8080; plans and PDFs kept in volumes; the agent's key read from `.env` when present | Ours (spec §10 asks for setup instructions) | 7 (#28) |
+
 ## Later (v2)
 Editing on a phone; saving the chat; search and sort on the dashboard once there are more than about 12 plans.
 

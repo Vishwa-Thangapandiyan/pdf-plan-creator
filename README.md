@@ -86,7 +86,25 @@ Every tool call is checked before it becomes a suggestion. A wrong one goes back
 
 ---
 
-## Run it
+## Run it with one command (Docker)
+
+**You need:** [Docker](https://docs.docker.com/get-docker/), or [Podman](https://podman.io/) with `podman-compose`. Nothing else: Node, the packages and Postgres all come inside the containers.
+
+```bash
+git clone https://github.com/Vishwa-Thangapandiyan/pdf-plan-creator.git
+cd pdf-plan-creator
+docker compose up --build          # or: podman compose up --build
+```
+
+Open **http://localhost:8080**. The first build takes a minute or two; later starts take seconds.
+
+- **The agent** needs a free key from [build.nvidia.com](https://build.nvidia.com): `cp .env.example .env`, put the key in `NVIDIA_API_KEY`, and run the command again. Everything else works without it.
+- **To stop:** `Ctrl+C`, then `docker compose down`. Your plans and their PDFs stay in two volumes; `docker compose down -v` deletes them.
+- **Port 5432 already taken** by another Postgres? Add `DB_PORT=5433` to `.env`.
+
+How it's built: `Dockerfile`, `compose.yaml`, and `docs/learn/16-docker.md`.
+
+## Run it for development
 
 **You need:** Node 24 ([nvm](https://github.com/nvm-sh/nvm)), [Podman](https://podman.io/) with `podman-compose` for the database, and Chromium or Chrome for the browser tests. For the agent, a free API key from [build.nvidia.com](https://build.nvidia.com).
 
@@ -95,7 +113,7 @@ git clone https://github.com/Vishwa-Thangapandiyan/pdf-plan-creator.git
 cd pdf-plan-creator
 nvm install                        # Node 24, from .nvmrc
 cp .env.example .env               # then put your NVIDIA key in NVIDIA_API_KEY (only the agent needs it)
-podman compose up -d               # Postgres 18 on localhost:5432
+podman compose up -d db            # only the database: Postgres 18 on localhost:5432
 
 npm install
 npm install --prefix backend
