@@ -23,7 +23,7 @@ flowchart LR
 
 ## Now
 
-**Step 5 is merged and tagged `step-5`** (9 Dec 2026). Now: Step 7 on branch `step-7-extras`, in the order of its list. Vishwa's key is in `.env` (1 Dec 2026).
+**Step 7 is merged and tagged `step-7`** (10 Dec 2026): every step is done. Left for Vishwa: submitting the repo link, and the teach-back on docs 12, 15 and 16 (for interviews; not needed to submit). Vishwa's key is in `.env` (1 Dec 2026).
 
 ## Gates: what closes a step
 
@@ -175,4 +175,6 @@ Vishwa's call on 5 Dec 2026, after re-reading the spec PDF together: the spec is
 - [x] Export the plan as a PDF with its icons: a new copy, the stored original never changed (the spec's §8 lists export as not required) · #24: `GET /api/plans/:id/export` draws the saved icons onto a copy with pdf-lib (`@cantoo/pdf-lib`, the maintained fork), as vector shapes from the editor's sprite, upright on pages saved turned (tests read the PDF back with PDF.js at 0°, 90°, 180°, 270°, and with an offset crop box); about 3% of the page's longer side. Download PDF in the viewer and the editor; unsaved changes ask first (Save and download / Download the saved plan). Prototype first. Checked in the Docker image too. Tests: backend 276, frontend 310, e2e 35
 - [x] Design taste pass: an independent critique of every screen, then the fixes, prototype first · #25: 31/40 on wide screens; the P0 (the viewer squeezed on a tablet), three P2s and five P3s fixed, each with a test (`docs/design/reviews/step-7.md`). Tests: frontend 315, e2e 35
 - [x] Bigger agent eval: ~30 varied plans from CubiCasa5K (CC BY-NC), answer boxes from their room outlines, every model re-run · #26: 30 plans, ten per style, picked by a fixed shuffle and checked by eye (five swapped: neighbouring flats, repeats); rooms scored by their real outlines (polygons); 30 cases made from each plan's rooms. Main model (nemotron) 48/61: 30/31 drawn, 18/30 real; step-5-preview 31/61 with 21 timeouts on the free tier (`docs/evals/agent-scores.md`). Found on the way: 9 of the PDFs printed an empty second page; fixed and tested. Tests: backend 278
+
+*Gate 7 record (10 Dec 2026):* every task above passed its own gate (tests, the anti-slop gate on each UI change, an independent critique for #25: 31/40). Vishwa tested the app himself, in dev and in Podman on :8080 (Download PDF, the tablet viewer, the palette keys), and gave his OK to merge. Final counts: backend 278, frontend 315, e2e 35; eval 48/61 on the main model. The teach-back is deferred to after submission. Merged and tagged `step-7`.
 
