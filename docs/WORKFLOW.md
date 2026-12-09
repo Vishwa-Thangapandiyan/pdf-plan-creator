@@ -23,7 +23,7 @@ flowchart LR
 
 ## Now
 
-**Step 5: AI agent** (build mode since 3 Dec 2026: Claude writes `backend/src/agent/` too, and Vishwa learns it by reading `docs/learn/12-agent-code.md` and `15-agent-at-work.md`, which put the Python version beside each idea), on branch `step-5-agent`. Vishwa's key is in `.env` (1 Dec 2026). Next is the first unticked task below. Step 4 is merged and tagged `step-4`.
+**Step 5 is merged and tagged `step-5`** (9 Dec 2026). Next: the app in Docker (one command runs the app and Postgres), then Step 7 on branch `step-7-extras`. Vishwa's key is in `.env` (1 Dec 2026).
 
 ## Gates: what closes a step
 
@@ -153,6 +153,8 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 - [x] Room name in the editor readout (deferred from Gate 3; needs #3) · #10: "near KITCHEN" under the selected icon's name, from the nearest room label within 15% of the page (`editor/page-text.js`); nothing when no label is near. Anti-slop gate: lint 0/0, inspect 0 FAIL (2 WARN as #8), impeccable 0
 
 **Gate 5 also needs:** the agent eval (below) run on every candidate model, with scores recorded.
+
+*Gate 5 record (9 Dec 2026):* tests green: backend 229, frontend 290, e2e 32; eval 24/26 (Nemotron 3.5 VL). The small fixes deferred from earlier gates are done (#16 phone zoom, #17 page count, #18 rulers kept in view, #19 page in the address). Vishwa's OK given; merged and tagged `step-5`. The in-depth teach-back on `docs/learn/12` and `15` comes after submission (Vishwa's call): every "Check yourself" question, and gaps become edits to the docs.
 
 ## Step 6: Quality and delivery (alongside)
 
