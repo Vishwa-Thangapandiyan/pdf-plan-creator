@@ -128,6 +128,7 @@ const shortcut = (type) =>
           >
             <IconTile :type="type" />
             <span>{{ ICON_TYPES[type].label }}</span>
+            <span v-if="shortcut(type)" class="key" aria-hidden="true">{{ shortcut(type) }}</span>
             <AppIcon class="grip" name="grip" :size="14" />
           </button>
           <button

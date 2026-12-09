@@ -64,7 +64,7 @@ export const SHEET = [
   { does: 'Stop placing, or deselect', keys: [['Esc']] },
   { does: 'Move the selected icon 0.1% (with Shift, 1%)', keys: [['←'], ['→'], ['↑'], ['↓']] },
   {
-    does: 'Choose fire extinguisher, first aid, kitchen stove, sofa, TV or parking',
+    does: 'Choose fire extinguisher, first aid, kitchen stove, sofa, TV or parking (the number beside each in the list)',
     keys: [['1'], ['…'], ['6']],
   },
   { does: 'Delete the selected icon', keys: [['Delete']] },

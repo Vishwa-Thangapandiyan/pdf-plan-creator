@@ -101,6 +101,12 @@ describe('PlansView: the register', () => {
       '9 icons: no fire extinguishers, 2 first aid',
     )
     expect(first.get('.tally .total').text()).toBe('9 in all')
+    // what the two tiles count, on hover too, not only for screen readers
+    expect(first.get('.tally').attributes('title')).toBe(
+      first.get('.tally').attributes('aria-label'),
+    )
+    // the phone line, mid-sentence: "saved today", not "saved Today"
+    expect(first.get('.name .phone').text()).toMatch(/^9 icons · saved today, \d\d:\d\d$/)
     expect(first.get('.col-created').text()).toBe('21 Nov 2026')
     expect(first.get('.col-saved strong').text()).toMatch(/^Today, \d\d:\d\d$/)
     expect(second.get('.col-icons').text()).toBe('No icons yet')

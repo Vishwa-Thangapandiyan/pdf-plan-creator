@@ -49,6 +49,18 @@ describe('CreatePlanDialog', () => {
     )
   })
 
+  it('asks for a name once the box is cleared, instead of a hint about the file name', async () => {
+    const wrapper = await dialog()
+    await wrapper.get('#plan-name').setValue('  ')
+    expect(wrapper.get('.help').text()).toBe('Give the plan a name.')
+  })
+
+  it('has a quiet Cancel on the left, like every other dialog', async () => {
+    const wrapper = await dialog()
+    const cancel = wrapper.findAll('button').find((b) => b.text() === 'Cancel')
+    expect(cancel.classes()).toEqual(expect.arrayContaining(['btn-quiet', 'left']))
+  })
+
   it('shows the size and the page count, as "· 2 pages" or "· 1 page"', async () => {
     const wrapper = await dialog()
     expect(wrapper.get('.file small').text()).toBe('1KB · 2 pages') // a few bytes reads as 1KB

@@ -447,7 +447,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   <AppShell
     :crumbs="[{ label: 'Plans', to: '/' }]"
     layout="three"
-    :data-panel="panelOpen ? 'open' : 'closed'"
+    :data-panel="panelOpen || viewing ? 'open' : 'closed'"
   >
     <template #title>
       <PlanTitle v-if="plan" ref="title" v-model="saving.name.value" :editable="!viewing" />
@@ -461,6 +461,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
     <template v-if="plan" #actions>
       <RouterLink class="btn btn-secondary view-only topbtn" to="/">Back to plans</RouterLink>
+      <a
+        v-if="viewing"
+        id="download"
+        class="btn btn-secondary topbtn download"
+        :href="exportUrl"
+        download
+        aria-label="Download PDF"
+        title="A copy of the PDF with the saved icons drawn on"
+        @click="onDownload"
+      >
+        <AppIcon name="download" :size="16" /><span class="download-label">Download PDF</span>
+      </a>
       <RouterLink
         class="btn btn-primary view-only topbtn"
         :to="{ path: `/plans/${id}/edit`, query: page > 1 ? { page } : {} }"
@@ -505,7 +517,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <AppIcon name="panel" />
         <span v-if="waiting.length" class="badge num" aria-hidden="true">{{ waiting.length }}</span>
       </button>
+      <!-- the editor: Download PDF beside Save; the viewer has its own before Edit plan, so the
+           primary action stays last (DESIGN.md §9.1) -->
       <a
+        v-if="!viewing"
         id="download"
         class="btn btn-secondary topbtn download"
         :href="exportUrl"

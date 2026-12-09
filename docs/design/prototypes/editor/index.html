@@ -51,6 +51,10 @@
 .item[aria-pressed="true"]{background:var(--ink-blue-tint);box-shadow:inset 0 0 0 1px var(--ink-blue)}
 .item[aria-pressed="true"] .grip{opacity:0}
 .grip{opacity:0;color:var(--faint);transition:opacity var(--dur-ui)}
+/* the key that chooses this type (1–6), where the drag grip appears on hover */
+.item .grip,.item .key{grid-column:3;grid-row:1}
+.key{justify-self:center;font-size:12px;line-height:1;font-variant-numeric:tabular-nums;color:var(--faint);transition:opacity var(--dur-ui)}
+.item:hover .key,.item[aria-pressed="true"] .key{opacity:0}
 .hint{margin:10px var(--s-2) 0;font-size:var(--fs-small);color:var(--muted);text-wrap:pretty}
 .linkbtn{border:0;background:none;padding:0;color:var(--ink-blue);font-size:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(36,88,158,.35)}
 .linkbtn:hover{color:var(--ink-blue-hover);text-decoration-color:currentColor}
@@ -194,7 +198,8 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
 @media (max-width:900px){
   .body--three,.app[data-panel="closed"] .body--three{grid-template-columns:184px minmax(0,1fr)}
   .item{grid-template-columns:28px 1fr;font-size:var(--fs-meta)}
-  .item .grip{display:none}
+  .item .grip,.item .key{display:none}
+  .item{height:auto;min-height:40px;padding-block:6px;line-height:1.25}   /* "Fire alarm call point" wraps in the narrow palette */
   .navzoom .pg-label{display:none}
   .save-label{display:none}
   .save-short{display:inline}
@@ -202,7 +207,9 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
   .download{padding:0 10px}
 }
 
-@media (max-width:1180px){ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr)} html[data-mode="view"] .side{grid-column:1} }
+/* the viewer has no panel toggle: its side panel always shows, docked under the plan on a tablet
+   (.app in the selector so this beats the editor's closed-panel columns above) */
+@media (max-width:1180px){ html[data-mode="view"] .app .body--three{grid-template-columns:minmax(0,1fr)} html[data-mode="view"] .side{grid-column:1} }
 
 /* ---------- phone: a read-only viewer, schedule under the plan ---------- */
 .phone-note,.phone-pages,.phone-back{display:none}
@@ -223,7 +230,8 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
   html[data-mode="view"] .view-only.topbtn{display:none}
   html[data-mode="view"] .phone-back{display:inline-flex}
   #schedule-foot,.schedule-wrap > .group{display:none}
-  .title-btn span{max-width:62vw}
+  .title-btn{max-width:100%}   /* the name ends in "…" inside the h1, not cut mid-letter by it */
+  .title-btn span{max-width:62vw;min-width:0}
 }
 </style>
 </head>
@@ -250,8 +258,9 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
       <button class="iconbtn edit-only" id="panel-toggle" aria-controls="side" aria-expanded="true" aria-label="Agent and legend panel" title="Agent and legend"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-panel"/></svg><span class="badge num" id="toggle-badge" hidden></span></button>
       <!-- #24: a new copy of the PDF with the saved icons drawn on; the stored PDF never changes.
            In the editor, unsaved changes open #dlg-download first. -->
-      <a class="btn btn-secondary topbtn download" id="download" href="#" download aria-label="Download PDF" title="A copy of the PDF with the saved icons drawn on"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-download"/></svg><span class="download-label">Download PDF</span></a>
+      <a class="btn btn-secondary topbtn download edit-only" id="download" href="#" download aria-label="Download PDF" title="A copy of the PDF with the saved icons drawn on"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-download"/></svg><span class="download-label">Download PDF</span></a>
       <a class="btn btn-secondary view-only topbtn" href="../dashboard/">Back to plans</a>
+      <a class="btn btn-secondary view-only topbtn download" id="download-view" href="#" download aria-label="Download PDF" title="A copy of the PDF with the saved icons drawn on"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-download"/></svg><span class="download-label">Download PDF</span></a>
       <a class="btn btn-primary view-only topbtn" href="./"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-edit"/></svg>Edit plan</a>
       <button class="btn btn-primary edit-only" id="save" style="margin-left:var(--s-1)"><span class="save-label">Save plan</span><span class="save-short">Save</span></button>
     </div>
@@ -366,7 +375,7 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
       <tr><td>Place the chosen icon type at the centre of the view</td><td><kbd>Enter</kbd></td></tr>
       <tr><td>Stop placing, or deselect</td><td><kbd>Esc</kbd></td></tr>
       <tr><td>Move the selected icon 0.1% (with Shift, 1%)</td><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
-      <tr><td>Choose fire extinguisher, first aid, kitchen stove, sofa, TV or parking</td><td><kbd>1</kbd> … <kbd>6</kbd></td></tr>
+      <tr><td>Choose fire extinguisher, first aid, kitchen stove, sofa, TV or parking (the number beside each in the list)</td><td><kbd>1</kbd> … <kbd>6</kbd></td></tr>
       <tr><td>Delete the selected icon</td><td><kbd>Delete</kbd></td></tr>
       <tr><td>Accept · reject the selected suggestion</td><td><kbd>A</kbd> · <kbd>R</kbd></td></tr>
       <tr><td>Rename the plan</td><td><kbd>F2</kbd></td></tr>
@@ -456,7 +465,7 @@ const count = (type, page) => placed().filter(i => (!type || i.type === type) &&
 const fmt = n => n.toFixed(2);
 
 function renderPalette() {
-  const item = t => `<button class="item" data-type="${t}" aria-pressed="${state === 'placing' && t === 'fire_extinguisher'}"${KEYED.includes(t) ? ` aria-keyshortcuts="${KEYED.indexOf(t) + 1}"` : ''}>${glyph(t, TYPES[t].kind === 'ink' ? 18 : 20)}<span>${TYPES[t].label}</span><svg class="grip" width="14" height="14" aria-hidden="true"><use href="../shared/icons.svg#i-grip"/></svg></button>`;
+  const item = t => `<button class="item" data-type="${t}" aria-pressed="${state === 'placing' && t === 'fire_extinguisher'}"${KEYED.includes(t) ? ` aria-keyshortcuts="${KEYED.indexOf(t) + 1}"` : ''}>${glyph(t, TYPES[t].kind === 'ink' ? 18 : 20)}<span>${TYPES[t].label}</span>${KEYED.includes(t) ? `<span class="key" aria-hidden="true">${KEYED.indexOf(t) + 1}</span>` : ''}<svg class="grip" width="14" height="14" aria-hidden="true"><use href="../shared/icons.svg#i-grip"/></svg></button>`;
   const q = finding.trim().toLowerCase();
   const html = GROUPS.map(([g, label]) => {
     const ts = Object.keys(TYPES).filter(t => TYPES[t].group === g && (!q || TYPES[t].label.toLowerCase().includes(q)));

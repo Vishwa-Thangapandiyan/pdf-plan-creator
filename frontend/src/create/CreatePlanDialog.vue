@@ -145,14 +145,18 @@ async function create() {
           <AppIcon name="alert" :size="16" class="error-icon" />{{ serverError }}
         </p>
         <p v-else id="plan-name-help" class="help">
-          From the file name. You can rename it later from the top bar.
+          {{
+            name.trim()
+              ? 'From the file name. You can rename it later from the top bar.'
+              : 'Give the plan a name.'
+          }}
         </p>
       </div>
     </form>
 
     <template #footer="{ close }">
       <template v-if="problem">
-        <button type="button" class="btn btn-secondary" @click="close">Cancel</button>
+        <button type="button" class="btn btn-quiet left" @click="close">Cancel</button>
         <button
           type="button"
           class="btn btn-primary"
@@ -170,7 +174,7 @@ async function create() {
         <button type="button" class="btn btn-primary" disabled>Creating…</button>
       </template>
       <template v-else>
-        <button type="button" class="btn btn-secondary" @click="close">Cancel</button>
+        <button type="button" class="btn btn-quiet left" @click="close">Cancel</button>
         <button
           type="submit"
           form="create-form"

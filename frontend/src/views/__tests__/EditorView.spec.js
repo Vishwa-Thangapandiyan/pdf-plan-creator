@@ -109,6 +109,28 @@ describe('EditorView', () => {
     expect(wrapper.get('.body').classes()).toContain('body--three')
   })
 
+  it('shows the key that chooses each of the spec’s six types beside it in the palette', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const keys = Object.fromEntries(
+      wrapper
+        .findAll('.palette .item')
+        .filter((b) => b.find('.key').exists())
+        .map((b) => [b.attributes('data-type'), b.get('.key').text()]),
+    )
+    expect(keys).toEqual({
+      fire_extinguisher: '1',
+      first_aid: '2',
+      kitchen_stove: '3',
+      sofa: '4',
+      tv: '5',
+      parking: '6',
+    })
+    // the number is for sighted people; the button already says it with aria-keyshortcuts
+    const first = wrapper.get('.palette .item[data-type="first_aid"]')
+    expect(first.get('.key').attributes('aria-hidden')).toBe('true')
+    expect(first.attributes('aria-keyshortcuts')).toBe('2')
+  })
+
   it('lists the 22 icon types under five headings, safety first', async () => {
     const { wrapper } = await openEditor({ status: 200, body: PLAN })
     const groups = wrapper.findAll('.palette .types .group')
@@ -120,7 +142,12 @@ describe('EditorView', () => {
       'Services and outside',
     ])
     expect(groups.map((g) => g.findAll('.item').length)).toEqual([6, 6, 5, 2, 3])
-    expect(groups[0].findAll('.item').map((b) => b.text())).toEqual([
+    const label = (b) =>
+      b
+        .findAll('span')
+        .find((s) => !s.classes('key') && s.text())
+        ?.text()
+    expect(groups[0].findAll('.item').map(label)).toEqual([
       'Fire extinguisher',
       'Fire alarm call point',
       'Smoke detector',
@@ -923,6 +950,27 @@ describe('EditorView: the viewer (mode view)', () => {
     expect(document.documentElement.dataset.mode).toBe('view')
     wrapper.unmount()
     expect(document.documentElement.dataset.mode).toBeUndefined()
+  })
+
+  it('always shows its side panel, even on a tablet where the editor starts with it closed', async () => {
+    // a tablet: not wide enough for the panel beside the plan, not a phone
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    const { wrapper } = await viewer()
+    expect(wrapper.get('.app').attributes('data-panel')).toBe('open')
+    expect(wrapper.find('#p-legend').exists()).toBe(true)
+    vi.unstubAllGlobals()
+  })
+
+  it('puts Download PDF before Edit plan, so the one primary action is last', async () => {
+    const { wrapper } = await viewer()
+    const actions = wrapper
+      .findAll('.topbtn')
+      .map((a) => a.attributes('aria-label') ?? a.text().trim())
+    expect(actions).toEqual(['Back to plans', 'Download PDF', 'Edit plan'])
   })
 
   it('offers Back to plans and Edit plan in the top bar', async () => {
