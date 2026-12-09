@@ -295,6 +295,31 @@ async function save() {
   return true
 }
 watch(unsaved, (changed) => changed && (justSaved.value = false))
+
+// ---- Download PDF (#24) ----
+// The server draws the *saved* icons onto a copy of the PDF. With unsaved changes the editor
+// asks first: save them into the download, or download the plan as it was saved.
+const exportUrl = computed(() => `/api/plans/${encodeURIComponent(id)}/export`)
+const askingDownload = ref(false)
+function onDownload(event) {
+  if (viewing.value || !unsaved.value) return // the link downloads as it is
+  event.preventDefault()
+  askingDownload.value = true
+}
+function download() {
+  const link = Object.assign(document.createElement('a'), { href: exportUrl.value, download: '' })
+  document.body.append(link)
+  link.click()
+  link.remove()
+}
+function downloadSaved() {
+  askingDownload.value = false
+  download()
+}
+async function saveAndDownload() {
+  askingDownload.value = false
+  if (await save()) download() // a failed save says so beside the title, and nothing downloads
+}
 onBeforeUnmount(() => clearTimeout(savedTimer))
 // "4 icons on 2 pages": the pages that have icons, not the PDF's page count
 const savedSummary = computed(() => {
@@ -480,6 +505,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <AppIcon name="panel" />
         <span v-if="waiting.length" class="badge num" aria-hidden="true">{{ waiting.length }}</span>
       </button>
+      <a
+        id="download"
+        class="btn btn-secondary topbtn download"
+        :href="exportUrl"
+        download
+        aria-label="Download PDF"
+        title="A copy of the PDF with the saved icons drawn on"
+        @click="onDownload"
+      >
+        <AppIcon name="download" :size="16" /><span class="download-label">Download PDF</span>
+      </a>
       <button
         id="save"
         type="button"
@@ -599,6 +635,25 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             @click="acceptAllAndSave"
           >
             Accept all and save
+          </button>
+        </template>
+      </AppDialog>
+
+      <AppDialog v-model:open="askingDownload" title="Download PDF">
+        <p>The PDF has the icons as they were last saved. Your changes since then aren’t in it.</p>
+        <template #footer="{ close }">
+          <button type="button" class="btn btn-quiet left" @click="close">Cancel</button>
+          <button type="button" class="btn btn-secondary" @click="downloadSaved">
+            Download the saved plan
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            autofocus
+            :disabled="saving.saving.value"
+            @click="saveAndDownload"
+          >
+            Save and download
           </button>
         </template>
       </AppDialog>

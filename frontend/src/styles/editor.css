@@ -187,6 +187,8 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
   .navzoom .pg-label{display:none}
   .save-label{display:none}
   .save-short{display:inline}
+  .download-label{display:none} /* the button keeps its icon and its aria-label */
+  .download{padding:0 10px}
 }
 
 @media (max-width:1180px){ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr)} html[data-mode="view"] .side{grid-column:1} }

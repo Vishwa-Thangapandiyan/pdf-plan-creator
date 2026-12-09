@@ -927,6 +927,7 @@ describe('EditorView: the viewer (mode view)', () => {
 
   it('offers Back to plans and Edit plan in the top bar', async () => {
     const { wrapper } = await viewer()
+    expect(wrapper.get('#download').attributes('href')).toBe('/api/plans/7/export')
     const links = wrapper.findAllComponents(RouterLinkStub).map((l) => [l.text(), l.props('to')])
     expect(links).toContainEqual(['Back to plans', '/'])
     expect(links).toContainEqual(['Edit plan', { path: '/plans/7/edit', query: {} }])
@@ -956,6 +957,81 @@ describe('EditorView: the viewer (mode view)', () => {
     expect(document.documentElement.dataset.mode).toBeUndefined()
     expect(layer(wrapper).props('editable')).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('EditorView: Download PDF (#24)', () => {
+  const layer = (wrapper) => wrapper.findComponent({ name: 'IconLayer' })
+  // a click on the link: true when the editor lets the browser download it. A listener added
+  // after the editor's own one sees what the editor did, then stops jsdom following the link.
+  function clickDownload(wrapper) {
+    const link = wrapper.get('#download').element
+    let allowed
+    const look = (event) => {
+      allowed = !event.defaultPrevented
+      event.preventDefault()
+    }
+    link.addEventListener('click', look)
+    link.dispatchEvent(new MouseEvent('click', { cancelable: true }))
+    link.removeEventListener('click', look)
+    return allowed
+  }
+  let clicked
+  beforeEach(() => {
+    // the editor starts a download by clicking a link of its own; jsdom can't download
+    clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {})
+  })
+  afterEach(() => clicked.mockRestore())
+
+  it('is a download link to the export, in the viewer and in the editor', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const link = wrapper.get('#download')
+    expect(link.attributes('href')).toBe('/api/plans/7/export')
+    expect(link.attributes('download')).toBeDefined()
+    expect(link.attributes('aria-label')).toBe('Download PDF')
+    // nothing unsaved: the link downloads as it is, without asking
+    expect(clickDownload(wrapper)).toBe(true)
+    await flushPromises()
+    expect(wrapper.find('dialog[open]').exists()).toBe(false)
+  })
+
+  it('with unsaved changes, asks first; “Download the saved plan” downloads without saving', async () => {
+    const { wrapper, fetchMock } = await openEditor({ status: 200, body: PLAN })
+    layer(wrapper).vm.$emit('move', 'saved-1', { x: 1, y: 2 })
+    await flushPromises()
+    expect(clickDownload(wrapper)).toBe(false) // held back for the question
+    await flushPromises()
+    const dialog = wrapper.get('dialog[open]')
+    expect(dialog.text()).toContain('The PDF has the icons as they were last saved.')
+    await dialog
+      .findAll('button')
+      .find((b) => b.text() === 'Download the saved plan')
+      .trigger('click')
+    expect(clicked).toHaveBeenCalledTimes(1)
+    expect(clicked.mock.contexts[0].getAttribute('href')).toBe('/api/plans/7/export')
+    expect(fetchMock).toHaveBeenCalledTimes(1) // no save
+  })
+
+  it('“Save and download” saves first, and downloads only when the save worked', async () => {
+    const { wrapper, fetchMock } = await openEditor(
+      { status: 200, body: PLAN },
+      { status: 500, body: { error: 'The database is down.' } },
+      { status: 200, body: { ...PLAN, updated_at: new Date().toISOString() } },
+    )
+    layer(wrapper).vm.$emit('move', 'saved-1', { x: 1, y: 2 })
+    await flushPromises()
+    const saveAndDownload = async () => {
+      clickDownload(wrapper)
+      await flushPromises()
+      await wrapper.get('dialog[open] .btn-primary').trigger('click')
+      await flushPromises()
+    }
+    await saveAndDownload() // the save fails: nothing downloads
+    expect(fetchMock.mock.calls[1][1].method).toBe('PUT')
+    expect(clicked).not.toHaveBeenCalled()
+    await saveAndDownload() // saved: then it downloads
+    expect(fetchMock.mock.calls[2][1].method).toBe('PUT')
+    expect(clicked).toHaveBeenCalledTimes(1)
   })
 })
 

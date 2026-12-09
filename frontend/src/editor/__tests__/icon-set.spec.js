@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { ICON_GROUPS, ICON_TYPES, addIconTypes } from '@/icon-types'
 import { glyphSvg, symbolsFrom } from '../glyphs'
+// the server's table for the exported PDF (#24): plain JavaScript, so the test can import it
+import { PICTURES } from '../../../../backend/src/icon-pictures.js'
 
 // The icon set (ADR 0004): the 22 icon types the API accepts, each drawn from its own symbol in
 // the shared sprite, so the palette, the plan and the legend show the same picture. Safety icons
@@ -31,6 +33,16 @@ describe('the icon set', () => {
   it('seeds the icon_types table with the same 22 and the same labels', () => {
     // the labels matter: making "sofa" must find the built-in Sofa, not make a second one
     expect(SEEDED).toEqual(Object.entries(ICON_TYPES).map(([key, { label }]) => [key, label]))
+  })
+
+  it('draws each type in the exported PDF as the editor does: same symbol, colour, line (#24)', () => {
+    const editor = Object.fromEntries(
+      Object.entries(ICON_TYPES).map(([key, { symbol, kind, bold }]) => [
+        key,
+        bold ? { symbol, kind, bold } : { symbol, kind },
+      ]),
+    )
+    expect(PICTURES).toEqual(editor)
   })
 
   it('never lets one of your own icon types replace one of the 22 (#29)', () => {

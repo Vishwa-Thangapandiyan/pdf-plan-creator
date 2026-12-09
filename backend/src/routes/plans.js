@@ -9,6 +9,8 @@ import { createIconTypeStore } from '../icon-type-store.js'
 import { readAllLabels, readLabels, readPage } from '../pages/read-page.js'
 import { TURN_LIMIT, runAgent } from '../agent/loop.js'
 import { roomLabels } from '../agent/rooms.js'
+import { exportPdf } from '../export-pdf.js'
+import { symbolsOf } from '../icon-pictures.js'
 
 // The sample plans behind "Or try it on a sample plan first" (samples/README.md):
 //   online: a real plan from Wikimedia Commons, as the spec asks ("Use any 2D Home plan from
@@ -25,7 +27,8 @@ const sampleFile = (file) => new URL(`../../../samples/${file}`, import.meta.url
 // Each route checks its input (plan-input.js), then calls the store (plan-store.js, the SQL)
 // and the PDF files (pdf-files.js).
 // `chat` is the model (src/model/chat.js); without one, the agent route says it isn't set up.
-export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
+// `sprite` is the path of icons.svg, the icon pictures the exported PDF is drawn with.
+export function plansRouter({ db, uploadDir, maxUploadMb, chat = null, sprite }) {
   const router = Router()
   const plans = createPlanStore(db)
   const iconTypes = createIconTypeStore(db)
@@ -153,6 +156,38 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
     const plan = await plans.rename(idOf(req), checkName(req.body?.name))
     if (!plan) throw noSuchPlan(req.params.id)
     res.json(plan)
+  })
+
+  // GET /api/plans/:id/export: a new copy of the PDF with the saved icons drawn on (#24). Made
+  // fresh each time; the stored PDF is only read. Downloads as "<plan name> with icons.pdf".
+  let symbols = null // the sprite's shapes, read once
+  router.get('/plans/:id/export', async (req, res) => {
+    const id = idOf(req)
+    const [plan, row] = await Promise.all([plans.get(id), plans.stored(id)])
+    if (!plan || !row) throw noSuchPlan(req.params.id)
+    let original
+    try {
+      original = await readFile(pdfs.pathOf(row.pdf_file_path))
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err
+      const message = `The PDF for plan ${row.id} is missing from the server. Upload it again as a new plan.`
+      throw new HttpError(404, message)
+    }
+    symbols ??= symbolsOf(await readFile(sprite, 'utf8'))
+    const own = Object.fromEntries((await iconTypes.own()).map((type) => [type.key, type]))
+    let bytes
+    try {
+      bytes = await exportPdf(original, plan.icons, { symbols, own })
+    } catch (err) {
+      console.error(`Couldn't export plan ${id}:`, err.message)
+      throw new HttpError(
+        422,
+        'This plan’s PDF couldn’t be copied with its icons. The plan itself is fine and still opens in the editor.',
+      )
+    }
+    // characters a file name can't have become dashes ("A/B" → "A-B with icons.pdf")
+    res.attachment(`${plan.name.replace(/[\\/:*?"<>|]+/g, '-')} with icons.pdf`)
+    res.send(Buffer.from(bytes))
   })
 
   // GET /api/plans/:id/pages/:page/labels: the text printed on one page, with where it sits

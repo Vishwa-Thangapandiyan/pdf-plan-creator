@@ -165,6 +165,19 @@ Delete the plan, its icons and its PDF file. **204 No Content**, with no body.
 |---|---|
 | 404 | `There’s no plan 7. It may have been deleted.` (also on a second delete) |
 
+## GET /api/plans/:id/export
+The plan as a PDF with its **saved** icons drawn on: a new copy, made each time it's asked for (#24). The stored PDF is only read, never changed. Suggested icons and unsaved changes aren't in it; the editor asks before downloading when there are unsaved changes.
+
+**200**, `Content-Type: application/pdf`, as a download named after the plan: `Content-Disposition: attachment; filename="Sai Residency with icons.pdf"` (characters a file name can't have, like `/` or `?`, become `-`; a name with letters outside ASCII also gets `filename*=UTF-8''…`).
+
+Each icon is drawn at its saved position, measured on the page as displayed (after `/Rotate`, from the crop box), upright, about 3% of the page's longer side: the same pictures as the editor, as vector shapes (`backend/src/icon-pictures.js`). Your own icon types are their letters on a white square.
+
+| Status | `error` |
+|---|---|
+| 404 | `There’s no plan 7. It may have been deleted.` |
+| 404 | `The PDF for plan 7 is missing from the server. Upload it again as a new plan.` |
+| 422 | `This plan’s PDF couldn’t be copied with its icons. The plan itself is fine and still opens in the editor.` (a PDF pdf-lib can't read) |
+
 ## GET /api/plans/:id/pages/:page/labels
 The text printed on one page, with the centre of each line in percent from the top-left. `labels` is everything the agent is told; `rooms` is the subset it may place icons in, without the title block ("GROUND FLOOR PLAN", "SCALE", "1 OF 2"), and is what the Agent tab lists. A scanned page has neither.
 

@@ -10,14 +10,19 @@ import { notFound, errorHandler } from './middleware/errors.js'
 // test database (or a fake one) and a temporary uploads folder without changing any code here.
 // staticDir (optional) is the built frontend: given it, one server serves the whole app, as in
 // the Docker image. In development Vite serves the frontend instead, so it's left out.
+// The icon pictures for the exported PDF (#24) come from the same sprite the editor uses: in the
+// built frontend when there is one, else in frontend/public.
+const DEV_SPRITE = new URL('../../frontend/public/icons.svg', import.meta.url)
+
 export function createApp({ db, uploadDir, maxUploadMb, chat, staticDir }) {
+  const sprite = staticDir ? path.join(staticDir, 'icons.svg') : DEV_SPRITE
   const app = express()
 
   app.disable('x-powered-by') // don't advertise the framework in every response
   app.use(express.json({ limit: '1mb' })) // read JSON request bodies into req.body
 
   app.use('/api', healthRouter({ db }))
-  app.use('/api', plansRouter({ db, uploadDir, maxUploadMb, chat }))
+  app.use('/api', plansRouter({ db, uploadDir, maxUploadMb, chat, sprite }))
   app.use('/api', iconTypesRouter({ db }))
   if (staticDir) serveFrontend(app, staticDir)
 

@@ -78,6 +78,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | No left panel: the pages list sits above the icon schedule in the side panel, and the plan gets the width | Ours | 4 |
 | "Back to plans" is the spec's "Back to Dashboard" button (the dashboard's title is Plans) | Spec | 4 |
 | Phone layout: page buttons, plan, schedule underneath; tap the plan for a full-screen pinch-zoom view (zoomed in on the tapped spot) | Ours | 4; the full-screen view 6 (#16) |
+| **Download PDF** (viewer and editor): a new copy of the PDF with the saved icons drawn on, upright on pages saved turned, named "<plan> with icons.pdf"; the stored PDF never changes. With unsaved changes the editor asks first: Save and download, or Download the saved plan | Ours (spec §8 doesn't require it; Vishwa, 5 Dec) | 7 (#24) |
 
 ## Agent (Step 5)
 | Feature | Source | Step |
@@ -110,4 +111,4 @@ Sample plans (one free-to-use from online, three drawn to IS 962), Playwright te
 Editing on a phone; saving the chat; search and sort on the dashboard once there are more than about 12 plans.
 
 ## Not building (out of scope in the spec)
-Login and accounts, PDF export with icons, rotating or resizing icons, drawing tools.
+Login and accounts, rotating or resizing icons, drawing tools. (PDF export with icons was out of scope in the spec; it came back as a Step 7 extra, #24.)

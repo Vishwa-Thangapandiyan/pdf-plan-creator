@@ -198,6 +198,8 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
   .navzoom .pg-label{display:none}
   .save-label{display:none}
   .save-short{display:inline}
+  .download-label{display:none} /* the button keeps its icon and its aria-label */
+  .download{padding:0 10px}
 }
 
 @media (max-width:1180px){ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr)} html[data-mode="view"] .side{grid-column:1} }
@@ -246,6 +248,9 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
         <span class="divider" aria-hidden="true"></span>
       </div>
       <button class="iconbtn edit-only" id="panel-toggle" aria-controls="side" aria-expanded="true" aria-label="Agent and legend panel" title="Agent and legend"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-panel"/></svg><span class="badge num" id="toggle-badge" hidden></span></button>
+      <!-- #24: a new copy of the PDF with the saved icons drawn on; the stored PDF never changes.
+           In the editor, unsaved changes open #dlg-download first. -->
+      <a class="btn btn-secondary topbtn download" id="download" href="#" download aria-label="Download PDF" title="A copy of the PDF with the saved icons drawn on"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-download"/></svg><span class="download-label">Download PDF</span></a>
       <a class="btn btn-secondary view-only topbtn" href="../dashboard/">Back to plans</a>
       <a class="btn btn-primary view-only topbtn" href="./"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-edit"/></svg>Edit plan</a>
       <button class="btn btn-primary edit-only" id="save" style="margin-left:var(--s-1)"><span class="save-label">Save plan</span><span class="save-short">Save</span></button>
@@ -330,6 +335,11 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
 </div>
 
 <!-- Save with suggestions still waiting -->
+<dialog class="dialog" id="dlg-download" aria-labelledby="dlg-download-title">
+  <div class="dialog-head"><h2 id="dlg-download-title">Download PDF</h2><button class="iconbtn" data-close aria-label="Close"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-close"/></svg></button></div>
+  <div class="dialog-body"><p>The PDF has the icons as they were last saved. Your changes since then aren’t in it.</p></div>
+  <div class="dialog-foot"><button class="btn btn-quiet left" data-close>Cancel</button><button class="btn btn-secondary" data-close id="download-saved">Download the saved plan</button><button class="btn btn-primary" data-close id="download-save">Save and download</button></div>
+</dialog>
 <dialog class="dialog" id="dlg-save" aria-labelledby="dlg-save-title">
   <div class="dialog-head"><h2 id="dlg-save-title">Save plan</h2><button class="iconbtn" data-close aria-label="Close"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-close"/></svg></button></div>
   <div class="dialog-body">
@@ -626,6 +636,12 @@ if (state === 'rename') {
 }
 if (AGENT_QUIET) { $('#tab-agent').click(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-room]'); if (b) { const t = $('#instruction'); t.value = (t.value ? t.value.trim() + ' ' : 'Put a fire extinguisher in the ') + b.dataset.room.toLowerCase(); t.focus(); } });
+// Download PDF (#24): in the editor, unsaved changes ask first (the PDF has the saved icons)
+$('#download').addEventListener('click', e => {
+  if (document.documentElement.dataset.mode !== 'view' && !$('#save-state').hidden) {
+    e.preventDefault(); document.getElementById('dlg-download').showModal();
+  }
+});
 document.addEventListener('keydown', e => { if (e.key === '?' && !e.target.closest('input,textarea')) document.getElementById('dlg-keys').showModal(); });
 if (state === 'placing') {
   $('#placing-hint').hidden = false; $('#canvas').classList.add('placing');
