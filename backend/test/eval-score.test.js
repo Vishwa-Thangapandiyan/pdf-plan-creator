@@ -79,6 +79,32 @@ describe('roomAt', () => {
     expect(roomAt(rooms, 5, 5)).toBeNull()
   })
 
+  it('uses a room’s real shape when it has one: an L-shaped room doesn’t claim the corner (#26)', () => {
+    // an L: the whole box but the top-right quarter, which is the bath
+    const lShaped = [
+      {
+        name: 'LIVING ROOM',
+        box: [0, 0, 50, 50],
+        polygon: [
+          [0, 0],
+          [25, 0],
+          [25, 25],
+          [50, 25],
+          [50, 50],
+          [0, 50],
+        ],
+      },
+      { name: 'BATHROOM', box: [25, 0, 50, 25] },
+    ]
+    expect(roomAt(lShaped, 10, 40).name).toBe('LIVING ROOM')
+    expect(roomAt(lShaped, 40, 10).name).toBe('BATHROOM') // in the L's box, not in the L
+    expect(roomAt(lShaped, 60, 10)).toBeNull()
+    const sofa = { page: 1, expect: [{ icon_type: 'sofa', rooms: ['LIVING ROOM'] }] }
+    const on = () => lShaped
+    expect(scoreCase(sofa, result([at('sofa', 10, 40)]), on).pass).toBe(true)
+    expect(scoreCase(sofa, result([at('sofa', 40, 10)]), on).pass).toBe(false)
+  })
+
   it('passes an icon type it made, when the case asks for one (#29)', () => {
     const piano = { page: 1, expect: [{ made: 'piano', rooms: ['LIVING / DINING'] }] }
     const made = [{ key: 'grand_piano', label: 'Grand piano', short: 'GP' }]

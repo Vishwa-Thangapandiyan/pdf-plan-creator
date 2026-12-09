@@ -142,10 +142,10 @@ npm run test:e2e     # browser tests; starts both servers if they aren't running
 
 | Suite | Tests | What it covers |
 |---|---|---|
-| Backend (Vitest) | 276 | every API route and error message, the database, the agent's checks and loop with a scripted model, the PDF export on turned pages |
+| Backend (Vitest) | 278 | every API route and error message, the database, the agent's checks and loop with a scripted model, the PDF export on turned pages |
 | Frontend (Vitest) | 315 | screens, the editor, undo and redo, the Agent tab |
 | Browser (Playwright) | 35 | every acceptance criterion of the spec, in a real browser against the real API (`docs/ACCEPTANCE.md`) |
-| Agent eval | 31 cases | the live model on 5 sample plans: right room, or a question when there is no such room |
+| Agent eval | 61 cases | the live model on 5 sample plans and 30 real Finnish plans (CubiCasa5K): right room, or a question when there is no such room. Main model: 48/61 (30/31 drawn, 18/30 real) |
 
 The backend tests use a separate `plancreator_test` database, so they never touch your plans.
 

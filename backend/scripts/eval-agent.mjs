@@ -6,8 +6,9 @@
 //   node --env-file=../.env scripts/eval-agent.mjs                       the model in .env
 //   node --env-file=../.env scripts/eval-agent.mjs --model stepfun-ai/step-5-preview
 //   node --env-file=../.env scripts/eval-agent.mjs --only house-3bhk     one plan's cases
+//   node --env-file=../.env scripts/eval-agent.mjs --only cubicasa       the 30 CubiCasa plans (#26)
 //   node --env-file=../.env scripts/eval-agent.mjs --scores              rebuild the page only
-// Each case calls the model 1–5 times; the full set takes about 10 minutes on the free tier.
+// Each case calls the model 1–5 times; the full set (61 cases) takes 20–40 minutes on the free tier.
 // Re-run it whenever the prompt, the tools or the model change: the "agent" column in the
 // scores is a fingerprint of the agent's code, so an old score can't pass for a new agent.
 
@@ -127,7 +128,10 @@ if (process.argv.includes('--scores')) {
 }
 
 // ---- run ----
-const chosen = cases.filter((c) => !only || c.plan === only)
+const isCubicasa = (c) => c.plan.startsWith('cubicasa-')
+const chosen = cases.filter(
+  (c) => !only || c.plan === only || (only === 'cubicasa' && isCubicasa(c)),
+)
 const version = agentVersion()
 console.log(`Agent ${version}, model ${settings.modelId}: ${chosen.length} cases\n`)
 
@@ -190,6 +194,7 @@ function writeScores() {
       count(run, (r) => r.expect !== 'ask'),
       count(run, (r) => r.expect === 'ask'),
       count(run, (r) => ['flat-1bhk-scan', 'commons-2bhk'].includes(r.plan)),
+      count(run, isCubicasa),
       count(run, otherPage),
       `${median(run.results.map((r) => r.seconds))}s`,
     ].join(' | '),
@@ -208,12 +213,12 @@ function writeScores() {
   const page = `# Agent eval scores
 
 Built by \`backend/scripts/eval-agent.mjs\` from the runs in \`runs/\`; don't edit by hand.
-Each case is one instruction on one page of a sample plan (\`samples/\`). A placement is right when it lands inside the right room's box (\`samples/plans/index.mjs\`); a case passes when every icon asked for is right and nothing else was placed, or, for an "ask" case, when the agent asks and places nothing. **Agent** is a fingerprint of \`backend/src/agent/\`: a score counts only for the agent version it names.
+Each case is one instruction on one page of a sample plan (\`samples/\`). A placement is right when it lands inside the right room (\`samples/plans/index.mjs\`: a box, or for the 30 CubiCasa5K plans the room's real outline); a case passes when every icon asked for is right and nothing else was placed, or, for an "ask" case, when the agent asks and places nothing. **Agent** is a fingerprint of \`backend/src/agent/\`: a score counts only for the agent version it names.
 
 ## Summary
 
-| Model | Date | Agent | Passed | Placing | Asking | No text (scan, picture) | Another page | Median time |
-|---|---|---|---|---|---|---|---|---|
+| Model | Date | Agent | Passed | Placing | Asking | No text (scan, picture) | CubiCasa (real plans) | Another page | Median time |
+|---|---|---|---|---|---|---|---|---|---|
 ${summary.map((s) => `| ${s} |`).join('\n')}
 
 ## Each case

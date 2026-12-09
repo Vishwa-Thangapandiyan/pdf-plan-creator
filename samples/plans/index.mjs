@@ -10,6 +10,7 @@ import house from './house-3bhk.mjs'
 import duplex from './duplex-3floor.mjs'
 import flat from './flat-1bhk-scan.mjs'
 import commons from './commons-2bhk.mjs'
+import cubicasa from './cubicasa.mjs'
 
 // The main entrance isn't a room, but instructions name it ("parking near the main
 // entrance"): its box is the door, the space outside it and the words "MAIN ENTRANCE".
@@ -38,4 +39,6 @@ export const plans = [
     file: commons.file,
     pages: commons.pages.map((page, i) => ({ number: i + 1, rooms: page.rooms })),
   },
+  // 30 real plans from CubiCasa5K (#26), made by samples/make-cubicasa.mjs; rooms have polygons
+  ...cubicasa,
 ]

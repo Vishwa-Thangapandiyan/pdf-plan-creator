@@ -5,8 +5,11 @@
 //   expect: 'ask'                          ask the person, and place nothing
 // `tests` says what the case is for, so a failure points at a skill, not just a number.
 // Add a case when the agent gets something wrong in real use: that is what keeps it fixed.
+// The 30 CubiCasa5K cases (#26) are made from their plans' rooms, in cubicasa-cases.mjs.
 
-export const cases = [
+import { cubicasaCases } from './cubicasa-cases.mjs'
+
+const ours = [
   // ---- the first sample: room names as text ----
   {
     plan: 'sample-2bhk',
@@ -269,3 +272,5 @@ export const cases = [
     tests: 'ambiguous: two rooms printed “BED ROOM”',
   },
 ]
+
+export const cases = [...ours, ...cubicasaCases]
