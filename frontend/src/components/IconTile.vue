@@ -32,7 +32,7 @@ const sprite = `${import.meta.env.BASE_URL}icons.svg`
       :height="size ?? 20"
       fill="none"
       stroke="currentColor"
-      :stroke-width="ICON_TYPES[type].kind === 'green' ? 3 : 2"
+      :stroke-width="ICON_TYPES[type].bold ? 3 : 2"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"

@@ -19,14 +19,15 @@ export const placeIcon = {
       'Suggest one icon on the plan. Call it once for each icon the instruction asks for. ' +
       'Place it inside the room the instruction names: where the instruction says, else at ' +
       'the usual spot for that icon (a fire extinguisher by the room’s door, a stove along ' +
-      'the kitchen counter), else near the room’s label. Never on the label itself: the ' +
+      'the kitchen counter, a smoke detector in the middle of the room, an emergency exit at ' +
+      'the main door), else near the room’s label. Never on the label itself: the ' +
       'person must still read it, so keep the icon about 5 below or above the label’s y.',
     parameters: {
       type: 'object',
       properties: {
         icon_type: {
           type: 'string',
-          enum: ICON_TYPES, // the model can only pick one of the six names
+          enum: ICON_TYPES, // the model can only pick one of the 22 names
           description: 'Which icon to place.',
         },
         page: {

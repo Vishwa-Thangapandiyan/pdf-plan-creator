@@ -1,20 +1,46 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { ICON_TYPES } from '@/icon-types'
+import { ICON_GROUPS, ICON_TYPES } from '@/icon-types'
 import { glyphSvg, symbolsFrom } from '../glyphs'
 
-// The icon set (ADR 0004): the six icon types the API accepts, each drawn from its own symbol in
+// The icon set (ADR 0004): the 22 icon types the API accepts, each drawn from its own symbol in
 // the shared sprite, so the palette, the plan and the legend show the same picture. Safety icons
-// follow IS 16451 (ISO 7010): fire-fighting equipment is white on a red square, first aid white
-// on a green square.
+// follow IS 16451 (ISO 7010): fire-fighting equipment and alarms are white on a red square, first
+// aid and escape white on a green square.
 // paths from the frontend folder, where the tests run
 const sprite = readFileSync(resolve('public/icons.svg'), 'utf8')
-const API_TYPES = ['kitchen_stove', 'parking', 'sofa', 'tv', 'fire_extinguisher', 'first_aid']
+const quoted = (file) =>
+  [...readFileSync(resolve(file), 'utf8').matchAll(/'([a-z_]+)'/g)].map((m) => m[1])
+const API_TYPES = quoted('../backend/src/icon-types.js') // the server's list
+const DB_TYPES = quoted('../backend/migrations/003_more_icon_types.sql') // the database's CHECK
 
 describe('the icon set', () => {
-  it('has exactly the six icon types the API accepts', () => {
-    expect(Object.keys(ICON_TYPES).sort()).toEqual([...API_TYPES].sort())
+  it('has exactly the 22 icon types the API and the database accept, in the same order', () => {
+    expect(API_TYPES).toHaveLength(22)
+    expect(Object.keys(ICON_TYPES)).toEqual(API_TYPES)
+    expect(DB_TYPES).toEqual(API_TYPES)
+  })
+
+  it('gives each icon type its own symbol, label and palette heading', () => {
+    const all = Object.values(ICON_TYPES)
+    expect(new Set(all.map((t) => t.symbol)).size).toBe(22)
+    expect(new Set(all.map((t) => t.label)).size).toBe(22)
+    const groups = ICON_GROUPS.map((g) => g.id)
+    for (const t of all) expect(groups).toContain(t.group)
+  })
+
+  it('draws only safety signs as tiles: alarms red, escape green, the rest as ink', () => {
+    const kinds = (kind) => Object.keys(ICON_TYPES).filter((t) => ICON_TYPES[t].kind === kind)
+    expect(kinds('red')).toEqual(['fire_extinguisher', 'fire_alarm', 'smoke_detector'])
+    expect(kinds('green')).toEqual(['first_aid', 'emergency_exit', 'assembly_point'])
+    expect(kinds('ink')).toHaveLength(16)
+  })
+
+  it('draws the first aid cross bolder than the other signs', () => {
+    const symbols = symbolsFrom(sprite)
+    expect(glyphSvg('first_aid', symbols.first_aid)).toContain('stroke-width="3"')
+    expect(glyphSvg('emergency_exit', symbols.emergency_exit)).toContain('stroke-width="2"')
   })
 
   it('has a drawn symbol in the sprite for every icon type', () => {

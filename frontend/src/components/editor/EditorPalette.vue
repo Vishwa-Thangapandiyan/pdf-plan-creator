@@ -1,10 +1,12 @@
 <script setup>
-import { ICON_DRAG_TYPE, ICON_TYPES, iconTypesIn } from '@/icon-types'
+import { computed, ref } from 'vue'
+import { ICON_DRAG_TYPE, ICON_GROUPS, ICON_TYPES, KEYED_TYPES, iconTypesIn } from '@/icon-types'
 import IconTile from '@/components/IconTile.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PageList from './PageList.vue'
 
-// The left panel: the icon types (safety, then home and site) and the plan's pages.
+// The left panel: the icon types under their headings, with a find box (22 of them don't fit
+// without scrolling, so the list scrolls on its own), and the plan's pages below, always in view.
 // An icon type is placed two ways: click it (it stays armed: each click on the plan places one,
 // until Esc or a second click here), or drag it onto the plan. Each page row shows the page
 // itself, drawn small.
@@ -27,51 +29,67 @@ function onDragStart(event, type) {
   event.dataTransfer.effectAllowed = 'copy'
 }
 
-const order = Object.keys(ICON_TYPES) // keys 1–6 choose these (editor/shortcuts.js)
-const groups = [
-  { id: 'safety', label: 'Safety icons' },
-  { id: 'home', label: 'Home and site' },
-]
+// "wash" shows Washing machine; the headings with nothing left to show are hidden
+const find = ref('')
+const groups = computed(() =>
+  ICON_GROUPS.map((group) => ({ ...group, types: iconTypesIn(group.id, find.value) })).filter(
+    (group) => group.types.length,
+  ),
+)
+const shortcut = (type) =>
+  KEYED_TYPES.includes(type) ? String(KEYED_TYPES.indexOf(type) + 1) : undefined
 </script>
 
 <template>
   <aside class="panel palette" aria-label="Icon types and pages">
-    <section
-      v-for="group in groups"
-      :key="group.id"
-      class="group edit-only"
-      :aria-labelledby="`g-${group.id}`"
-    >
-      <h2 :id="`g-${group.id}`" class="group-label">{{ group.label }}</h2>
-      <button
-        v-for="type in iconTypesIn(group.id)"
-        :key="type"
-        type="button"
-        class="item"
-        :data-type="type"
-        :aria-pressed="armed === type"
-        :aria-keyshortcuts="String(order.indexOf(type) + 1)"
-        draggable="true"
-        @click="armed = armed === type ? null : type"
-        @keydown.enter.prevent="emit('place-centre', type)"
-        @dragstart="onDragStart($event, type)"
+    <div class="edit-only">
+      <label class="sr" for="find-type">Find an icon type</label>
+      <input
+        id="find-type"
+        v-model="find"
+        class="input find"
+        type="search"
+        placeholder="Find an icon type"
+        autocomplete="off"
+        @keydown.esc.stop="find = ''"
+      />
+    </div>
+    <div class="types edit-only">
+      <section
+        v-for="group in groups"
+        :key="group.id"
+        class="group"
+        :aria-labelledby="`g-${group.id}`"
       >
-        <IconTile :type="type" />
-        <span>{{ ICON_TYPES[type].label }}</span>
-        <AppIcon class="grip" name="grip" :size="14" />
-      </button>
-      <p v-if="group.id === 'home'" class="hint">
-        Drag onto the plan, or click one and then click the plan.
+        <h2 :id="`g-${group.id}`" class="group-label">{{ group.label }}</h2>
         <button
+          v-for="type in group.types"
+          :key="type"
           type="button"
-          class="linkbtn"
-          aria-keyshortcuts="Shift+?"
-          @click="emit('shortcuts')"
+          class="item"
+          :data-type="type"
+          :aria-pressed="armed === type"
+          :aria-keyshortcuts="shortcut(type)"
+          draggable="true"
+          @click="armed = armed === type ? null : type"
+          @keydown.enter.prevent="emit('place-centre', type)"
+          @dragstart="onDragStart($event, type)"
         >
-          Keyboard shortcuts
+          <IconTile :type="type" />
+          <span>{{ ICON_TYPES[type].label }}</span>
+          <AppIcon class="grip" name="grip" :size="14" />
         </button>
+      </section>
+      <p v-if="!groups.length" class="types-none" role="status">
+        No icon type called “{{ find.trim() }}”.
       </p>
-    </section>
+    </div>
+    <p class="hint edit-only">
+      Drag onto the plan, or click one and then click the plan.
+      <button type="button" class="linkbtn" aria-keyshortcuts="Shift+?" @click="emit('shortcuts')">
+        Keyboard shortcuts
+      </button>
+    </p>
 
     <PageList
       v-model:page="page"

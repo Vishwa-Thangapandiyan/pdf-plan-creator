@@ -25,9 +25,20 @@ It's a measuring tool, like a drafting table:
 | Choice | Why |
 |---|---|
 | Grey frame, white page | **The plan stands out**; the tools sit around it |
-| Red and green squares only for safety icons | The Indian safety-sign standard IS 16451 (ADR 0004). Colour means "safety" |
+| Red and green squares only for safety icons | The Indian safety-sign standard IS 16451 (ADR 0004). Colour means "safety": red for fire equipment and alarms, green for first aid and escape |
 | Words for status ("● Unsaved changes") | Plain to read, no coloured pills to decode |
-| The icon schedule (Legend tab) | It's how drawings list their symbols, so it feels familiar |
+| The icon schedule (Legend tab) | It's how drawings list their symbols, so it feels familiar. Like a printed legend, it lists only the icon types the plan uses |
+
+<details><summary>More: 22 icon types, and how you find one</summary>
+
+The spec asks for six; Step 7 added 16 (#23). Twenty-two rows don't fit on a laptop screen, so the left panel changed in three ways:
+
+- **Headings:** Safety, Furniture, Kitchen and utility, Bathroom, Services and outside (`ICON_GROUPS` in `frontend/src/icon-types.js`).
+- **A find box:** type "wash" and only Washing machine is left. In Python it's `[t for t in types if words in t.label.lower()]` (`iconTypesIn()`).
+- **The list scrolls on its own**, so the Pages list below it stays in view.
+
+Keys 1–6 still choose the spec's six, so nothing you learned moved. One list in `backend/src/icon-types.js` feeds the database check (`003_more_icon_types.sql`), the save checks and the agent's `enum`, and a test makes sure the frontend's list matches it.
+</details>
 
 ---
 

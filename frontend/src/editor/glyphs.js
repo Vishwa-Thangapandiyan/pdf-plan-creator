@@ -12,7 +12,7 @@ const COLOURS = { red: '#b3261e', green: '#1d7348', ink: '#131416' } // tokens.c
 
 /** A standalone SVG for one icon type, given its symbol's inner markup from the sprite. */
 export function glyphSvg(type, symbolMarkup) {
-  const { kind } = ICON_TYPES[type]
+  const { kind, bold } = ICON_TYPES[type]
   const lines = 'fill="none" stroke-linecap="round" stroke-linejoin="round"'
   if (kind === 'ink') {
     // 24-unit symbol with 2 units of room around it for the halo
@@ -22,8 +22,8 @@ export function glyphSvg(type, symbolMarkup) {
       `<g ${lines} stroke="${COLOURS.ink}" stroke-width="1.75">${symbolMarkup}</g></svg>`
     )
   }
-  // a 20px symbol centred on a 28px square, as .tile in the prototype (green's cross is bolder)
-  const stroke = kind === 'green' ? 3 : 2
+  // a 20px symbol centred on a 28px square, as .tile in the prototype (the first aid cross is bolder)
+  const stroke = bold ? 3 : 2
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE}" height="${TILE}" viewBox="0 0 ${TILE} ${TILE}">` +
     `<rect width="${TILE}" height="${TILE}" rx="3" fill="${COLOURS[kind]}"/>` +

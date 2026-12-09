@@ -82,7 +82,7 @@ sequenceDiagram
 | `look_at_page` | See another page of a multi-page plan before placing icons there |
 | `ask_user` | Ask a question when the room or the request is unclear |
 
-Every tool call is checked before it becomes a suggestion. A wrong one goes back to the model as a sentence saying what to fix. On our test set of 26 instructions over 5 plans, the default model places **24 of 26** correctly (`docs/evals/agent-scores.md`).
+Every tool call is checked before it becomes a suggestion. A wrong one goes back to the model as a sentence saying what to fix. On our test set of 29 instructions over 5 plans, the default model gets **29 of 29** right (its last run, 9 Dec; an earlier agent scored 24 of 26) (`docs/evals/agent-scores.md`).
 
 ---
 
@@ -142,10 +142,10 @@ npm run test:e2e     # browser tests; starts both servers if they aren't running
 
 | Suite | Tests | What it covers |
 |---|---|---|
-| Backend (Vitest) | 229 | every API route and error message, the database, the agent's checks and loop with a scripted model |
-| Frontend (Vitest) | 290 | screens, the editor, undo and redo, the Agent tab |
-| Browser (Playwright) | 32 | every acceptance criterion of the spec, in a real browser against the real API (`docs/ACCEPTANCE.md`) |
-| Agent eval | 26 cases | the live model on 5 sample plans: right room, or a question when there is no such room |
+| Backend (Vitest) | 236 | every API route and error message, the database, the agent's checks and loop with a scripted model |
+| Frontend (Vitest) | 296 | screens, the editor, undo and redo, the Agent tab |
+| Browser (Playwright) | 33 | every acceptance criterion of the spec, in a real browser against the real API (`docs/ACCEPTANCE.md`) |
+| Agent eval | 29 cases | the live model on 5 sample plans: right room, or a question when there is no such room |
 
 The backend tests use a separate `plancreator_test` database, so they never touch your plans.
 

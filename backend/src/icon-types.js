@@ -1,10 +1,27 @@
-// The six icon types, in palette order. The database has the same list in a CHECK on
-// plan_icons.icon_type (backend/migrations/001_plans_and_icons.sql); change both together.
+// The 22 icon types, in palette order: the spec's six plus 16 more (Step 7, #23). The database
+// has the same list in a CHECK on plan_icons.icon_type (backend/migrations/003_more_icon_types.sql);
+// change both together.
 export const ICON_TYPES = [
-  'kitchen_stove',
-  'parking',
+  'fire_extinguisher',
+  'fire_alarm',
+  'smoke_detector',
+  'first_aid',
+  'emergency_exit',
+  'assembly_point',
   'sofa',
   'tv',
-  'fire_extinguisher',
-  'first_aid',
+  'bed',
+  'dining_table',
+  'wardrobe',
+  'plant',
+  'kitchen_stove',
+  'fridge',
+  'sink',
+  'washing_machine',
+  'water_heater',
+  'wc',
+  'shower',
+  'ac_unit',
+  'electrical_board',
+  'parking',
 ]

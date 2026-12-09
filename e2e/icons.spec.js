@@ -302,7 +302,11 @@ test('At least six predefined icons are available', async ({ page, request }) =>
 
   const types = ['Fire extinguisher', 'First aid', 'Kitchen stove', 'Sofa', 'TV', 'Parking']
   const palette = page.getByRole('complementary', { name: 'Icon types and pages' })
-  await expect(palette.locator('.item')).toHaveText(types)
+  // the spec's six are all there, among the 22
+  await expect(palette.locator('.item')).toHaveCount(22)
+  for (const name of types) {
+    await expect(palette.getByRole('button', { name, exact: true })).toBeVisible()
+  }
 
   // each one can be placed: keys 1–6 arm them in order, Enter places at the centre of the view
   for (const [i] of types.entries()) {
@@ -370,4 +374,50 @@ test('moving around the page with Space+drag never places or selects an icon', a
   await page.keyboard.up('Space') // Space let go first…
   await page.mouse.up() // …then the mouse: still the end of a pan, not a click on the plan
   await expect(iconList(page)).toHaveCount(0)
+})
+
+test('the 22 icon types: find one, place it, save; after a reload each is drawn in its own colour', async ({
+  page,
+  request,
+}) => {
+  const id = await samplePlan(request, [])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openEditor(page, id)
+  await expect(page.locator('.palette .item')).toHaveCount(22)
+
+  const find = page.getByRole('searchbox', { name: 'Find an icon type' })
+  const place = async (words, name, x, y) => {
+    await find.fill(words)
+    await page.getByRole('button', { name, exact: true }).click()
+    const at = await screenPoint(page, x, y)
+    await page.mouse.click(at.x, at.y)
+    await page.keyboard.press('Escape') // disarm
+  }
+  await place('smoke', 'Smoke detector', 30, 30) // a red sign
+  await place('exit', 'Emergency exit', 60, 30) // a green sign
+  await place('wash', 'Washing machine', 45, 60) // an ink glyph
+  await find.fill('piano')
+  await expect(page.getByText('No icon type called “piano”.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Save plan' }).click()
+  await expect(page.locator('.status')).toHaveText(/Saved at/)
+  const saved = (await (await request.get(`/api/plans/${id}`)).json()).icons
+  expect(saved.map((i) => i.icon_type).sort()).toEqual([
+    'emergency_exit',
+    'smoke_detector',
+    'washing_machine',
+  ])
+
+  await page.reload()
+  await expect(page.locator('main.canvas')).toHaveAttribute('aria-busy', 'false')
+  await expect.poll(async () => isRed(await colourAt(page, 30, 30))).toBe(true)
+  await expect.poll(async () => isGreen(await colourAt(page, 60, 30))).toBe(true)
+  await expect(iconList(page).getByRole('button')).toHaveText([
+    /Smoke detector/,
+    /Emergency exit/,
+    /Washing machine/,
+  ])
+  // the Legend lists just the three types on the plan
+  await page.getByRole('tab', { name: 'Legend' }).click()
+  await expect(page.locator('.schedule tbody tr')).toHaveCount(3)
 })

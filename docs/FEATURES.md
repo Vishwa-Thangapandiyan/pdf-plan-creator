@@ -40,19 +40,20 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 |---|---|---|
 | Show the PDF with page navigation (‹ Page 1 of 2 ›, page thumbnails with icon counts) | Spec | 3 |
 | Six icon types in a sidebar: fire extinguisher and first aid (safety), kitchen stove, sofa, TV, parking | Spec | 3 |
+| 16 more, 22 in all, under five headings with a find box: safety signs (fire alarm call point, smoke detector, emergency exit, assembly point), furniture (bed, dining table, wardrobe, plant), kitchen and utility (fridge, sink, washing machine, water heater), bathroom (WC, shower), services (AC unit, electrical board). The agent can place every one | Ours | 7 (#23) |
 | Drag an icon onto the plan; see it immediately | Spec | 3 |
 | Move and delete icons | Spec | 3 |
 | Positions stored as % of the page, so zoom and window size never move an icon | Spec | 3 |
 | **Click-to-place:** click an icon type, then click the plan; it stays armed until Esc, with guide lines and the position under the cursor (the room name joins in Step 5, from the PDF text layer, ADR 0002) | Expected (from the critique) | 3 |
 | Keyboard: Enter places at the centre of the view, arrows nudge (Shift for further), Delete removes, Esc deselects | Expected | 3 |
-| Keyboard shortcuts sheet (`?`, or the link under the icon types); keys 1–6 choose an icon type | Expected | 3 |
+| Keyboard shortcuts sheet (`?`, or the link under the icon types); keys 1–6 choose the spec's six icon types | Expected | 3 |
 | Undo / redo (Ctrl+Z, Ctrl+Shift+Z), kept in the data | Expected | 3 |
 | Zoom (−, %, +, fit page, Ctrl+scroll) and pan (Space+drag) | Expected | 3 |
 | Selection readout: icon type, "34.52% across · 72.39% down", delete (the room joins in Step 5) | Ours | 3 |
 | **Page rulers**, 0–100 across and down on the page edges, marking the selected icon or the one being placed; zoomed in and scrolled, they slide to the edges of the plan area so they stay in view | Ours | 3; kept in view 6 (#18) |
 | Alignment guides near other icons (Ctrl turns snapping off) | Expected | 3 |
 | Safety icons in IS 16451 colours; everyday icons as plain ink | Ours | 3 |
-| **Icon schedule** (Legend tab): whole plan, per page and total, like the legend on a drawing | Ours | 3 |
+| **Icon schedule** (Legend tab): whole plan, per page and total, like the legend on a drawing; it lists the icon types the plan uses, and Show all lists all 22 | Ours | 3; used types only 7 (#23) |
 | Gentle coverage note computed from the counts: "Pages 1 and 2 have a kitchen stove but no fire extinguisher"; hiding it lasts until the counts change | Ours | 3 |
 | Collapsible side panel; on tablets it docks under the plan instead of covering it | Expected | 3 |
 | Under 768px: view-only with a note | Ours | 3 |

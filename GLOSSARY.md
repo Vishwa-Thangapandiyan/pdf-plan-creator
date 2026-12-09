@@ -21,7 +21,7 @@ _Avoid_: Sheet, slide
 ### Marking up
 
 **Icon type**:
-One of the six kinds of symbol a user can place: kitchen stove, parking, sofa, TV, fire extinguisher, first aid.
+One of the 22 kinds of symbol a user can place: the spec's six (kitchen stove, parking, sofa, TV, fire extinguisher, first aid) and 16 more, such as smoke detector, bed and WC.
 _Avoid_: Icon (when you mean the kind), asset, symbol
 
 **Icon**:

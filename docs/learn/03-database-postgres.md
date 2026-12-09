@@ -53,7 +53,7 @@ There are two guards, like a check-in desk and then airport security:
 <details><summary>More: the four rules the database checks</summary>
 
 - `position_x` and `position_y` are 0–100, so nothing is stored off the page.
-- `icon_type` is one of the six types.
+- `icon_type` is one of the 22 types (six at first; `003_more_icon_types.sql` widened the list).
 - `page_number` is 1 or more.
 - The name isn't blank and is at most 120 characters.
 

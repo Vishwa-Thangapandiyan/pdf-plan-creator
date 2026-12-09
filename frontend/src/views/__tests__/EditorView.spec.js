@@ -99,22 +99,52 @@ describe('EditorView', () => {
     expect(wrapper.get('.body').classes()).toContain('body--three')
   })
 
-  it('lists the six icon types: safety first, then home and site', async () => {
+  it('lists the 22 icon types under five headings, safety first', async () => {
     const { wrapper } = await openEditor({ status: 200, body: PLAN })
-    const groups = wrapper.findAll('.palette .group.edit-only')
-    expect(groups.map((g) => g.get('h2').text())).toEqual(['Safety icons', 'Home and site'])
+    const groups = wrapper.findAll('.palette .types .group')
+    expect(groups.map((g) => g.get('h2').text())).toEqual([
+      'Safety',
+      'Furniture',
+      'Kitchen and utility',
+      'Bathroom',
+      'Services and outside',
+    ])
+    expect(groups.map((g) => g.findAll('.item').length)).toEqual([6, 6, 5, 2, 3])
     expect(groups[0].findAll('.item').map((b) => b.text())).toEqual([
       'Fire extinguisher',
+      'Fire alarm call point',
+      'Smoke detector',
       'First aid',
+      'Emergency exit',
+      'Assembly point',
     ])
-    expect(groups[1].findAll('.item').map((b) => b.text())).toEqual([
-      'Kitchen stove',
-      'Sofa',
-      'TV',
-      'Parking',
+    expect(groups[0].findAll('.tile-red')).toHaveLength(3)
+    expect(groups[0].findAll('.tile-green')).toHaveLength(3)
+    // keys 1–6 still choose the spec's six; the palette says which
+    expect(wrapper.get('[data-type="first_aid"]').attributes('aria-keyshortcuts')).toBe('2')
+    expect(wrapper.get('[data-type="bed"]').attributes('aria-keyshortcuts')).toBeUndefined()
+  })
+
+  it('finds icon types by any part of their name; no match says so', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const find = wrapper.get('input[type="search"]')
+    await find.setValue('wa')
+    expect(wrapper.findAll('.palette .item').map((b) => b.text())).toEqual([
+      'Wardrobe',
+      'Washing machine',
+      'Water heater',
     ])
-    expect(groups[0].find('.tile-red').exists()).toBe(true)
-    expect(groups[0].find('.tile-green').exists()).toBe(true)
+    expect(wrapper.findAll('.palette .types h2').map((h) => h.text())).toEqual([
+      'Furniture',
+      'Kitchen and utility',
+    ])
+    await find.setValue('  SHOWER ')
+    expect(wrapper.findAll('.palette .item').map((b) => b.text())).toEqual(['Shower'])
+    await find.setValue('piano')
+    expect(wrapper.findAll('.palette .item')).toHaveLength(0)
+    expect(wrapper.get('.types-none').text()).toBe('No icon type called “piano”.')
+    await find.trigger('keydown', { key: 'Escape' })
+    expect(wrapper.findAll('.palette .item')).toHaveLength(22)
   })
 
   it('lists each page with its icon count, and the readout counts this page', async () => {

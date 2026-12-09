@@ -79,7 +79,7 @@ Every plan, the most recently saved first (the dashboard). Each entry is a plan 
     "id": 7, "name": "Sai Residency", "page_count": 2, "pdf_url": "/api/plans/7/pdf",
     "created_at": "...", "updated_at": "...",
     "icon_count": 4,
-    "icon_counts": { "kitchen_stove": 1, "parking": 0, "sofa": 1, "tv": 0, "fire_extinguisher": 2, "first_aid": 0 }
+    "icon_counts": { "fire_extinguisher": 2, "fire_alarm": 0, "smoke_detector": 0, "first_aid": 0, …, "parking": 0 }
   }
 ]
 ```
@@ -130,7 +130,7 @@ Save a plan: its name and **all** its icons. The icons sent replace the ones sto
 |---|---|
 | `name` | Trimmed; 1 to 120 characters |
 | `icons` | A list (it may be empty), at most 2,000 icons |
-| `icon_type` | One of `kitchen_stove`, `parking`, `sofa`, `tv`, `fire_extinguisher`, `first_aid` |
+| `icon_type` | One of the 22 (`backend/src/icon-types.js`): `fire_extinguisher`, `fire_alarm`, `smoke_detector`, `first_aid`, `emergency_exit`, `assembly_point`, `sofa`, `tv`, `bed`, `dining_table`, `wardrobe`, `plant`, `kitchen_stove`, `fridge`, `sink`, `washing_machine`, `water_heater`, `wc`, `shower`, `ac_unit`, `electrical_board`, `parking` |
 | `page_number` | A whole number from 1 to the plan's `page_count` |
 | `position_x`, `position_y` | Numbers from 0 to 100 (stored to 4 decimal places) |
 
@@ -143,8 +143,8 @@ Save a plan: its name and **all** its icons. The icons sent replace the ones sto
 | 400 | `Send the icons as a list, even if it is empty: "icons": [].` |
 | 400 | `A plan can hold up to 2,000 icons (this one has 2,001).` |
 | 400 | `Icon 2 isn't an icon.` |
-| 400 | `Icon 1 has an unknown icon type ("lamp"). Use one of: kitchen_stove, parking, sofa, tv, fire_extinguisher, first_aid.` |
-| 400 | `Icon 1 needs an icon_type: one of kitchen_stove, parking, sofa, tv, fire_extinguisher, first_aid.` |
+| 400 | `Icon 1 has an unknown icon type ("lamp"). Use one of: fire_extinguisher, fire_alarm, … (all 22, in palette order).` |
+| 400 | `Icon 1 needs an icon_type: one of fire_extinguisher, fire_alarm, … (all 22).` |
 | 400 | `Icon 1 needs a page_number, counting pages from 1.` |
 | 400 | `Icon 2 needs a page_number that is a whole number from 1 (it is 0).` |
 | 400 | `Icon 2 is on page 3, but this plan has 2 pages.` |

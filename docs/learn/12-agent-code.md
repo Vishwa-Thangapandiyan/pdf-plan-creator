@@ -31,7 +31,7 @@ place_icon = {
         "parameters": {                      # JSON Schema: the inputs
             "type": "object",
             "properties": {
-                "icon_type": {"type": "string", "enum": ICON_TYPES},  # only these six
+                "icon_type": {"type": "string", "enum": ICON_TYPES},  # only these 22
                 "page": {"type": "integer", "minimum": 1},
                 "room": {"type": "string"},
                 "location": {"type": "string", "maxLength": 60},  # optional: "at the entrance"
@@ -124,7 +124,7 @@ On 1 Dec a model sent **x: 640**, in pixels, for a page measured in percent. Sav
 
 | Check | Refusal sent back to the model |
 |---|---|
-| One of the six icon types | `"gym_mat" isn't an icon type. Use one of: …` |
+| One of the 22 icon types | `"gym_mat" isn't an icon type. Use one of: …` |
 | The page it was shown | `You can only place icons on page 1…` |
 | x and y are numbers, 0–100 | `x is 640, but positions are percent… It looks like pixels` |
 | The room is on this page | `There's no room called "GYM"… call ask_user` |
@@ -266,7 +266,7 @@ except Asked as asked:
 6. The model says KITCHEN but places the icon at x 10, y 10, across the page from the KITCHEN label. What happens?
 7. Name one thing the SDK's runner hides that our loop shows.
 
-Answers: 4. So it can only pick one of the six types the database accepts. 5. Parse the JSON (`JSON.parse` / `json.loads`), and handle it failing. 6. It's refused (more than 35 from the label), and the model is told to place it inside the kitchen or ask. 7. That it hit the turn limit (it ends quietly), or the messages it builds, or its retries.
+Answers: 4. So it can only pick one of the 22 types the database accepts. 5. Parse the JSON (`JSON.parse` / `json.loads`), and handle it failing. 6. It's refused (more than 35 from the label), and the model is told to place it inside the kitchen or ask. 7. That it hit the turn limit (it ends quietly), or the messages it builds, or its retries.
 </details>
 
 ## 🧪 Try it

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { ICON_TYPES } from '../src/icon-types.js'
 import { checkPlacement } from '../src/agent/validate.js'
 
 const labels = [
@@ -63,11 +64,11 @@ describe('checkPlacement', () => {
     expect(refusal({ ...good, x: 63.7 - 35.1, y: 58.1 })).toMatch(/too far away/)
   })
 
-  it('refuses an icon type that isn’t one of the six, naming them', () => {
+  it('refuses an icon type that isn’t one of the 22, naming them', () => {
     expect(refusal({ ...good, icon_type: 'gym_mat' })).toBe(
-      '"gym_mat" isn’t an icon type. Use one of: kitchen_stove, parking, sofa, tv, ' +
-        'fire_extinguisher, first_aid. If none fits, call ask_user.',
+      `"gym_mat" isn’t an icon type. Use one of: ${ICON_TYPES.join(', ')}. If none fits, call ask_user.`,
     )
+    expect(refusal({ ...good, icon_type: 'gym_mat' })).toContain('electrical_board')
     expect(refusal({ ...good, icon_type: undefined })).toMatch(/^undefined isn’t an icon type/)
   })
 

@@ -162,7 +162,7 @@ You change one word in the prompt. Did the agent get better or worse? Trying two
 | Piece | File | Python cousin |
 |---|---|---|
 | The plans, and a box per room (the answer key) | `samples/plans/index.mjs` | a dict of `{room: (left, top, right, bottom)}` |
-| 26 cases: instruction, page, what a good agent does | `backend/evals/agent-cases.mjs` | a list of dicts, like pytest's `parametrize` |
+| 29 cases: instruction, page, what a good agent does | `backend/evals/agent-cases.mjs` | a list of dicts, like pytest's `parametrize` |
 | Scoring one case | `backend/evals/score.mjs` | a pure function you unit-test |
 | Running every case on one model | `backend/scripts/eval-agent.mjs` | a script with `argparse` |
 | The scores, one column per model | `docs/evals/agent-scores.md` | a report the script writes |

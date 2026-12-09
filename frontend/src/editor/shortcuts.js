@@ -1,11 +1,10 @@
-import { ICON_TYPES } from '@/icon-types'
+import { KEYED_TYPES } from '@/icon-types'
 import { keepOnPage } from '@/pdf/view-maths'
 
 // The editor's keyboard shortcuts, in one place: which key press means what. The editor
 // (EditorView.vue) carries the actions out, and the `?` sheet (KeyboardSheet.vue) lists them.
 // Space+drag to move around the page lives with the canvas, because it needs the pointer too.
 
-const TYPE_ORDER = Object.keys(ICON_TYPES) // 1–6 choose these, in the order the palette lists them
 const NUDGE = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
 /** True when the key press is going into a text field, so it isn't a shortcut. */
@@ -50,7 +49,7 @@ export function shortcutFor(event) {
     const [dx, dy] = NUDGE[key]
     return { action: 'nudge', dx: dx * step, dy: dy * step }
   }
-  if (/^[1-6]$/.test(key) && !event.shiftKey) return { action: 'arm', type: TYPE_ORDER[key - 1] }
+  if (/^[1-6]$/.test(key) && !event.shiftKey) return { action: 'arm', type: KEYED_TYPES[key - 1] }
   return null
 }
 
@@ -64,7 +63,10 @@ export const SHEET = [
   { does: 'Place the chosen icon type at the centre of the view', keys: [['Enter']] },
   { does: 'Stop placing, or deselect', keys: [['Esc']] },
   { does: 'Move the selected icon 0.1% (with Shift, 1%)', keys: [['←'], ['→'], ['↑'], ['↓']] },
-  { does: 'Choose an icon type (in the order listed)', keys: [['1'], ['…'], ['6']] },
+  {
+    does: 'Choose fire extinguisher, first aid, kitchen stove, sofa, TV or parking',
+    keys: [['1'], ['…'], ['6']],
+  },
   { does: 'Delete the selected icon', keys: [['Delete']] },
   { does: 'Accept · reject the selected suggestion', keys: [['A'], ['R']], separator: '·' },
   { does: 'Rename the plan', keys: [['F2']] },

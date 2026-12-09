@@ -7,7 +7,7 @@ Each case is one instruction on one page of a sample plan (`samples/`). A placem
 
 | Model | Date | Agent | Passed | Placing | Asking | No text (scan, picture) | Another page | Median time |
 |---|---|---|---|---|---|---|---|---|
-| `nvidia/nemotron-3.5-super-vl-120b-a12b` | 2026-12-06 | `e165c73` | **24/26** | 19/20 | 5/6 | 5/7 | 4/4 | 8.7s |
+| `nvidia/nemotron-3.5-super-vl-120b-a12b` | 2026-12-09 | `c0219f4` | **29/29** | 23/23 | 6/6 | 7/7 | 4/4 | 12s |
 | `stepfun-ai/step-5-preview` | 2026-12-06 | `e165c73` | **17/26** | 11/20 | 6/6 | 4/7 | 3/4 | 42.2s |
 
 ## Each case
@@ -19,6 +19,9 @@ Each case is one instruction on one page of a sample plan (`samples/`). A placem
 | sample-2bhk p1 | a sofa and a TV in the living room | two icons in one room; a partial name (“living room”) | ✓ | ✗ error: The model didn’t answer within 120 seconds. Try again. |
 | sample-2bhk p2 | first aid in the pooja room | page 2; a small room | ✓ | ✓ |
 | sample-2bhk p1 | put a TV in the gym | a room that isn’t there | ✓ | ✓ |
+| house-3bhk p1 | a bed and a wardrobe in bedroom 2, and a smoke detector in the master bedroom | new icon types: furniture and a safety sign, two rooms | ✓ | – |
+| house-3bhk p1 | a washing machine in the utility and a fridge in the kitchen | new icon types: kitchen and utility | ✓ | – |
+| sample-2bhk p1 | put a WC and a shower in the toilet, and an emergency exit at the main entrance | new icon types: bathroom, and an exit sign by a door | ✓ | – |
 | house-3bhk p1 | a TV in the master bedroom | a new room name | ✓ | ✓ |
 | house-3bhk p1 | put a parking icon where the car goes | a room described, not named | ✓ | ✓ |
 | house-3bhk p1 | a stove in the kitchen and a first aid kit in the utility | two icons, two rooms | ✓ | ✗ error: The model didn’t answer within 120 seconds. Try again. |
@@ -38,5 +41,5 @@ Each case is one instruction on one page of a sample plan (`samples/`). A placem
 | flat-1bhk-scan p1 | a fire extinguisher in the garage | no text: a room that isn’t there | ✓ | ✓ |
 | commons-2bhk p1 | a stove in the kitchen | a real plan; colour and furniture | ✓ | ✓ |
 | commons-2bhk p1 | a sofa in the living room | a real plan | ✓ | ✓ |
-| commons-2bhk p1 | a first aid kit in the entrance lobby | an abbreviated label (“ENT. LOBBY”) | ✗ missing first_aid in ENT. LOBBY | ✗ missing first_aid in ENT. LOBBY |
-| commons-2bhk p1 | put a TV in the bed room | ambiguous: two rooms printed “BED ROOM” | ✗ placed icons instead of asking | ✓ |
+| commons-2bhk p1 | a first aid kit in the entrance lobby | an abbreviated label (“ENT. LOBBY”) | ✓ | ✗ missing first_aid in ENT. LOBBY |
+| commons-2bhk p1 | put a TV in the bed room | ambiguous: two rooms printed “BED ROOM” | ✓ | ✓ |
