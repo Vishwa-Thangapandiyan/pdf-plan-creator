@@ -96,7 +96,7 @@ flowchart TB
     V -- v-model:page --> C["EditorCanvas<br/>(page bar)"]
 ```
 
-Either one can change it, and both see the change. Keeping shared data in the parent like this is called **lifting state up**. The editor lives at `/plans/3/edit` (3 is the plan's id), and `router/index.js` hands that 3 to `EditorView` as a prop.
+Either one can change it, and both see the change. Keeping shared data in the parent like this is called **lifting state up**. The editor lives at `/plans/3/edit` (3 is the plan's id), and `router/index.js` hands that 3 to `EditorView` as a prop. On page 2 the address reads `/plans/3/edit?page=2`, so a refresh opens page 2 again. Turning the page calls `router.replace()`, not `push()`: it changes the address without adding a step to the Back button.
 
 <details><summary>More: how Undo works</summary>
 

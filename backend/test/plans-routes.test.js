@@ -193,7 +193,7 @@ describe('the plans routes', () => {
     it('answers 404 for a plan that does not exist', async () => {
       const res = await save(424242, { name: 'x', icons: [] })
       expect(res.status).toBe(404)
-      expect(res.body).toEqual({ error: "There’s no plan 424242. It may have been deleted." })
+      expect(res.body).toEqual({ error: 'There’s no plan 424242. It may have been deleted.' })
     })
 
     describe('refuses a bad save, says why, and changes nothing', () => {
@@ -299,20 +299,40 @@ describe('the plans routes', () => {
   })
 
   describe('POST /api/plans/sample', () => {
-    const samplePdf = () => readFile(new URL('../../samples/2bhk-sample.pdf', import.meta.url))
+    const samplePdf = (file) => readFile(new URL(`../../samples/${file}`, import.meta.url))
 
-    it('creates a new plan with its own copy of the 2-page sample PDF', async () => {
+    it('creates a new plan with its own copy of the online sample (a plan from Wikimedia Commons)', async () => {
       const res = await request(app).post('/api/plans/sample')
       expect(res.status).toBe(201)
-      expect(res.body).toMatchObject({ name: '2BHK Residence (sample)', page_count: 2, icons: [] })
+      expect(res.body).toMatchObject({ name: '2BHK bungalow (sample)', page_count: 1, icons: [] })
       expect(res.headers.location).toBe(`/api/plans/${res.body.id}`)
 
       const files = await readdir(uploadDir)
       expect(files).toHaveLength(1)
       const copy = await readFile(path.join(uploadDir, files[0]))
-      expect(copy).toEqual(await samplePdf())
+      expect(copy).toEqual(await samplePdf('commons-2bhk.pdf'))
       expect(copy.subarray(0, 5).toString()).toBe('%PDF-')
     })
+
+    it('creates the 2-page drawn sample when asked for it', async () => {
+      const res = await request(app).post('/api/plans/sample').send({ sample: 'drawn' }).expect(201)
+      expect(res.body).toMatchObject({ name: '2BHK Residence (sample)', page_count: 2 })
+      const files = await readdir(uploadDir)
+      expect(await readFile(path.join(uploadDir, files[0]))).toEqual(
+        await samplePdf('2bhk-sample.pdf'),
+      )
+    })
+
+    it.each([['garage'], [7], ['toString']])(
+      'refuses a sample that doesn’t exist: %j',
+      async (sample) => {
+        const res = await request(app).post('/api/plans/sample').send({ sample }).expect(400)
+        expect(res.body.error).toBe(
+          `There’s no sample called ${JSON.stringify(sample)}. Use "online" or "drawn".`,
+        )
+        expect(await readdir(uploadDir)).toEqual([])
+      },
+    )
 
     it('makes a separate plan each time, and deleting one leaves the sample intact', async () => {
       const first = (await request(app).post('/api/plans/sample')).body
@@ -320,7 +340,7 @@ describe('the plans routes', () => {
       expect(second.id).not.toBe(first.id)
       await request(app).delete(`/api/plans/${first.id}`)
       expect((await request(app).get(second.pdf_url)).status).toBe(200)
-      expect((await samplePdf()).length).toBeGreaterThan(0)
+      expect((await samplePdf('commons-2bhk.pdf')).length).toBeGreaterThan(0)
     })
   })
 

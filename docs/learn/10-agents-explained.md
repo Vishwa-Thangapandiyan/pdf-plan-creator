@@ -1,6 +1,6 @@
 # 10 · Agents, explained with this app
 
-> ⏱ About 6 minutes · Code: none yet. You write `backend/src/agent/` in Step 5 (tutor mode). This page gives you the words first, so the code has somewhere to land.
+> ⏱ About 8 minutes · Code: `backend/src/agent/` (walked through in `12-agent-code.md`). This page gives you the words first, so the code has somewhere to land.
 
 ## 🧭 In short
 
@@ -71,7 +71,7 @@ Claude Code, the tool building this project with you, is itself a harness.
 | **Workflow** | our code, always A → B → C | render the page, then read room labels, then start the loop |
 | **Agent** | the model, each turn | place icons, or ask you a question first |
 | **Orchestration** | — | the fixed steps *around* the loop (the workflow row) |
-| **Framework** | a library gives you the loop | you write it by hand first, then swap in the SDK's tool runner (ADR 0001) |
+| **Framework** | a library gives you the loop | the loop is written by hand, then compared with the SDK's tool runner: we kept our own (`12-agent-code.md` §4) |
 
 So ours is **a small workflow with an agent inside it**.
 
@@ -88,6 +88,38 @@ Free models on NVIDIA NIM come and go, and none is clearly best. So the model ca
 - **RAG** (retrieval-augmented generation): **search** a collection of notes for the pieces relevant to *this* request, and add only those. Our optional stretch: placement notes from the fire-safety codes.
 
 **The difference is the search step.** Grounding always sends the same kind of facts; RAG picks which ones per request.
+
+---
+
+## 7 · What did real models do? (1 Dec 2026)
+
+We asked two free models to "put a fire extinguisher in the kitchen" on the sample plan. The kitchen label is at **63.6, 58.1**.
+
+| | Image only | Image **plus room labels** |
+|---|---|---|
+| Nemotron 3.5 VL (default) | Once `640, 610`: **pixels, not percent** | `63.6, 58.1` ✅ |
+| Step 5 preview (backup) | `78, 63`: outside the kitchen | `63.6, 58.1` ✅ |
+
+Asked for "a TV in the gym", both called `ask_user`: there's no gym.
+
+**Two lessons for your code:**
+- **Grounding works.** Give the model the facts, and it stops guessing.
+- **Never trust the arguments.** `640` is a real answer a model gave. Your validation (#6) has to catch it.
+
+---
+
+## 8 · What's ready for you to call?
+
+Two functions do the plumbing, so your code only does the agent part:
+
+| Function | Give it | You get back |
+|---|---|---|
+| `createChat(config.model)` in `backend/src/model/chat.js` | Once: the settings from `.env`. Then `chat({ messages, tools })` | `{ message, finishReason, usage }` |
+| `readPage(pdfBytes, page)` in `backend/src/pages/read-page.js` | The PDF and a page number | `{ image, labels }`, e.g. `{ text: 'KITCHEN', x: 63.7, y: 58.1 }` |
+
+- `finishReason` is `'stop'` (it answered) or `'tool_calls'` (it wants tools run). That one word drives your loop.
+- `labels` holds **every** line of text with two or more letters, so title-block words like "GROUND FLOOR PLAN" are in it too. A scanned page gives an empty list.
+- When something fails, both throw an error whose message says what to do (no key, the model is busy, there's no such page).
 
 ---
 

@@ -4,7 +4,7 @@ import { expect } from '@playwright/test'
 
 /** A new plan from the sample PDF with these icons saved on it; returns its id. */
 export async function samplePlan(request, icons) {
-  const plan = await (await request.post('/api/plans/sample')).json()
+  const plan = await (await request.post('/api/plans/sample', { data: { sample: 'drawn' } })).json()
   const saved = await request.put(`/api/plans/${plan.id}`, { data: { name: plan.name, icons } })
   expect(saved.status()).toBe(200)
   return plan.id

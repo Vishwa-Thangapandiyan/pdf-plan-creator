@@ -4,9 +4,11 @@ import {
   clampZoom,
   stepZoom,
   wheelZoom,
+  pinchZoom,
   scrollToKeep,
   toPixels,
   toPercent,
+  rulerPin,
 } from '../view-maths'
 
 describe('fitWidth', () => {
@@ -48,6 +50,18 @@ describe('zoom levels', () => {
     expect(wheelZoom(100, -100)).toBe(116)
     expect(wheelZoom(100, 100)).toBe(86)
     expect(wheelZoom(200, -100)).toBe(232)
+  })
+
+  it('a pinch scales the starting zoom by how far the fingers have spread', () => {
+    expect(pinchZoom(100, 100, 200)).toBe(200) // twice as far apart: twice the zoom
+    expect(pinchZoom(300, 200, 100)).toBe(150) // half as far: half
+    expect(pinchZoom(300, 100, 100)).toBe(300) // fingers still: no change
+  })
+
+  it('a pinch stays within 25–400%, and two fingers on one spot change nothing', () => {
+    expect(pinchZoom(300, 50, 500)).toBe(400)
+    expect(pinchZoom(100, 500, 10)).toBe(25)
+    expect(pinchZoom(150, 0, 80)).toBe(150)
   })
 })
 
@@ -105,5 +119,25 @@ describe('the coordinate rule', () => {
     expect(
       toPercent(toPixels(icon, { width: 1234, height: 873 }), { width: 1234, height: 873 }),
     ).toEqual(icon)
+  })
+})
+
+describe('rulerPin', () => {
+  const view = { top: 100, left: 200 } // the plan area's top-left corner on screen
+
+  it('leaves the rulers where they are while the page’s top and left edges are in view', () => {
+    const page = { top: 140, left: 260, width: 800, height: 560 }
+    expect(rulerPin(view, page)).toEqual({ down: 0, across: 0 })
+  })
+
+  it('scrolled down and right, slides each ruler back to the edge of the plan area', () => {
+    // the page's top is 300px above the view, so its ruler (24px above the page) slides 324px down
+    const page = { top: -200, left: 100, width: 2400, height: 1700 }
+    expect(rulerPin(view, page)).toEqual({ down: 324, across: 132 })
+  })
+
+  it('never slides a ruler past the far edge of its page', () => {
+    const page = { top: -5000, left: -5000, width: 800, height: 560 }
+    expect(rulerPin(view, page)).toEqual({ down: 560, across: 800 })
   })
 })

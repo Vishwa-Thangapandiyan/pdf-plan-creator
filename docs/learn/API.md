@@ -57,7 +57,16 @@ curl -F name="Sai Residency" -F pdf=@sai-residency.pdf localhost:3000/api/plans
 | 500 | `Something went wrong on the server. Your work in the browser is unchanged; try again.` (the saved file is removed again) |
 
 ## POST /api/plans/sample
-Create a plan from the sample PDF (`samples/2bhk-sample.pdf`: a 2BHK house drawn to IS 962, ground and first floor, with room labels as real text). No body. Each call makes a new plan named `2BHK Residence (sample)` (`page_count` 2) with its own copy of the file.
+Create a plan from a sample PDF. Each call makes a new plan with its own copy of the file. The body is optional JSON, `{"sample": "online"}` or `{"sample": "drawn"}`:
+
+| `sample` | File | Plan |
+|---|---|---|
+| `online` (the default; the dashboard's "Open the sample") | `samples/commons-2bhk.pdf`: a real plan from Wikimedia Commons, by Jithurad4539, CC BY-SA 4.0. One page, a picture with no text | `2BHK bungalow (sample)`, `page_count` 1 |
+| `drawn` (the tests use it) | `samples/2bhk-sample.pdf`: a 2BHK house drawn to IS 962, ground and first floor, with room labels as real text | `2BHK Residence (sample)`, `page_count` 2 |
+
+| Status | `error` |
+|---|---|
+| 400 | `There’s no sample called "garage". Use "online" or "drawn".` |
 
 **201 Created**, as for an upload.
 
@@ -155,6 +164,52 @@ Delete the plan, its icons and its PDF file. **204 No Content**, with no body.
 | Status | `error` |
 |---|---|
 | 404 | `There’s no plan 7. It may have been deleted.` (also on a second delete) |
+
+## GET /api/plans/:id/pages/:page/labels
+The text printed on one page, with the centre of each line in percent from the top-left. `labels` is everything the agent is told; `rooms` is the subset it may place icons in, without the title block ("GROUND FLOOR PLAN", "SCALE", "1 OF 2"), and is what the Agent tab lists. A scanned page has neither.
+
+**200**: `{ "labels": [ { "text": "KITCHEN", "x": 63.7, "y": 58.1 }, { "text": "SCALE", … } ], "rooms": [ { "text": "KITCHEN", "x": 63.7, "y": 58.1 } ] }`
+
+| Status | `error` |
+|---|---|
+| 404 | `That page isn’t in this plan. It has pages 1 to 2.` (page 0, 3 or `abc`) |
+| 404 | `There’s no plan 7. It may have been deleted.` |
+
+## POST /api/plans/:id/agent
+Ask the agent for suggested icons, on any page of the plan. The body is JSON: `{"page": 1, "instruction": "put a fire extinguisher in the kitchen"}`. `page` is the page on screen: the agent sees it first, is told the room labels on every other page, and looks at another page (its picture) before placing an icon there, at most 4 pages per instruction. **Nothing is saved**: the person accepts or rejects each suggestion, then saves with `PUT`. Takes a few seconds (one model call per turn, up to 5, each allowed two minutes). Closing the request (Stop in the editor) stops the model calls too.
+
+| Field | Rule |
+|---|---|
+| `page` | The page on screen: a whole number from 1 to the plan's page count |
+| `instruction` | Trimmed; 1 to 500 characters |
+| `follow_up` | Optional, when answering the agent's question: `{ "question": "…", "answer": "…", "placed": [ { "icon_type": "tv", "room": "KITCHEN" } ] }`. `question` is the agent's question as it asked it (up to 1000 characters), `answer` what the person said (1 to 500), `placed` the icons already suggested for this instruction (up to 30), so the agent doesn't place them again. The agent keeps no memory between requests; this is how it knows what happened. |
+
+**200**:
+
+```json
+{ "suggestions": [ { "icon_type": "fire_extinguisher", "page_number": 1, "position_x": 65, "position_y": 60, "room": "KITCHEN", "location": "at the entrance" } ],
+  "question": null,
+  "answers": [],
+  "reply": "I placed a fire extinguisher in the kitchen.",
+  "stopped_at_limit": false,
+  "turn_limit": 5 }
+```
+
+`page_number` can be any page, not only `page`. `room` is the room's label as printed on that page. `location` is where in the room, in a few words ("at the entrance"), or null. `question` is set (and `reply` is null) when the agent asks instead of placing; `answers` then holds up to 3 short answers the person can click ("BEDROOM 1"), or none. Suggestions placed before the question are kept. `stopped_at_limit` is true when it was still working after `turn_limit` turns; the suggestions so far are kept.
+
+| Status | `error` |
+|---|---|
+| 400 | `Type an instruction, like “put a fire extinguisher in the kitchen”.` |
+| 400 | `Keep the instruction to 500 characters or fewer (this one has 612).` |
+| 400 | `Send the page on screen, where the agent starts, as a number from 1 (this plan has 2 pages).` |
+| 400 | `Send the agent’s question with the answer, as it asked it.` |
+| 400 | `Type an answer to the agent’s question.` |
+| 400 | `Keep the answer to 500 characters or fewer (this one has 612).` |
+| 400 | `Send the icons already suggested as a list of up to 30, each with an icon type and a room.` |
+| 404 | `There’s no plan 7. It may have been deleted.` |
+| 499 | `Stopped.` when the person presses Stop: the browser has already closed the request, so nobody reads it (nginx's code for "client closed request"; `backend/src/model/chat.js`) |
+| 502–504 | The model's errors, each saying what to do: no key, key refused, model unavailable, request too large for the model, limit reached, busy, no answer within two minutes (`backend/src/model/chat.js`); and 502 "The model ran out of room while thinking and didn't answer…" when it is cut off twice in a row before placing anything (one cut-off is asked again; `backend/src/agent/loop.js`) |
+| 503 | `The agent isn’t set up on this server.` |
 
 ## Any route
 | Status | `error` |

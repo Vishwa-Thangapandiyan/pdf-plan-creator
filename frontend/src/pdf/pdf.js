@@ -26,6 +26,22 @@ export function openPdf(url, { firstPageOnly = false } = {}) {
   })
 }
 
+/**
+ * How many pages a PDF file has, read in the browser before it's uploaded, or null when PDF.js
+ * can't open it (damaged, or locked with a password). The server counts again with the same
+ * library (countPages in backend/src/pdf-files.js) and refuses a file it can't open.
+ */
+export async function countPages(file) {
+  const task = getDocument({ data: new Uint8Array(await file.arrayBuffer()), verbosity: 0 })
+  try {
+    return (await task.promise).numPages
+  } catch {
+    return null
+  } finally {
+    task.destroy() // frees the worker's copy of the file
+  }
+}
+
 // The dashboard draws one thumbnail per plan. Without a shared worker, PDF.js starts a Web Worker
 // (a background thread) for each one: 30 plans, 30 threads. They share this one instead; closing
 // a thumbnail's document leaves a worker that was passed in running.

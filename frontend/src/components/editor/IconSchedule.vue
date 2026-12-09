@@ -8,10 +8,16 @@ import AppIcon from '@/components/AppIcon.vue'
 // are on each page and on the whole plan, the current page's column in blue. Below it, a note
 // when a page has a kitchen stove but no fire extinguisher, worked out from the same counts.
 // The note is advice, not a rule: it can be hidden, and it comes back only if the counts change.
-const { icons, pageCount, page } = defineProps({
+const {
+  icons,
+  pageCount,
+  page,
+  waiting = 0,
+} = defineProps({
   icons: { type: Array, required: true }, // every icon on the plan
   pageCount: { type: Number, required: true },
   page: { type: Number, required: true }, // the page on screen
+  waiting: Number, // the agent's suggestions not accepted yet, which aren't counted
 })
 
 // One column per page fits the panel up to 3 pages; past that, just the page on screen.
@@ -92,7 +98,11 @@ const hiddenFor = ref('') // the note's text when it was hidden
         </tr>
       </tfoot>
     </table>
-    <p class="schedule-foot">Counts only icons on the plan.</p>
+    <p class="schedule-foot">
+      Counts only icons on the plan<template v-if="waiting"
+        >, not the {{ waiting === 1 ? 'suggestion' : `${waiting} suggestions` }} waiting</template
+      >.
+    </p>
     <p v-if="coverage && coverage !== hiddenFor" class="note">
       <span>{{ coverage }}</span>
       <button

@@ -84,6 +84,74 @@ function checkIcon(icon, index, pageCount) {
   return { page_number, icon_type, position_x, position_y }
 }
 
+export const INSTRUCTION_MAX = 500
+
+export const QUESTION_MAX = 1000 // the agent's own question, sent back with the answer
+export const PLACED_MAX = 30
+
+// The body of POST /api/plans/:id/agent: { "page": 1, "instruction": "put a fire extinguisher in
+// the kitchen" }, plus, when answering the agent's question, "follow_up": { "question": "…",
+// "answer": "…", "placed": [{ "icon_type": "tv", "room": "KITCHEN" }] }. `pageCount` is how many
+// pages the plan has. Returns { page, instruction, followUp } (followUp is null without one).
+export function checkAgentRequest(body, { pageCount }) {
+  const {
+    page,
+    instruction: raw,
+    follow_up: followUp = null,
+  } = body && typeof body === 'object' ? body : {}
+  const instruction = typeof raw === 'string' ? raw.trim() : ''
+  if (!instruction) {
+    throw new HttpError(400, 'Type an instruction, like “put a fire extinguisher in the kitchen”.')
+  }
+  const length = [...instruction].length
+  if (length > INSTRUCTION_MAX) {
+    throw new HttpError(
+      400,
+      `Keep the instruction to ${INSTRUCTION_MAX} characters or fewer (this one has ${length}).`,
+    )
+  }
+  if (!Number.isInteger(page) || page < 1 || page > pageCount) {
+    const pages = pageCount === 1 ? '1 page' : `${pageCount} pages`
+    throw new HttpError(
+      400,
+      `Send the page on screen, where the agent starts, as a number from 1 (this plan has ${pages}).`,
+    )
+  }
+  return { page, instruction, followUp: followUp === null ? null : checkFollowUp(followUp) }
+}
+
+// The answer to the agent's question. The answer is what the person typed, so it has the same
+// limit as an instruction; the question came from the agent, so it gets more room.
+function checkFollowUp(followUp) {
+  const { question, answer, placed = [] } = typeof followUp === 'object' ? followUp : {}
+  const text = (value) => (typeof value === 'string' ? value.trim() : '')
+  if (!text(question) || [...text(question)].length > QUESTION_MAX) {
+    throw new HttpError(400, 'Send the agent’s question with the answer, as it asked it.')
+  }
+  const said = text(answer)
+  if (!said) throw new HttpError(400, 'Type an answer to the agent’s question.')
+  const length = [...said].length
+  if (length > INSTRUCTION_MAX) {
+    throw new HttpError(
+      400,
+      `Keep the answer to ${INSTRUCTION_MAX} characters or fewer (this one has ${length}).`,
+    )
+  }
+  const fine = (icon) =>
+    ICON_TYPES.includes(icon?.icon_type) && text(icon?.room) && icon.room.length <= 100
+  if (!Array.isArray(placed) || placed.length > PLACED_MAX || !placed.every(fine)) {
+    throw new HttpError(
+      400,
+      `Send the icons already suggested as a list of up to ${PLACED_MAX}, each with an icon type and a room.`,
+    )
+  }
+  return {
+    question: text(question),
+    answer: said,
+    placed: placed.map(({ icon_type, room }) => ({ icon_type, room: room.trim() })),
+  }
+}
+
 // "7" → 7. Anything that can't be a plan id (abc, 0, 1.5, too large) → null, which the routes
 // answer with 404: there's no such plan, whatever was typed.
 export function planIdFrom(raw) {

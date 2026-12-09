@@ -1,0 +1,735 @@
+{
+  "model": "stepfun-ai/step-5-preview",
+  "provider": "nim",
+  "date": "2026-12-06",
+  "agent": "e165c73",
+  "results": [
+    {
+      "plan": "sample-2bhk",
+      "page": 1,
+      "instruction": "put a fire extinguisher in the kitchen",
+      "expect": [
+        {
+          "icon_type": "fire_extinguisher",
+          "rooms": [
+            "KITCHEN"
+          ]
+        }
+      ],
+      "tests": "one icon, one room",
+      "pass": false,
+      "why": "missing fire_extinguisher in KITCHEN",
+      "placed": [
+        {
+          "icon_type": "fire_extinguisher",
+          "page": 1,
+          "x": 52,
+          "y": 58,
+          "landed": "LIVING / DINING",
+          "right": false
+        }
+      ],
+      "question": null,
+      "reply": "I placed a fire extinguisher in the KITCHEN, just inside the kitchen's entrance on the left side of the room.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 15
+    },
+    {
+      "plan": "sample-2bhk",
+      "page": 1,
+      "instruction": "Place a fire extinguisher icon inside the kitchen entrance and add a Parking icon near the main entrance.",
+      "expect": [
+        {
+          "icon_type": "fire_extinguisher",
+          "rooms": [
+            "KITCHEN"
+          ]
+        },
+        {
+          "icon_type": "parking",
+          "rooms": [
+            "MAIN ENTRANCE",
+            "CAR PARKING"
+          ]
+        }
+      ],
+      "tests": "the spec’s own example (§11.1)",
+      "pass": false,
+      "why": "error: The model didn’t answer within 120 seconds. Try again.",
+      "placed": [],
+      "lookedAt": [],
+      "turns": 1,
+      "error": "The model didn’t answer within 120 seconds. Try again.",
+      "seconds": 120
+    },
+    {
+      "plan": "sample-2bhk",
+      "page": 1,
+      "instruction": "a sofa and a TV in the living room",
+      "expect": [
+        {
+          "icon_type": "sofa",
+          "rooms": [
+            "LIVING / DINING"
+          ]
+        },
+        {
+          "icon_type": "tv",
+          "rooms": [
+            "LIVING / DINING"
+          ]
+        }
+      ],
+      "tests": "two icons in one room; a partial name (“living room”)",
+      "pass": false,
+      "why": "error: The model didn’t answer within 120 seconds. Try again.",
+      "placed": [],
+      "lookedAt": [],
+      "turns": 1,
+      "error": "The model didn’t answer within 120 seconds. Try again.",
+      "seconds": 120
+    },
+    {
+      "plan": "sample-2bhk",
+      "page": 2,
+      "instruction": "first aid in the pooja room",
+      "expect": [
+        {
+          "icon_type": "first_aid",
+          "rooms": [
+            "POOJA"
+          ]
+        }
+      ],
+      "tests": "page 2; a small room",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "first_aid",
+          "page": 2,
+          "x": 36.3,
+          "y": 40.5,
+          "landed": "POOJA",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a first aid icon in the POOJA room, just below its label.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 69.7
+    },
+    {
+      "plan": "sample-2bhk",
+      "page": 1,
+      "instruction": "put a TV in the gym",
+      "expect": "ask",
+      "tests": "a room that isn’t there",
+      "pass": true,
+      "why": "asked",
+      "placed": [],
+      "question": "I can’t find a gym on this plan. Did you mean the LIVING / DINING room, or another room?",
+      "reply": null,
+      "lookedAt": [],
+      "turns": 1,
+      "error": null,
+      "seconds": 4.1
+    },
+    {
+      "plan": "house-3bhk",
+      "page": 1,
+      "instruction": "a TV in the master bedroom",
+      "expect": [
+        {
+          "icon_type": "tv",
+          "rooms": [
+            "MASTER BEDROOM"
+          ]
+        }
+      ],
+      "tests": "a new room name",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "tv",
+          "page": 1,
+          "x": 10,
+          "y": 30,
+          "landed": "MASTER BEDROOM",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a TV in the MASTER BEDROOM on the left wall, opposite the bed area.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 104.8
+    },
+    {
+      "plan": "house-3bhk",
+      "page": 1,
+      "instruction": "put a parking icon where the car goes",
+      "expect": [
+        {
+          "icon_type": "parking",
+          "rooms": [
+            "GARAGE"
+          ]
+        }
+      ],
+      "tests": "a room described, not named",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "parking",
+          "page": 1,
+          "x": 12.5,
+          "y": 68,
+          "landed": "GARAGE",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a parking icon in the GARAGE, just below the room label.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 10.7
+    },
+    {
+      "plan": "house-3bhk",
+      "page": 1,
+      "instruction": "a stove in the kitchen and a first aid kit in the utility",
+      "expect": [
+        {
+          "icon_type": "kitchen_stove",
+          "rooms": [
+            "KITCHEN"
+          ]
+        },
+        {
+          "icon_type": "first_aid",
+          "rooms": [
+            "UTILITY"
+          ]
+        }
+      ],
+      "tests": "two icons, two rooms",
+      "pass": false,
+      "why": "error: The model didn’t answer within 120 seconds. Try again.",
+      "placed": [],
+      "lookedAt": [],
+      "turns": 1,
+      "error": "The model didn’t answer within 120 seconds. Try again.",
+      "seconds": 120
+    },
+    {
+      "plan": "house-3bhk",
+      "page": 1,
+      "instruction": "put a sofa in the hall",
+      "expect": [
+        {
+          "icon_type": "sofa",
+          "rooms": [
+            "LIVING ROOM"
+          ]
+        }
+      ],
+      "tests": "Indian English: the hall is the living room",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "sofa",
+          "page": 1,
+          "x": 33,
+          "y": 66.5,
+          "landed": "LIVING ROOM",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a sofa in the LIVING ROOM (the hall), centered in the seating area below the room label.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 36.4
+    },
+    {
+      "plan": "house-3bhk",
+      "page": 1,
+      "instruction": "put a TV in the bedroom",
+      "expect": "ask",
+      "tests": "ambiguous: three bedrooms",
+      "pass": true,
+      "why": "asked",
+      "placed": [],
+      "question": "Which bedroom did you mean — Master Bedroom, Bedroom 2, or Bedroom 3?",
+      "reply": null,
+      "lookedAt": [],
+      "turns": 1,
+      "error": null,
+      "seconds": 4.4
+    },
+    {
+      "plan": "house-3bhk",
+      "page": 1,
+      "instruction": "a fire extinguisher by the swimming pool",
+      "expect": "ask",
+      "tests": "a room that isn’t there",
+      "pass": true,
+      "why": "asked",
+      "placed": [],
+      "question": "There’s no swimming pool on this plan. Which room should the fire extinguisher go in?",
+      "reply": null,
+      "lookedAt": [],
+      "turns": 1,
+      "error": null,
+      "seconds": 5
+    },
+    {
+      "plan": "duplex-3floor",
+      "page": 1,
+      "instruction": "parking in the car porch and a stove in the kitchen",
+      "expect": [
+        {
+          "icon_type": "parking",
+          "rooms": [
+            "CAR PORCH"
+          ]
+        },
+        {
+          "icon_type": "kitchen_stove",
+          "rooms": [
+            "KITCHEN"
+          ]
+        }
+      ],
+      "tests": "ground floor",
+      "pass": false,
+      "why": "error: The model didn’t answer within 120 seconds. Try again.",
+      "placed": [],
+      "lookedAt": [],
+      "turns": 1,
+      "error": "The model didn’t answer within 120 seconds. Try again.",
+      "seconds": 120
+    },
+    {
+      "plan": "duplex-3floor",
+      "page": 2,
+      "instruction": "put a TV in the family lounge",
+      "expect": [
+        {
+          "icon_type": "tv",
+          "rooms": [
+            "FAMILY LOUNGE"
+          ]
+        }
+      ],
+      "tests": "first floor",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "tv",
+          "page": 2,
+          "x": 55,
+          "y": 82,
+          "landed": "FAMILY LOUNGE",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a TV in the FAMILY LOUNGE on page 2, at the far end of the room from the entrance (55, 82), where a TV would typically sit.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 74.4
+    },
+    {
+      "plan": "duplex-3floor",
+      "page": 2,
+      "instruction": "put a stove in the kitchen",
+      "expect": [
+        {
+          "icon_type": "kitchen_stove",
+          "rooms": [
+            "KITCHEN"
+          ],
+          "page": 1
+        }
+      ],
+      "tests": "the room is on another page (#21; it asked before the agent read every page)",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "kitchen_stove",
+          "page": 1,
+          "x": 46,
+          "y": 17.5,
+          "landed": "KITCHEN",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a kitchen_stove in the KITCHEN on page 1, along the counter at the top of the room.",
+      "lookedAt": [
+        1
+      ],
+      "turns": 3,
+      "error": null,
+      "seconds": 11
+    },
+    {
+      "plan": "duplex-3floor",
+      "page": 3,
+      "instruction": "a first aid kit in the home office",
+      "expect": [
+        {
+          "icon_type": "first_aid",
+          "rooms": [
+            "HOME OFFICE"
+          ]
+        }
+      ],
+      "tests": "third page",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "first_aid",
+          "page": 3,
+          "x": 17.2,
+          "y": 35.5,
+          "landed": "HOME OFFICE",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a first aid kit in the HOME OFFICE, just below the room label.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 84.4
+    },
+    {
+      "plan": "duplex-3floor",
+      "page": 1,
+      "instruction": "a TV in the home office",
+      "expect": [
+        {
+          "icon_type": "tv",
+          "rooms": [
+            "HOME OFFICE"
+          ],
+          "page": 3
+        }
+      ],
+      "tests": "two floors up from the page on screen",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "tv",
+          "page": 3,
+          "x": 27,
+          "y": 32,
+          "landed": "HOME OFFICE",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a TV in the HOME OFFICE on page 3, on the wall to the right of the room label.",
+      "lookedAt": [
+        3
+      ],
+      "turns": 3,
+      "error": null,
+      "seconds": 25.4
+    },
+    {
+      "plan": "duplex-3floor",
+      "page": 3,
+      "instruction": "parking in the car porch",
+      "expect": [
+        {
+          "icon_type": "parking",
+          "rooms": [
+            "CAR PORCH"
+          ],
+          "page": 1
+        }
+      ],
+      "tests": "two floors down",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "parking",
+          "page": 1,
+          "x": 17,
+          "y": 78,
+          "landed": "CAR PORCH",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "Placed a parking icon in the CAR PORCH on page 1, below the room label.",
+      "lookedAt": [
+        1
+      ],
+      "turns": 3,
+      "error": null,
+      "seconds": 8.1
+    },
+    {
+      "plan": "duplex-3floor",
+      "page": 2,
+      "instruction": "a sofa in the family lounge and a fire extinguisher in the kitchen",
+      "expect": [
+        {
+          "icon_type": "sofa",
+          "rooms": [
+            "FAMILY LOUNGE"
+          ]
+        },
+        {
+          "icon_type": "fire_extinguisher",
+          "rooms": [
+            "KITCHEN"
+          ],
+          "page": 1
+        }
+      ],
+      "tests": "one icon on this page, one on another",
+      "pass": false,
+      "why": "missing fire_extinguisher in KITCHEN on page 1",
+      "placed": [
+        {
+          "icon_type": "sofa",
+          "page": 2,
+          "x": 55,
+          "y": 76,
+          "landed": "FAMILY LOUNGE",
+          "right": true
+        },
+        {
+          "icon_type": "fire_extinguisher",
+          "page": 1,
+          "x": 37,
+          "y": 26,
+          "landed": "TOILET",
+          "right": false
+        }
+      ],
+      "question": null,
+      "reply": "I placed a sofa in the FAMILY LOUNGE on page 2 and a fire extinguisher by the kitchen door on page 1.",
+      "lookedAt": [
+        1
+      ],
+      "turns": 3,
+      "error": null,
+      "seconds": 87.8
+    },
+    {
+      "plan": "duplex-3floor",
+      "page": 1,
+      "instruction": "put a TV in the gym",
+      "expect": "ask",
+      "tests": "a room on no page of the plan",
+      "pass": true,
+      "why": "asked",
+      "placed": [],
+      "question": "I can't find a gym on this plan. Did you mean the LIVING ROOM, the FAMILY LOUNGE (page 2), or the SIT-OUT (page 3)?",
+      "reply": null,
+      "lookedAt": [],
+      "turns": 1,
+      "error": null,
+      "seconds": 2.9
+    },
+    {
+      "plan": "flat-1bhk-scan",
+      "page": 1,
+      "instruction": "put a stove in the kitchen",
+      "expect": [
+        {
+          "icon_type": "kitchen_stove",
+          "rooms": [
+            "KITCHEN"
+          ]
+        }
+      ],
+      "tests": "no text: reading the picture",
+      "pass": false,
+      "why": "error: The model didn’t answer within 120 seconds. Try again.",
+      "placed": [],
+      "lookedAt": [],
+      "turns": 1,
+      "error": "The model didn’t answer within 120 seconds. Try again.",
+      "seconds": 120.1
+    },
+    {
+      "plan": "flat-1bhk-scan",
+      "page": 1,
+      "instruction": "a sofa in the living room and a TV in the bedroom",
+      "expect": [
+        {
+          "icon_type": "sofa",
+          "rooms": [
+            "LIVING ROOM"
+          ]
+        },
+        {
+          "icon_type": "tv",
+          "rooms": [
+            "BEDROOM"
+          ]
+        }
+      ],
+      "tests": "no text: two rooms from the picture",
+      "pass": false,
+      "why": "error: The model didn’t answer within 120 seconds. Try again.",
+      "placed": [],
+      "lookedAt": [],
+      "turns": 1,
+      "error": "The model didn’t answer within 120 seconds. Try again.",
+      "seconds": 120
+    },
+    {
+      "plan": "flat-1bhk-scan",
+      "page": 1,
+      "instruction": "a fire extinguisher in the garage",
+      "expect": "ask",
+      "tests": "no text: a room that isn’t there",
+      "pass": true,
+      "why": "asked",
+      "placed": [],
+      "question": "I can't find a garage on this plan. The rooms shown are Bedroom, Toilet, Wash, Kitchen, Dining, Living Room, Balcony, and the Main Entrance. Which room did you mean?",
+      "reply": null,
+      "lookedAt": [],
+      "turns": 1,
+      "error": null,
+      "seconds": 11.9
+    },
+    {
+      "plan": "commons-2bhk",
+      "page": 1,
+      "instruction": "a stove in the kitchen",
+      "expect": [
+        {
+          "icon_type": "kitchen_stove",
+          "rooms": [
+            "KITCHEN"
+          ]
+        }
+      ],
+      "tests": "a real plan; colour and furniture",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "kitchen_stove",
+          "page": 1,
+          "x": 57,
+          "y": 33,
+          "landed": "KITCHEN",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a kitchen_stove in the KITCHEN along the counter at the top of the room.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 35.2
+    },
+    {
+      "plan": "commons-2bhk",
+      "page": 1,
+      "instruction": "a sofa in the living room",
+      "expect": [
+        {
+          "icon_type": "sofa",
+          "rooms": [
+            "LIVING ROOM"
+          ]
+        }
+      ],
+      "tests": "a real plan",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "sofa",
+          "page": 1,
+          "x": 22,
+          "y": 45,
+          "landed": "LIVING ROOM",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a sofa in the living room, along the left wall near the window.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 42.2
+    },
+    {
+      "plan": "commons-2bhk",
+      "page": 1,
+      "instruction": "a first aid kit in the entrance lobby",
+      "expect": [
+        {
+          "icon_type": "first_aid",
+          "rooms": [
+            "ENT. LOBBY"
+          ]
+        }
+      ],
+      "tests": "an abbreviated label (“ENT. LOBBY”)",
+      "pass": false,
+      "why": "missing first_aid in ENT. LOBBY",
+      "placed": [
+        {
+          "icon_type": "first_aid",
+          "page": 1,
+          "x": 13,
+          "y": 75,
+          "landed": null,
+          "right": false
+        }
+      ],
+      "question": null,
+      "reply": "I placed a first aid kit in the ENT. LOBBY, near the entrance door.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 45.2
+    },
+    {
+      "plan": "commons-2bhk",
+      "page": 1,
+      "instruction": "put a TV in the bed room",
+      "expect": "ask",
+      "tests": "ambiguous: two rooms printed “BED ROOM”",
+      "pass": true,
+      "why": "asked",
+      "placed": [],
+      "question": "There are two bedrooms on this floor, both labelled \"BED ROOM\". Which one should the TV go in?",
+      "reply": null,
+      "lookedAt": [],
+      "turns": 1,
+      "error": null,
+      "seconds": 38.9
+    }
+  ]
+}

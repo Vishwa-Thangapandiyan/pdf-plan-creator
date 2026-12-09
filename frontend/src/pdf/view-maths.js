@@ -25,6 +25,15 @@ export function stepZoom(zoom, direction) {
   return ZOOM_STEPS.findLast((step) => step < zoom) ?? ZOOM_MIN
 }
 
+/**
+ * Two-finger pinch on a phone: the zoom when the fingers touched down, scaled by how far apart
+ * they are now compared with then. Fingers twice as far apart double the zoom.
+ */
+export function pinchZoom(startZoom, startSpread, spread) {
+  if (!(startSpread > 0) || !(spread > 0)) return clampZoom(startZoom)
+  return clampZoom((startZoom * spread) / startSpread)
+}
+
 /** Ctrl+scroll: each wheel notch scales by the same ratio, so zooming feels even at any level. */
 export function wheelZoom(zoom, deltaY) {
   return clampZoom(zoom * Math.exp(-deltaY * 0.0015))
@@ -44,7 +53,7 @@ export function scrollToKeep(anchor, before, after) {
   }
 }
 
-// ---- the coordinate rule (AGENTS.md) ----
+// ---- the coordinate rule ----
 // An icon's position is its centre, as a percentage (0–100) of the page's width and height as
 // displayed, from the top-left. Only the drawing turns it into pixels, so zoom and window size
 // never change what is stored.
@@ -60,6 +69,21 @@ export function toPixels({ x, y }, { width, height }) {
  */
 export function toPercent({ x, y }, { width, height }) {
   return { x: keepOnPage((x / width) * 100), y: keepOnPage((y / height) * 100) }
+}
+
+/**
+ * How far to slide the rulers so they stay in view: the across ruler down (it sits `above` px over
+ * the page), the down ruler right (it sits `beside` px left of it), both from the page's outer
+ * edge (editor.css's 25px and 33px, less the page's 1px border). Zero while the page's edge is in
+ * view; never past the far edge of the page, so a ruler never leaves the page it measures.
+ * `view` and `page` are screen rectangles (getBoundingClientRect).
+ */
+export function rulerPin(view, page, { above = 24, beside = 32 } = {}) {
+  const slide = (gap, limit) => Math.round(Math.min(limit, Math.max(0, gap)))
+  return {
+    down: slide(view.top - (page.top - above), page.height),
+    across: slide(view.left - (page.left - beside), page.width),
+  }
 }
 
 /** A percentage kept on the page (0–100) and rounded to the stored 4 decimals. */

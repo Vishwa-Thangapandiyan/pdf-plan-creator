@@ -5,6 +5,20 @@ import { openPdf, drawPage } from '@/pdf/pdf'
 
 // jsdom can't run PDF.js or draw on a canvas, so a stand-in PDF opens instantly and "draws"
 // nothing. The real drawing is checked in a browser: e2e/editor.spec.js.
+// The page text (room labels) comes from its own request; it's answered here so the fetch
+// replies each test lines up stay for the plan and the save.
+const pageText = vi.hoisted(() => ({
+  labels: [
+    { text: 'KITCHEN', x: 63.7, y: 58.1 },
+    { text: 'SCALE', x: 90, y: 90 },
+  ],
+  rooms: [{ text: 'KITCHEN', x: 63.7, y: 58.1 }],
+}))
+vi.mock('@/api/plans', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchLabels: vi.fn(async () => pageText),
+}))
+
 vi.mock('@/pdf/pdf', async (importOriginal) => {
   const real = await importOriginal()
   return { ...real, openPdf: vi.fn(), drawPage: vi.fn() }
@@ -68,8 +82,9 @@ async function openEditor(...replies) {
   const fetchMock = answer(...replies)
   const wrapper = mount(EditorView, {
     props: { id: '7' },
-    // the icon layer needs a real canvas (Konva); it has its own tests and an e2e check
-    global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true } },
+    // the icon layer needs a real canvas (Konva), and the Agent tab calls the API itself; both have
+    // their own tests and an e2e check
+    global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true, AgentPanel: true } },
   })
   await flushPromises()
   return { wrapper, fetchMock }
@@ -160,26 +175,27 @@ describe('EditorView', () => {
     expect(toggle.attributes('aria-expanded')).toBe('true')
   })
 
-  it('opens on the Legend tab (the agent arrives in Step 5); the tabs switch by click or arrow key', async () => {
+  it('opens on the Agent tab; the tabs switch by click or arrow key', async () => {
     const { wrapper } = await openEditor({ status: 200, body: PLAN })
     const agentTab = wrapper.get('#tab-agent')
-    expect(wrapper.get('#tab-legend').attributes('aria-selected')).toBe('true')
-    expect(wrapper.get('#p-agent').attributes('hidden')).toBeDefined()
-    await agentTab.trigger('click')
+    const legendTab = wrapper.get('#tab-legend')
     expect(agentTab.attributes('aria-selected')).toBe('true')
     expect(wrapper.get('#p-legend').attributes('hidden')).toBeDefined()
-    expect(wrapper.get('#p-agent').attributes('hidden')).toBeUndefined()
-    await agentTab.trigger('keydown', { key: 'ArrowRight' })
-    expect(wrapper.get('#tab-legend').attributes('aria-selected')).toBe('true')
-    expect(wrapper.get('#tab-legend').attributes('tabindex')).toBe('0')
-    expect(agentTab.attributes('tabindex')).toBe('-1')
+    await legendTab.trigger('click')
+    expect(legendTab.attributes('aria-selected')).toBe('true')
+    expect(wrapper.get('#p-agent').attributes('hidden')).toBeDefined()
+    expect(wrapper.get('#p-legend').attributes('hidden')).toBeUndefined()
+    await legendTab.trigger('keydown', { key: 'ArrowLeft' })
+    expect(agentTab.attributes('aria-selected')).toBe('true')
+    expect(agentTab.attributes('tabindex')).toBe('0')
+    expect(legendTab.attributes('tabindex')).toBe('-1')
   })
 
   it('shows the layout in grey while the plan is opening', async () => {
     answer({ status: 200, body: PLAN })
     const wrapper = mount(EditorView, {
       props: { id: '7' },
-      global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true } },
+      global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true, AgentPanel: true } },
     })
     expect(wrapper.get('main.canvas').attributes('aria-busy')).toBe('true')
     expect(wrapper.get('[role="status"]').text()).toBe('Opening the plan…')
@@ -359,6 +375,19 @@ describe('EditorView: placing, selecting, moving and deleting icons', () => {
     await flushPromises()
     expect(readout(wrapper).get('.xy').text()).toBe('12.50% across · 80.00% down')
     expect(wrapper.get('.ruler-x .at').attributes('style')).toBe('left: 12.5%;')
+  })
+
+  it('names the room near the selected icon, following it as it moves', async () => {
+    const wrapper = await editing()
+    layer(wrapper).vm.$emit('select', 'saved-1') // the sofa at 35, 45: no room label near
+    await flushPromises()
+    expect(readout(wrapper).find('.where').exists()).toBe(false)
+    layer(wrapper).vm.$emit('move', 'saved-1', { x: 61, y: 56 }) // beside the KITCHEN label
+    await flushPromises()
+    expect(readout(wrapper).get('.where').text()).toBe('near KITCHEN')
+    layer(wrapper).vm.$emit('point', { x: 85, y: 88 }) // dragged over the title block (SCALE)
+    await flushPromises()
+    expect(readout(wrapper).find('.where').exists()).toBe(false)
   })
 
   it('marks the pointer on the rulers while placing or dragging', async () => {
@@ -568,7 +597,7 @@ describe('EditorView: below 768px, view only', () => {
     const { wrapper } = await openEditor({ status: 200, body: PLAN })
     await flushPromises()
     expect(wrapper.get('.phone-note').text()).toBe(
-      'View only on a phone. To edit, open this plan on a tablet or computer.',
+      'View only on a phone. To edit, open this plan on a tablet or computer. Tap the plan to zoom in.',
     )
     const pages = wrapper.findAll('.phone-pages button')
     expect(pages.map((b) => b.text())).toEqual(['Page 1', 'Page 2'])
@@ -576,6 +605,42 @@ describe('EditorView: below 768px, view only', () => {
     await pages[1].trigger('click')
     expect(wrapper.get('.pg').text()).toContain('2 of 2')
     expect(layer(wrapper).props()).toMatchObject({ editable: false, compact: true })
+  })
+
+  it('tapping the plan opens it full screen, zoomed in; Close and Esc go back to the whole page', async () => {
+    onPhone()
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    await flushPromises()
+    const canvas = wrapper.get('main.canvas')
+    expect(canvas.classes()).not.toContain('full')
+    await wrapper.get('.page').trigger('click')
+    await flushPromises()
+    expect(canvas.classes()).toContain('full')
+    expect(wrapper.get('output').text()).toBe('300%')
+    expect(document.documentElement.style.overflow).toBe('hidden') // the screen behind stays put
+    expect(wrapper.find('.phone-note').exists()).toBe(false)
+    expect(layer(wrapper).props('compact')).toBe(false) // full-size icons, up close
+
+    await wrapper.get('.full-close button').trigger('click')
+    await flushPromises()
+    expect(canvas.classes()).not.toContain('full')
+    expect(wrapper.get('output').text()).toBe('100%')
+    expect(document.documentElement.style.overflow).toBe('')
+
+    await wrapper.get('.page').trigger('click')
+    await flushPromises()
+    press('Escape')
+    await flushPromises()
+    expect(canvas.classes()).not.toContain('full')
+  })
+
+  it('a wider screen has no full-screen view: clicking the plan does nothing to the zoom', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    await flushPromises()
+    await wrapper.get('.page').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('main.canvas').classes()).not.toContain('full')
+    expect(wrapper.get('output').text()).toBe('100%')
   })
 
   it('ignores the editing shortcuts', async () => {
@@ -726,7 +791,7 @@ describe('EditorView: the viewer (mode view)', () => {
     const fetchMock = answer({ status: 200, body: PLAN })
     const wrapper = mount(EditorView, {
       props: { id: '7', mode: 'view' },
-      global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true } },
+      global: { stubs: { RouterLink: RouterLinkStub, IconLayer: true, AgentPanel: true } },
     })
     await flushPromises()
     return { wrapper, fetchMock }
@@ -744,7 +809,7 @@ describe('EditorView: the viewer (mode view)', () => {
     const { wrapper } = await viewer()
     const links = wrapper.findAllComponents(RouterLinkStub).map((l) => [l.text(), l.props('to')])
     expect(links).toContainEqual(['Back to plans', '/'])
-    expect(links).toContainEqual(['Edit plan', '/plans/7/edit'])
+    expect(links).toContainEqual(['Edit plan', { path: '/plans/7/edit', query: {} }])
   })
 
   it('shows the icons without editing: no selecting, placing or editing hints', async () => {
@@ -884,7 +949,7 @@ describe('EditorView: leaving with unsaved changes', () => {
     router.push('/plans/7/edit')
     await router.isReady()
     const wrapper = mount(RouterView, {
-      global: { plugins: [router], stubs: { IconLayer: true } },
+      global: { plugins: [router], stubs: { IconLayer: true, AgentPanel: true } },
     })
     await flushPromises()
     return { wrapper, router }
@@ -915,6 +980,30 @@ describe('EditorView: leaving with unsaved changes', () => {
       .trigger('click')
     expect(dialog(wrapper).exists()).toBe(false)
     expect(router.currentRoute.value.path).toBe('/plans/7/edit')
+  })
+
+  it('asks before leaving with the agent’s suggestions still waiting, though nothing else changed', async () => {
+    const { wrapper, router } = await inApp({ status: 200, body: PLAN })
+    wrapper
+      .findComponent({ name: 'AgentPanel' })
+      .vm.$emit('suggest', [
+        { page_number: 1, icon_type: 'tv', position_x: 40, position_y: 60, room: 'KITCHEN' },
+      ])
+    await flushPromises()
+    await router.push('/')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/plans/7/edit')
+    const text = dialog(wrapper).text()
+    expect(text).toContain(
+      '1 suggestion from the agent hasn’t been accepted, and it will be gone too.',
+    )
+    expect(text).not.toContain('You’ve changed')
+    // nothing to save, so only Stay and Leave
+    expect(
+      dialog(wrapper)
+        .findAll('button')
+        .map((b) => b.text()),
+    ).not.toContain('Save and leave')
   })
 
   it('Leave without saving goes, and nothing is saved', async () => {
@@ -1015,7 +1104,9 @@ describe('EditorView: leaving, through the router', () => {
     answer(...replies)
     router.push(path)
     await router.isReady()
-    const wrapper = mount(RouterView, { global: { plugins: [router], stubs: { IconLayer: true } } })
+    const wrapper = mount(RouterView, {
+      global: { plugins: [router], stubs: { IconLayer: true, AgentPanel: true } },
+    })
     await flushPromises()
     return { wrapper, router }
   }
@@ -1072,5 +1163,171 @@ describe('EditorView: leaving, through the router', () => {
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/plans/7/edit')
     expect(wrapper.get('.confirm-failed').text()).toContain('Couldn’t save')
+  })
+})
+
+describe('EditorView: the agent’s suggestions', () => {
+  const agent = (wrapper) => wrapper.findComponent({ name: 'AgentPanel' })
+  const layer = (wrapper) => wrapper.findComponent({ name: 'IconLayer' })
+  const FROM_AGENT = [
+    {
+      page_number: 1,
+      icon_type: 'fire_extinguisher',
+      position_x: 65,
+      position_y: 60,
+      room: 'KITCHEN',
+      location: 'at the entrance',
+    },
+    { page_number: 1, icon_type: 'tv', position_x: 40, position_y: 60, room: 'LIVING / DINING' },
+  ]
+  async function withSuggestions(...replies) {
+    const opened = await openEditor({ status: 200, body: PLAN }, ...replies)
+    agent(opened.wrapper).vm.$emit('suggest', FROM_AGENT)
+    await flushPromises()
+    return opened
+  }
+
+  it('goes to the page of the agent’s icons when none landed on the page on screen', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const upstairs = { ...FROM_AGENT[1], page_number: 2, room: 'BEDROOM 2' }
+    agent(wrapper).vm.$emit('suggest', [upstairs])
+    await flushPromises()
+    expect(wrapper.get('.navzoom .pg').text()).toBe('Page 2 of 2')
+    // one on the page on screen too: it stays where it is
+    agent(wrapper).vm.$emit('suggest', [{ ...upstairs, page_number: 1 }, upstairs])
+    await flushPromises()
+    expect(wrapper.get('.navzoom .pg').text()).toBe('Page 2 of 2')
+    expect(agent(wrapper).props('suggestions')).toHaveLength(3) // every page's, for the Agent tab
+  })
+
+  it('draws suggestions on the plan and counts them on the Agent tab, not in the plan', async () => {
+    const { wrapper } = await withSuggestions()
+    const icons = layer(wrapper).props('icons')
+    expect(icons.filter((icon) => icon.suggested)).toHaveLength(2)
+    expect(agent(wrapper).props('suggestions')).toHaveLength(2)
+    expect(wrapper.get('#tab-agent .badge').text()).toBe('2')
+    expect(wrapper.find('.status').exists()).toBe(false) // suggestions aren't unsaved changes
+  })
+
+  it('A accepts the selected suggestion and R rejects one; undo takes each back', async () => {
+    const { wrapper } = await withSuggestions()
+    const [first, second] = agent(wrapper)
+      .props('suggestions')
+      .map((icon) => icon.key)
+    layer(wrapper).vm.$emit('select', first)
+    await flushPromises()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+    await flushPromises()
+    expect(
+      agent(wrapper)
+        .props('suggestions')
+        .map((icon) => icon.key),
+    ).toEqual([second])
+    expect(wrapper.get('.status').text()).toBe('Unsaved changes')
+
+    layer(wrapper).vm.$emit('select', second)
+    await flushPromises()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }))
+    await flushPromises()
+    expect(layer(wrapper).props('icons')).toHaveLength(3) // two saved, one accepted
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }))
+    await flushPromises()
+    expect(agent(wrapper).props('suggestions')).toHaveLength(1)
+  })
+
+  it('Save with suggestions waiting asks first; Accept all and save saves them', async () => {
+    const { wrapper, fetchMock } = await withSuggestions({
+      status: 200,
+      body: { ...PLAN, updated_at: new Date().toISOString() },
+    })
+    await wrapper.get('#save').trigger('click')
+    const dialog = wrapper.get('dialog[open]')
+    expect(dialog.text()).toContain('2 suggestions haven’t been accepted.')
+    expect(dialog.findAll('.waiting-list li').map((li) => li.text())).toEqual([
+      'Fire extinguisher · KITCHEN · at the entrance · page 1',
+      'TV · LIVING / DINING · page 1',
+    ])
+    expect(dialog.get('.btn-secondary').attributes('disabled')).toBeDefined() // nothing else to save
+    await dialog.get('.btn-primary').trigger('click')
+    await flushPromises()
+    const sent = JSON.parse(fetchMock.mock.calls[1][1].body)
+    expect(sent.icons).toHaveLength(5)
+    expect(agent(wrapper).props('suggestions')).toEqual([])
+  })
+
+  it('the readout’s Accept and Reject act on the selected suggestion', async () => {
+    const { wrapper } = await withSuggestions()
+    const [first] = agent(wrapper)
+      .props('suggestions')
+      .map((icon) => icon.key)
+    wrapper.findComponent({ name: 'EditorCanvas' }).vm.$emit('reject', first)
+    await flushPromises()
+    expect(agent(wrapper).props('suggestions')).toHaveLength(1)
+  })
+})
+
+describe('EditorView: the page in the address', () => {
+  async function at(address, ...replies) {
+    const { createRouter, createMemoryHistory, RouterView } = await import('vue-router')
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: { template: '<p>Plans</p>' } },
+        {
+          path: '/plans/:id/edit',
+          component: EditorView,
+          props: (route) => ({ id: route.params.id, pageInUrl: route.query.page }),
+        },
+        {
+          path: '/plans/:id',
+          component: EditorView,
+          props: (route) => ({ id: route.params.id, mode: 'view', pageInUrl: route.query.page }),
+        },
+      ],
+    })
+    answer(...replies)
+    router.push(address)
+    await router.isReady()
+    const wrapper = mount(RouterView, {
+      global: { plugins: [router], stubs: { IconLayer: true, AgentPanel: true } },
+    })
+    await flushPromises()
+    return { wrapper, router }
+  }
+  const url = (router) => router.currentRoute.value.fullPath
+
+  it('opens the page the address names, so a refresh shows the same page', async () => {
+    const { wrapper } = await at('/plans/7/edit?page=2', { status: 200, body: PLAN })
+    expect(wrapper.get('.pg').text()).toContain('2 of 2')
+  })
+
+  it('turning the page updates the address, without adding a Back step; page 1 needs no ?page', async () => {
+    const { wrapper, router } = await at('/plans/7/edit', { status: 200, body: PLAN })
+    const push = vi.spyOn(router, 'push')
+    const replace = vi.spyOn(router, 'replace')
+    await wrapper.get('[aria-label="Next page"]').trigger('click')
+    await flushPromises()
+    expect(url(router)).toBe('/plans/7/edit?page=2')
+    await wrapper.get('[aria-label="Previous page"]').trigger('click')
+    await flushPromises()
+    expect(url(router)).toBe('/plans/7/edit')
+    expect(replace).toHaveBeenCalledTimes(2) // replaced, never pushed: Back leaves the plan
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('a page the plan doesn’t have opens the nearest real one, and the address is tidied', async () => {
+    const { wrapper, router } = await at('/plans/7/edit?page=99', { status: 200, body: PLAN })
+    expect(wrapper.get('.pg').text()).toContain('2 of 2')
+    expect(url(router)).toBe('/plans/7/edit?page=2')
+
+    const other = await at('/plans/7/edit?page=abc', { status: 200, body: PLAN })
+    expect(other.wrapper.get('.pg').text()).toContain('1 of 2')
+    expect(url(other.router)).toBe('/plans/7/edit')
+  })
+
+  it('the viewer’s Edit plan keeps the page you were looking at', async () => {
+    const { wrapper } = await at('/plans/7?page=2', { status: 200, body: PLAN })
+    const edit = wrapper.findAll('a').find((a) => a.text() === 'Edit plan')
+    expect(edit.attributes('href')).toBe('/plans/7/edit?page=2')
   })
 })

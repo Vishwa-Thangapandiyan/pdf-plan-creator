@@ -1,28 +1,39 @@
 <script setup>
+import { computed } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import AgentPanel from './AgentPanel.vue'
 import IconSchedule from './IconSchedule.vue'
 import PageList from './PageList.vue'
 
 // The side panel: the Agent and Legend tabs, closed with its own ✕ (or the top bar's panel button).
 // On a phone only the Legend shows (edit-only parts are hidden there, styles/editor.css).
-// The agent arrives in Step 5. The Legend tab holds the icon schedule for the whole plan; in the
-// viewer (no left panel) the pages list sits above it.
+// The Agent tab is AgentPanel.vue; its badge counts the suggestions waiting to be reviewed. The
+// Legend tab holds the icon schedule for the whole plan; in the viewer (no left panel) the pages
+// list sits above it.
 const {
   icons,
   pageCount,
   pdf = null,
   iconCounts,
   viewing = false,
+  planId,
+  pageText,
 } = defineProps({
   icons: { type: Array, required: true },
   pageCount: { type: Number, required: true },
   pdf: Object,
   iconCounts: { type: Array, required: true },
   viewing: Boolean,
+  planId: { type: [String, Number], required: true },
+  pageText: { type: Object, required: true }, // this page's text, for the Agent tab
 })
 const page = defineModel('page', { type: Number, required: true })
 const tab = defineModel('tab', { type: String, required: true })
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'suggest', 'accept', 'reject', 'link', 'select'])
+
+// suggestions not decided yet, on every page: the Agent tab lists them all
+const waiting = computed(() => icons.filter((icon) => icon.suggested))
+const placed = computed(() => icons.filter((icon) => !icon.suggested)) // the schedule counts these
 
 // ← and → move between the tabs, as a tab list should (only one tab is in the Tab order)
 function nextTab(step) {
@@ -59,6 +70,12 @@ const tabs = [
         @keydown.right.prevent="nextTab(1)"
       >
         {{ t.label }}
+        <span
+          v-if="t.id === 'agent' && waiting.length"
+          class="badge num"
+          :aria-label="`${waiting.length} to review`"
+          >{{ waiting.length }}</span
+        >
       </button>
       <button
         type="button"
@@ -77,12 +94,19 @@ const tabs = [
       aria-labelledby="tab-agent"
       :hidden="tab !== 'agent'"
     >
-      <div class="thread">
-        <p class="scope">
-          The agent will read this page and suggest icons. Nothing joins the plan until you accept
-          it.
-        </p>
-      </div>
+      <AgentPanel
+        v-if="!viewing"
+        :plan-id="planId"
+        :page="page"
+        :page-count="pageCount"
+        :text="pageText"
+        :suggestions="waiting"
+        @suggest="emit('suggest', $event)"
+        @accept="emit('accept', $event)"
+        @reject="emit('reject', $event)"
+        @link="emit('link', $event)"
+        @select="emit('select', $event)"
+      />
     </section>
 
     <section
@@ -92,7 +116,12 @@ const tabs = [
       aria-labelledby="tab-legend"
       :hidden="tab !== 'legend'"
     >
-      <IconSchedule :icons="icons" :page-count="pageCount" :page="page">
+      <IconSchedule
+        :icons="placed"
+        :page-count="pageCount"
+        :page="page"
+        :waiting="viewing ? 0 : waiting.length"
+      >
         <PageList
           v-if="viewing"
           v-model:page="page"

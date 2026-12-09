@@ -26,8 +26,8 @@ import '@/styles/dashboard.css'
 // PDF.js arrives only when a thumbnail is drawn, so the list itself shows straight away.
 const PlanThumb = defineAsyncComponent(() => import('@/components/PlanThumb.vue'))
 const router = useRouter()
-// the sample's page 1 (a copy of docs/design/prototypes/shared/plans/plan-2bhk.svg)
-const sampleImage = `${import.meta.env.BASE_URL}sample-plan.svg`
+// the sample plan, small (a copy of docs/design/prototypes/shared/plans/plan-commons-2bhk.jpg)
+const sampleImage = `${import.meta.env.BASE_URL}sample-plan.jpg`
 
 const plans = ref(null) // null while loading
 const error = ref('')
@@ -294,7 +294,16 @@ function refuseRename(r, message) {
                 ><span class="only-wide">Or try it on a sample plan first</span
                 ><span class="only-narrow-phone">Try it on a sample plan</span></strong
               >
-              <small class="num">2BHK Residence · 2 pages drawn to IS 962 · no icons yet</small>
+              <small class="num"
+                >2BHK bungalow · a real plan from Wikimedia Commons · no icons yet</small
+              >
+              <!-- CC BY-SA asks for the author and the licence wherever the plan is offered -->
+              <small
+                >By Jithurad4539,
+                <a href="https://commons.wikimedia.org/wiki/File:2_bhk_Bungalow_floor_plan.jpg"
+                  >CC BY-SA 4.0</a
+                ></small
+              >
             </span>
             <button
               type="button"

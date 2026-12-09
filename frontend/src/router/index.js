@@ -7,19 +7,20 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'plans', component: PlansView },
     // Loaded only when opened, so the Plans screen doesn't download PDF.js (about 400kB).
-    // props: true hands the :id from the address to the view as its `id` prop.
+    // The view gets the :id from the address, and the page from ?page=2, so a refresh or a shared
+    // link opens the same page.
     // The viewer: the same screen as the editor, read-only (DESIGN.md §2)
     {
       path: '/plans/:id',
       name: 'viewer',
       component: () => import('@/views/EditorView.vue'),
-      props: (route) => ({ id: route.params.id, mode: 'view' }),
+      props: (route) => ({ id: route.params.id, mode: 'view', pageInUrl: route.query.page }),
     },
     {
       path: '/plans/:id/edit',
       name: 'editor',
       component: () => import('@/views/EditorView.vue'),
-      props: true,
+      props: (route) => ({ id: route.params.id, pageInUrl: route.query.page }),
     },
   ],
 })

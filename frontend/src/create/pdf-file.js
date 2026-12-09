@@ -33,6 +33,10 @@ export async function problemWith(file, maxMb = MAX_UPLOAD_MB) {
     : 'This isn’t a PDF. Choose a floor plan saved as a PDF.'
 }
 
+// Word for word the server's refusal of a PDF that PDF.js can't open (backend/src/pdf-files.js).
+export const UNREADABLE =
+  'This PDF can’t be opened: it may be damaged or protected by a password. Open it, save a fresh copy without a password, and upload that.'
+
 // Word for word the server's tooBigMessage (backend/src/pdf-files.js): the size to one decimal,
 // named only when it rounds above the limit ("20.0MB — the limit is 20MB" would read wrong).
 function tooBig(bytes, maxMb) {

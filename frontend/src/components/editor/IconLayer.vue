@@ -22,6 +22,9 @@ import { snap } from '@/editor/snap'
 // pixel = percent ÷ 100 × the page's size on screen (toPixels), and back again (toPercent) when
 // an icon is placed or moved. Icons keep one size on screen at every zoom, like map pins.
 //
+// Suggested icons (from the agent, not accepted yet) sit in a dashed box, which turns solid when
+// the icon is selected or its row in the Agent tab is pointed at (`linked`).
+//
 // What you can do here: click an icon to select it, drag it to move it (it snaps into line with
 // other icons, with a guide; Ctrl/⌘ turns that off), click the empty page to let go of it. With an icon type armed (chosen in the palette), a ghost follows the pointer and
 // a click places it. An icon type dragged from the palette is placed where it's dropped.
@@ -30,6 +33,7 @@ const {
   height,
   icons,
   selected = null,
+  linked = null,
   armed = null,
   editable = true,
   compact = false,
@@ -39,6 +43,7 @@ const {
   height: { type: Number, required: true },
   icons: { type: Array, required: true }, // this page's icons: { key, icon_type, position_x, … }
   selected: String, // the selected icon's key
+  linked: String, // a suggestion's key whose row in the Agent tab is pointed at
   armed: String, // the icon type a click places, or null
   editable: { type: Boolean, default: true }, // false: view only (phones, the viewer)
   compact: Boolean, // smaller icons, for a phone's small page (18px tiles, as the prototype)
@@ -102,17 +107,31 @@ const shapes = computed(() =>
       },
       image: image && { image, width: s, height: s, offsetX: s / 2, offsetY: s / 2 },
       dot: !image && { radius: 7, fill: '#131416' },
-      // the selection ring, 5px outside the icon (.mk[aria-pressed] in the prototype)
-      ring: icon.key === selected && {
-        width: s + 10,
-        height: s + 10,
-        offsetX: s / 2 + 5,
-        offsetY: s / 2 + 5,
+      // a suggestion's box, 6px outside the icon: dashed, solid when selected or pointed at
+      // (.mk-suggested in the prototype)
+      box: icon.suggested && {
+        width: s + 12,
+        height: s + 12,
+        offsetX: s / 2 + 6,
+        offsetY: s / 2 + 6,
         stroke: '#24589e', // --ink-blue
         strokeWidth: 2,
+        dash: icon.key === selected || icon.key === linked ? [] : [5, 3],
+        fill: 'rgba(232, 238, 247, 0.55)',
         cornerRadius: 6,
-        listening: false,
       },
+      // the selection ring, 5px outside the icon (.mk[aria-pressed] in the prototype)
+      ring: !icon.suggested &&
+        (icon.key === selected || icon.key === linked) && {
+          width: s + 10,
+          height: s + 10,
+          offsetX: s / 2 + 5,
+          offsetY: s / 2 + 5,
+          stroke: '#24589e', // --ink-blue
+          strokeWidth: 2,
+          cornerRadius: 6,
+          listening: false,
+        },
     }
   }),
 )
@@ -196,7 +215,10 @@ const described = computed(() =>
     key: icon.key,
     x: icon.position_x,
     y: icon.position_y,
-    text: `${ICON_TYPES[icon.icon_type]?.label ?? icon.icon_type}, ${round(icon.position_x)}% across, ${round(icon.position_y)}% down`,
+    text:
+      `${ICON_TYPES[icon.icon_type]?.label ?? icon.icon_type}, ` +
+      (icon.suggested ? `suggested in ${icon.room}, not accepted yet, ` : '') +
+      `${round(icon.position_x)}% across, ${round(icon.position_y)}% down`,
   })),
 )
 </script>
@@ -221,6 +243,7 @@ const described = computed(() =>
     >
       <VLayer>
         <VGroup v-for="shape in shapes" :key="shape.key" :config="shape.group">
+          <VRect v-if="shape.box" :config="shape.box" />
           <VImage v-if="shape.image" :config="shape.image" />
           <VCircle v-else :config="shape.dot" />
           <VRect v-if="shape.ring" :config="shape.ring" />

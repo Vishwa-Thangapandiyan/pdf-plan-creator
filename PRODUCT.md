@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Written 29 Nov 2026 from the grill-with-docs answers (GLOSSARY.md, docs/adr/, CLAUDE.md "Decided in the grill-with-docs session") and the spec (docs/REQUIREMENTS.md). Nothing here was invented; open questions are marked.
+Written 29 Nov 2026 from the planning decisions (GLOSSARY.md, docs/adr/) and the spec. Nothing here was invented; open questions are marked.
 
 ## Platform
 

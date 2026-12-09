@@ -3,18 +3,28 @@ import { readFile } from 'node:fs/promises'
 import multer from 'multer'
 import { HttpError } from '../http-error.js'
 import { checkPdf, countPages, createPdfStore, tooBigMessage } from '../pdf-files.js'
-import { checkName, checkSave, planIdFrom } from '../plan-input.js'
+import { checkAgentRequest, checkName, checkSave, planIdFrom } from '../plan-input.js'
 import { createPlanStore } from '../plan-store.js'
+import { readAllLabels, readLabels, readPage } from '../pages/read-page.js'
+import { TURN_LIMIT, runAgent } from '../agent/loop.js'
+import { roomLabels } from '../agent/rooms.js'
 
-// The sample plan behind "Or try it on a sample plan first": two pages drawn to IS 962,
-// built by samples/make-sample-pdf.mjs.
-const SAMPLE_PDF = new URL('../../../samples/2bhk-sample.pdf', import.meta.url)
-const SAMPLE_NAME = '2BHK Residence (sample)'
+// The sample plans behind "Or try it on a sample plan first" (samples/README.md):
+//   online: a real plan from Wikimedia Commons, as the spec asks ("Use any 2D Home plan from
+//           online"); the one the dashboard offers
+//   drawn:  our two pages drawn to IS 962 (samples/make-sample-pdf.mjs), with text the agent
+//           can read; the tests use it
+const SAMPLES = {
+  online: { file: 'commons-2bhk.pdf', name: '2BHK bungalow (sample)' },
+  drawn: { file: '2bhk-sample.pdf', name: '2BHK Residence (sample)' },
+}
+const sampleFile = (file) => new URL(`../../../samples/${file}`, import.meta.url)
 
 // The plans API: every route, its fields and its errors are listed in docs/learn/API.md.
 // Each route checks its input (plan-input.js), then calls the store (plan-store.js, the SQL)
 // and the PDF files (pdf-files.js).
-export function plansRouter({ db, uploadDir, maxUploadMb }) {
+// `chat` is the model (src/model/chat.js); without one, the agent route says it isn't set up.
+export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
   const router = Router()
   const plans = createPlanStore(db)
   const pdfs = createPdfStore(uploadDir)
@@ -80,12 +90,21 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
     sendCreated(res, await createPlan(name, req.file.buffer, pageCount))
   })
 
-  // POST /api/plans/sample: a new plan from the sample PDF, for trying the app without a PDF
-  // of your own. Each call makes a new plan with its own copy of the file, so deleting it
-  // (or editing it) never affects the sample itself.
+  // POST /api/plans/sample: a new plan from a sample PDF, for trying the app without a PDF
+  // of your own. { "sample": "drawn" } picks the drawn one; the online plan otherwise. Each call
+  // makes a new plan with its own copy of the file, so deleting it (or editing it) never
+  // affects the sample itself.
   router.post('/plans/sample', async (req, res) => {
-    const pdf = await readFile(SAMPLE_PDF)
-    sendCreated(res, await createPlan(SAMPLE_NAME, pdf, await countPages(pdf)))
+    const { sample = 'online' } = req.body ?? {}
+    if (!Object.hasOwn(SAMPLES, sample)) {
+      throw new HttpError(
+        400,
+        `There’s no sample called ${JSON.stringify(sample)}. Use "online" or "drawn".`,
+      )
+    }
+    const { file, name } = SAMPLES[sample]
+    const pdf = await readFile(sampleFile(file))
+    sendCreated(res, await createPlan(name, pdf, await countPages(pdf)))
   })
 
   // GET /api/plans/:id: one plan with all its icons (opening it in the editor).
@@ -128,6 +147,61 @@ export function plansRouter({ db, uploadDir, maxUploadMb }) {
     const plan = await plans.rename(idOf(req), checkName(req.body?.name))
     if (!plan) throw noSuchPlan(req.params.id)
     res.json(plan)
+  })
+
+  // GET /api/plans/:id/pages/:page/labels: the text printed on one page, with where it sits
+  // (percent, as the agent is given it). The Agent tab lists these as the rooms it can name.
+  router.get('/plans/:id/pages/:page/labels', async (req, res) => {
+    const row = await plans.stored(idOf(req))
+    if (!row) throw noSuchPlan(req.params.id)
+    const page = Number(req.params.page)
+    if (!/^[1-9]\d{0,4}$/.test(req.params.page) || page > row.page_count) {
+      const pages = row.page_count === 1 ? 'only page 1' : `pages 1 to ${row.page_count}`
+      throw new HttpError(404, `That page isn’t in this plan. It has ${pages}.`)
+    }
+    const pdf = await readFile(pdfs.pathOf(row.pdf_file_path))
+    const labels = await readLabels(pdf, page)
+    // labels: all the text, as the agent reads it. rooms: the ones the agent may place icons in.
+    res.json({ labels, rooms: roomLabels(labels) })
+  })
+
+  // POST /api/plans/:id/agent: { page, instruction } → suggested icons on any page of the plan
+  // (starting from `page`, the one on screen), or a question. Nothing is saved: the person accepts or rejects each suggestion in the editor.
+  router.post('/plans/:id/agent', async (req, res) => {
+    const row = await plans.stored(idOf(req))
+    if (!row) throw noSuchPlan(req.params.id)
+    const { page, instruction, followUp } = checkAgentRequest(req.body, {
+      pageCount: row.page_count,
+    })
+    if (!chat) throw new HttpError(503, 'The agent isn’t set up on this server.')
+
+    // Stop in the browser (or leaving the page) closes the request; stop the model calls too, so
+    // a cancelled run doesn't keep using the free quota. 'close' also fires after a normal
+    // answer, when there's nothing left to stop.
+    const stop = new AbortController()
+    res.on('close', () => res.writableFinished || stop.abort())
+
+    const pdf = await readFile(pdfs.pathOf(row.pdf_file_path))
+    // The page on screen as a picture; every page's labels; other pictures only if it asks.
+    const { image } = await readPage(pdf, page)
+    const result = await runAgent({
+      chat,
+      image,
+      labelsOfEach: await readAllLabels(pdf),
+      pageNumber: page,
+      lookAt: async (number) => (await readPage(pdf, number)).image,
+      instruction,
+      followUp,
+      signal: stop.signal,
+    })
+    res.json({
+      suggestions: result.suggestions,
+      question: result.question,
+      answers: result.answers,
+      reply: result.reply,
+      stopped_at_limit: result.stoppedAtLimit,
+      turn_limit: TURN_LIMIT,
+    })
   })
 
   // DELETE /api/plans/:id: the plan, its icons and its PDF file.

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 
 vi.mock('pdfjs-dist', () => ({ getDocument: vi.fn(), GlobalWorkerOptions: {} }))
-const { drawPage, pageSize, pdfErrorText, isCancelled } = await import('../pdf')
+const { drawPage, pageSize, pdfErrorText, isCancelled, countPages } = await import('../pdf')
+const { getDocument } = await import('pdfjs-dist')
 
 // A stand-in for a PDF.js page: 842 × 595 units (landscape A4) at scale 1.
 function fakePage() {
@@ -46,5 +47,24 @@ describe('pageSize and errors', () => {
   it('recognises a cancelled drawing', () => {
     expect(isCancelled({ name: 'RenderingCancelledException' })).toBe(true)
     expect(isCancelled(new Error('x'))).toBe(false)
+  })
+})
+
+describe('countPages', () => {
+  const file = new File(['%PDF-1.7 …'], 'plan.pdf')
+
+  it('opens the file in the browser and says how many pages it has, then frees the worker', async () => {
+    const task = { promise: Promise.resolve({ numPages: 12 }), destroy: vi.fn() }
+    getDocument.mockReturnValueOnce(task)
+    expect(await countPages(file)).toBe(12)
+    expect(getDocument.mock.lastCall[0].data).toBeInstanceOf(Uint8Array)
+    expect(task.destroy).toHaveBeenCalled()
+  })
+
+  it('is null for a file PDF.js can’t open (damaged, or locked with a password)', async () => {
+    const task = { promise: Promise.reject(new Error('PasswordException')), destroy: vi.fn() }
+    getDocument.mockReturnValueOnce(task)
+    expect(await countPages(file)).toBeNull()
+    expect(task.destroy).toHaveBeenCalled()
   })
 })

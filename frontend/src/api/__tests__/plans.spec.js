@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import {
+  askAgent,
   createSamplePlan,
+  fetchLabels,
   deletePlan,
   fetchPlan,
   listPlans,
@@ -73,6 +75,17 @@ describe('the other plan calls', () => {
       name: 'Sai',
       icons: [{ page_number: 1, icon_type: 'tv', position_x: 5, position_y: 6 }],
     })
+  })
+
+  it('leaves out suggested icons nobody accepted', async () => {
+    const fetchMock = reply(200, { id: 7 })
+    const icon = { key: 'new-1', page_number: 1, icon_type: 'tv', position_x: 5, position_y: 6 }
+    await savePlan(
+      7,
+      { name: 'Sai', icons: [icon, { ...icon, key: 'new-2', suggested: true }] },
+      fetchMock,
+    )
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).icons).toHaveLength(1)
   })
 
   it('renames with PATCH, sending only the name', async () => {
@@ -157,5 +170,59 @@ describe('uploadPlan', () => {
     const { promise } = uploadPlan({ name: 'Sai', file }, FakeXhr)
     FakeXhr.last.onerror()
     await expect(promise).rejects.toMatchObject({ status: 0 })
+  })
+})
+
+describe('the agent', () => {
+  it('reads a page’s labels', async () => {
+    const kitchen = { text: 'KITCHEN', x: 63.7, y: 58.1 }
+    const scale = { text: 'SCALE', x: 90, y: 90 }
+    const fetchMock = reply(200, { labels: [kitchen, scale], rooms: [kitchen] })
+    await expect(fetchLabels(7, 2, fetchMock)).resolves.toEqual({
+      labels: [kitchen, scale],
+      rooms: [kitchen],
+    })
+    expect(fetchMock).toHaveBeenCalledWith('/api/plans/7/pages/2/labels')
+  })
+
+  it('sends the page and instruction, and returns the agent’s answer', async () => {
+    const fetchMock = reply(200, { suggestions: [], question: 'Which room?', reply: null })
+    const answer = await askAgent(7, { page: 1, instruction: 'add a sofa' }, {}, fetchMock)
+    expect(answer.question).toBe('Which room?')
+    const [url, options] = fetchMock.mock.calls[0]
+    expect([url, options.method, JSON.parse(options.body)]).toEqual([
+      '/api/plans/7/agent',
+      'POST',
+      { page: 1, instruction: 'add a sofa' },
+    ])
+  })
+
+  it('sends an answer to the agent’s question as a follow-up', async () => {
+    const fetchMock = reply(200, { suggestions: [], question: null, reply: 'Done.' })
+    const followUp = { question: 'Garage?', answer: 'yes', placed: [] }
+    await askAgent(7, { page: 1, instruction: 'add parking', followUp }, {}, fetchMock)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      page: 1,
+      instruction: 'add parking',
+      follow_up: followUp,
+    })
+  })
+
+  it('passes on the API’s sentence, and says when it was stopped', async () => {
+    const busy = reply(503, { error: 'The model is busy. Try again.' })
+    await expect(askAgent(7, { page: 1, instruction: 'x' }, {}, busy)).rejects.toMatchObject({
+      message: 'The model is busy. Try again.',
+      status: 503,
+    })
+    const controller = new AbortController()
+    const hanging = vi.fn(
+      (url, { signal }) =>
+        new Promise((resolve, reject) =>
+          signal.addEventListener('abort', () => reject(new Error('aborted'))),
+        ),
+    )
+    const asked = askAgent(7, { page: 1, instruction: 'x' }, { signal: controller.signal }, hanging)
+    controller.abort()
+    await expect(asked).rejects.toMatchObject({ cancelled: true, message: 'Stopped.' })
   })
 })

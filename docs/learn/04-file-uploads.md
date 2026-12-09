@@ -58,6 +58,8 @@ A file's **first bytes** can't lie that way. Every PDF starts with `%PDF-`, and 
 
 A file can start with `%PDF-` and still be broken or locked with a password. So the server also opens it with **PDF.js**, the same library that will draw it in the editor. If PDF.js can't open it, you're told now, not shown a blank page later.
 
+The New plan dialog does the same in your browser before anything is sent (`countPages()` in `frontend/src/pdf/pdf.js`). That's how it can say **"42KB · 3 pages"** under the file name, and refuse a broken PDF without a wasted upload. The server still checks again: the browser's check is a courtesy, the server's is the rule.
+
 ---
 
 ## 4 · Why save it under a random name?
@@ -81,7 +83,14 @@ multer **stops reading** at the limit, so a 2GB file can't fill the server's mem
 
 ## 6 · What is the sample plan?
 
-"Try it on a sample plan" calls `POST /api/plans/sample`. The server copies `samples/2bhk-sample.pdf` into the uploads folder under a new random name and makes a plan from it. Every try gets its own copy, so deleting a sample plan never deletes the sample.
+"Try it on a sample plan" calls `POST /api/plans/sample`. The server copies `samples/commons-2bhk.pdf` (a real plan from Wikimedia Commons, as the spec asks: "Use any 2D Home plan from online") into the uploads folder under a new random name and makes a plan from it. Every try gets its own copy, so deleting a sample plan never deletes the sample. The tests send `{"sample": "drawn"}` for our own drawn plan instead, because they check its room labels, and a picture has none.
+
+```python
+SAMPLES = {"online": "commons-2bhk.pdf", "drawn": "2bhk-sample.pdf"}
+sample = (request.json or {}).get("sample", "online")
+if sample not in SAMPLES:
+    abort(400, f'There’s no sample called "{sample}". Use "online" or "drawn".')
+```
 
 ---
 

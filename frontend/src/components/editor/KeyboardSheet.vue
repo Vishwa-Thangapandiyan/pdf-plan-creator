@@ -4,7 +4,6 @@ import { SHEET } from '@/editor/shortcuts'
 
 // The `?` sheet: every keyboard shortcut the editor has, opened with ? or the link under the icon
 // types. The rows come from shortcuts.js, so the list can't drift from what the keys really do.
-// Accept · reject (A, R) join it with the agent in Step 5.
 const open = defineModel('open', { type: Boolean, required: true })
 const PLAIN = new Set(['…', 'drag']) // words in a row that aren't keys
 </script>

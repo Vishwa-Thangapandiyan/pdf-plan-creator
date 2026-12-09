@@ -47,6 +47,7 @@
 .page-row .thumb{width:64px;height:46px}
 .page-row strong{display:block;font-weight:var(--fw-medium)}
 .page-row small{display:block;font-size:var(--fs-small);color:var(--muted)}
+.page-row small.waiting{color:var(--ink-blue)}
 
 /* ---------- canvas ---------- */
 .canvas{position:relative;background:var(--well);border-radius:var(--r-panel);overflow:auto;min-height:0;container-type:inline-size}
@@ -118,7 +119,7 @@ html[data-mode="view"] .ruler{display:none}
 .turn-you p:last-child{font-weight:var(--fw-medium)}
 .turn .listbox{margin-top:10px}
 .turn .listbox > li{cursor:default}
-.decide{display:flex;gap:var(--s-2);margin-top:10px}
+.decide{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:10px}
 .turn .note{margin-top:10px}
 .composer{border-top:1px solid var(--rule);padding:var(--s-3);display:flex;gap:var(--s-2);align-items:flex-end;flex:none}
 .composer textarea{flex:1 1 auto;min-height:44px;max-height:120px;resize:none;padding:11px 12px;height:auto;line-height:1.4}
@@ -262,7 +263,7 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
         <div class="page" id="page" data-when="ready placing saving saved save-failed ask agent-empty agent-thinking agent-error agent-scanned rename">
           <div class="ruler ruler-x edit-only" id="ruler-x" aria-hidden="true"></div><div class="ruler ruler-y edit-only" id="ruler-y" aria-hidden="true"></div>
           <img src="../shared/plans/plan-2bhk.svg" alt="Page 1, ground floor plan of a 2BHK house: two bedrooms, toilet and pooja room at the top; car parking, living and dining, kitchen and utility at the bottom; main entrance on the south wall.">
-          <!-- icons are drawn from the data below. Position = % of the page, centre of the icon (CLAUDE.md coordinate rule) -->
+          <!-- icons are drawn from the data below. Position = % of the page, centre of the icon (the coordinate rule) -->
         </div>
         <div class="page-loading" data-when="loading" role="status">Opening page 1 of 2…</div>
       </div>
@@ -293,13 +294,13 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
 
       <section class="tabpanel edit-only" id="p-agent" role="tabpanel" aria-labelledby="tab-agent">
         <div class="thread" id="thread" aria-live="polite">
-          <p class="scope">The agent reads page 1 and suggests icons. Nothing joins the plan until you accept it.</p>
+          <p class="scope">The agent reads both pages and suggests icons. Nothing joins the plan until you accept it.</p>
           <div class="turn turn-you" id="you-turn"><p class="who">You</p><p id="you-said">Add fire extinguishers by the kitchen door and the main entrance.</p></div>
           <div class="turn" id="agent-turn"></div>
         </div>
         <form class="composer" onsubmit="return false">
           <label class="sr" for="instruction">Instruction for the agent</label>
-          <textarea class="input" id="instruction" rows="1" placeholder="Put first aid in the utility room"></textarea>
+          <textarea class="input" id="instruction" rows="1" name="instruction" autocomplete="off" placeholder="Put first aid in the utility room…"></textarea>
           <button class="btn btn-secondary" type="submit" id="send">Send</button>
         </form>
       </section>
@@ -416,7 +417,10 @@ function renderPalette() {
 function renderPages() {
   $('#pages').innerHTML = [1, 2].map(p => {
     const n = count(null, p);
-    return `<button class="page-row" ${p === PAGE ? 'aria-current="page"' : ''}><img class="thumb" src="../shared/plans/plan-2bhk${p === 2 ? '-p2' : ''}.svg" alt=""><span><strong>Page ${p}</strong><small class="num">${n ? n + ' icons' : 'No icons yet'}</small></span></button>`;
+    // the agent's suggestions waiting on a page are counted apart, in the suggestion blue
+    const w = icons.filter(i => i.suggested && i.page === p).length;
+    const waiting = w ? `<small class="num waiting">${w} suggestion${w === 1 ? '' : 's'}</small>` : '';
+    return `<button class="page-row" ${p === PAGE ? 'aria-current="page"' : ''}><img class="thumb" src="../shared/plans/plan-2bhk${p === 2 ? '-p2' : ''}.svg" alt=""><span><strong>Page ${p}</strong><small class="num">${n ? n + ' icons' : 'No icons yet'}</small>${waiting}</span></button>`;
   }).join('');
 }
 function renderPlan() {
@@ -469,7 +473,7 @@ function renderAgent(justDid) {
     return;
   }
   if (state === 'agent-thinking') {
-    turn.innerHTML = `<p class="who">Agent</p><ol class="steps" role="status"><li class="done">${svgI('i-check')}Read 10 room labels on page 1</li><li class="done">${svgI('i-check')}Found KITCHEN and MAIN ENTRANCE</li><li class="now">Choosing where each fire extinguisher goes…</li></ol><div class="decide"><button class="btn btn-quiet btn-sm">${svgI('i-stop', 1.75)}Stop</button></div>`;
+    turn.innerHTML = `<p class="who">Agent</p><ol class="steps" role="status"><li class="done">${svgI('i-check')}Read page 1 and the room names on page 2</li><li class="done">${svgI('i-check')}Found KITCHEN and MAIN ENTRANCE</li><li class="now">Choosing where each fire extinguisher goes…</li></ol><div class="decide"><button class="btn btn-quiet btn-sm">${svgI('i-stop', 1.75)}Stop</button></div>`;
     $('#instruction').disabled = true; $('#send').disabled = true;
     return;
   }
@@ -479,9 +483,10 @@ function renderAgent(justDid) {
   }
   if (state === 'ask') {
     $('#you-said').textContent = 'Put a fire extinguisher in the garage.';
-    turn.innerHTML = `<p class="who">Agent</p><p>I can’t find a garage on page 1. The nearest match is <strong>CAR PARKING</strong>, bottom left. Should I put it there?</p><div class="decide"><button class="btn btn-secondary btn-sm">Yes, use car parking</button></div>`;
+    turn.innerHTML = `<p class="who">Agent</p><p>I can’t find a garage on this plan. The nearest match is <strong>CAR PARKING</strong>, bottom left. Should I put it there?</p><div class="decide"><button class="btn btn-secondary btn-sm">Yes, use car parking</button></div>`;
     return;
   }
+  // a suggestion on another page says so in its row ("KITCHEN · page 1"); clicking the row goes there
   const rows = p.map(i => `<li data-id="${i.id}">${glyph(i.type, 16)}<span><strong>${TYPES[i.type].label}</strong><small>${i.room}</small></span><span style="display:flex;gap:2px"><button class="iconbtn iconbtn-sm" aria-label="Accept ${TYPES[i.type].label}, ${i.room}" data-act="accept" data-id="${i.id}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-check"/></svg></button><button class="iconbtn iconbtn-sm" aria-label="Reject ${TYPES[i.type].label}, ${i.room}" data-act="reject" data-id="${i.id}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-close"/></svg></button></span></li>`).join('');
   turn.innerHTML = `<p class="who">Agent</p><p>I found the kitchen door on the east side of the living and dining room, and <strong>MAIN ENTRANCE</strong> on the south wall. I suggested one fire extinguisher at each.</p>`
     + (p.length ? `<ul class="listbox">${rows}</ul>` : '')

@@ -1,13 +1,13 @@
 # Features
 
 Every feature planned for Plan Creator, grouped by screen. **Source** says why it's here:
-- **Spec**: required by `docs/REQUIREMENTS.md`, so it must ship.
+- **Spec**: required by the spec, so it must ship.
 - **Expected**: people notice when a canvas editor lacks it (DESIGN.md §2).
 - **Ours**: specific to floor plans or to Indian drawings.
 - **Agent**: Step 5.
 - **Stretch**: only if time allows.
 
-**Step** is when it gets built (CLAUDE.md "Build order"). The prototype for every screen is in `docs/design/prototypes/`.
+**Step** is when it gets built (`docs/WORKFLOW.md`). The prototype for every screen is in `docs/design/prototypes/`.
 
 ## Dashboard: the plan register
 | Feature | Source | Step |
@@ -19,7 +19,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | **Edit** button straight into the editor | Expected | 4 |
 | ⋯ menu with Rename and Delete plan (delete asks first and says what goes: the plan, its PDF and its icons) | Expected | 4 |
 | First run: the register's frame with "Drop a floor plan PDF on this page" and Choose a PDF where the rows will be | Expected | 4 |
-| **Sample plan:** "Or try it on a sample plan first" opens the 2BHK sample (2 pages, drawn to IS 962) as a new plan | Ours | 2, 4 |
+| **Sample plan:** "Or try it on a sample plan first" opens a real 2BHK plan from online (Wikimedia Commons, credited beside the button: by Jithurad4539, CC BY-SA 4.0) as a new plan, as the spec asks ("Use any 2D Home plan from online") | Spec / Ours | 2, 4, 5 |
 | Loading skeleton of the real rows, and a "couldn't load" error inside the panel with Try again | Expected | 4 |
 | Drop a PDF anywhere on the page to start a plan (the whole panel becomes the target); the register ends on a drop line saying so | Expected | 4 |
 | Rename a plan in its row (⋯ → Rename) | Expected | 4 |
@@ -30,6 +30,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 |---|---|---|
 | Upload a PDF only, up to 20MB, checked by the file's content (`%PDF-`) as well as its size. The spec says 5MB; floor plans are often bigger, so Vishwa raised it (30 Nov 2026). One setting: `MAX_UPLOAD_MB` | Spec (raised) | 2, 4 |
 | Name box pre-filled from the file name; you can rename later | Spec (name) / Ours | 4 |
+| The file's size and page count before uploading ("1.2MB · 2 pages"), read in the browser with PDF.js; a PDF it can't open is refused there, in the server's words | Ours | 6 (#17) |
 | Errors that say what to do: "This file is 23.8MB — the limit is 20MB…", "This isn’t a PDF, even though its name ends in .pdf…" | Expected | 2, 4 |
 | Upload progress at its true ratio ("0.7 of 1.2MB") with Cancel upload | Expected | 4 |
 | The uploaded PDF is never changed | Spec | 2 |
@@ -48,7 +49,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | Undo / redo (Ctrl+Z, Ctrl+Shift+Z), kept in the data | Expected | 3 |
 | Zoom (−, %, +, fit page, Ctrl+scroll) and pan (Space+drag) | Expected | 3 |
 | Selection readout: icon type, "34.52% across · 72.39% down", delete (the room joins in Step 5) | Ours | 3 |
-| **Page rulers**, 0–100 across and down on the page edges, marking the selected icon or the one being placed | Ours | 3 |
+| **Page rulers**, 0–100 across and down on the page edges, marking the selected icon or the one being placed; zoomed in and scrolled, they slide to the edges of the plan area so they stay in view | Ours | 3; kept in view 6 (#18) |
 | Alignment guides near other icons (Ctrl turns snapping off) | Expected | 3 |
 | Safety icons in IS 16451 colours; everyday icons as plain ink | Ours | 3 |
 | **Icon schedule** (Legend tab): whole plan, per page and total, like the legend on a drawing | Ours | 3 |
@@ -71,32 +72,35 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 |---|---|---|
 | Show the saved PDF with all icons in their exact places | Spec | 4 |
 | **Edit plan** and **Back to plans** buttons | Spec | 4 |
+| The page is in the address (`/plans/3?page=2`, `/plans/3/edit?page=2`): a refresh or a shared link opens the same page, Edit plan keeps it, and turning pages doesn't fill the Back button | Ours | 6 (#19) |
 | No left panel: the pages list sits above the icon schedule in the side panel, and the plan gets the width | Ours | 4 |
 | "Back to plans" is the spec's "Back to Dashboard" button (the dashboard's title is Plans) | Spec | 4 |
-| Phone layout: page buttons, plan, schedule underneath; tap the plan for a full-screen pinch-zoom view | Ours | 4 |
+| Phone layout: page buttons, plan, schedule underneath; tap the plan for a full-screen pinch-zoom view (zoomed in on the tapped spot) | Ours | 4; the full-screen view 6 (#16) |
 
-## Agent (Step 5; Vishwa writes the agent, Claude builds the panel)
+## Agent (Step 5)
 | Feature | Source | Step |
 |---|---|---|
 | Type an instruction ("Add fire extinguishers by the kitchen door and the main entrance") | Spec | 5 |
 | Before the first instruction: the room labels the agent can read on this page; click one to add it to the instruction | Ours | 5 |
-| While it works: its steps ("Read 10 room labels… Found KITCHEN… Choosing where…") and Stop | Ours | 5 |
-| When it fails: "didn't answer within 30 seconds… your plan hasn't changed", Try again. On a scanned page: a note that it reads the drawing only | Expected | 5 |
-| The agent reads the current page (image plus the PDF's room labels) and suggests icons | Spec | 5 |
+| While it works: its steps ("Read 20 labels on page 1… Choosing where each icon goes…") and Stop, which also stops the model on the server. (No "Found KITCHEN" step: the answer comes in one piece, not streamed) | Ours | 5 |
+| When it fails: "didn't answer within 120 seconds… your plan hasn't changed", Try again. On a scanned page: a note that it reads the drawing only | Expected | 5 |
+| The agent reads every page: the page on screen (image plus the PDF's room labels), the room names on the others, and the picture of any page it needs (#21). From page 1, "a TV in the home office" lands on page 3, and the editor goes there | Spec | 5 |
+| The Agent tab keeps one exchange for the whole plan; a suggestion on another page says so ("HOME OFFICE · page 3") and a click goes there | Ours | 5 |
+| Each suggestion says where in the room it goes ("KITCHEN · at the entrance"): where the instruction said, or the usual spot for that icon (spec §11.3's `location`) | Spec | 5 |
 | Suggested icons are dashed until accepted: accept or reject each one, or all at once; hovering a suggestion points at it on the plan | Spec (review before saving) / Ours | 5 |
 | Review on the plan: select a suggested icon and the readout offers Accept and Reject (keys A and R); on tablet the panel opens when suggestions are waiting | Ours (Gate 0) | 5 |
-| The agent asks instead of guessing: "I can't find a garage on page 1. The nearest match is CAR PARKING…" | Ours | 5 |
+| The agent asks instead of guessing: "I can't find a gym on page 1. Did you mean…", with up to 3 answers to click; the answer goes back with the first instruction and what it already suggested | Ours | 5 |
 | Save dialog when suggestions are waiting: "Accept all and save" or "Save without them" | Ours | 5 |
 | A whole agent reply undoes in one step; the chat isn't saved | Ours | 5 |
 | Free models (NVIDIA NIM, Ollama backup) behind one adapter; a hand-written loop first, then the SDK's tool runner | Agent | 5 |
-| Accuracy test set: a box per room on each test plan; every model gets a score | Agent | 6 |
+| Accuracy test set: a box per room on each test plan; every model gets a score (`docs/evals/agent-scores.md`) | Agent | 5 |
 | Placement notes from NBC 2016 Part 4 and IS 2190, retrieved per instruction (RAG) | Stretch | 5 |
 
 ## Quality and delivery (Step 6, alongside)
 Sample plans (one free-to-use from online, three drawn to IS 962), Playwright tests for every acceptance criterion, README and API docs, a short demo video, and the learning docs.
 
 ## Later (v2)
-Editing on a phone; the agent working across all pages at once; saving the chat; search and sort on the dashboard once there are more than about 12 plans.
+Editing on a phone; saving the chat; search and sort on the dashboard once there are more than about 12 plans.
 
 ## Not building (out of scope in the spec)
 Login and accounts, PDF export with icons, rotating or resizing icons, drawing tools.

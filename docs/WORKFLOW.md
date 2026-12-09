@@ -11,18 +11,19 @@ flowchart LR
   G1 --> S2["Step 2<br/>Backend API"] --> G2{{Gate 2}}
   G2 --> S3["Step 3<br/>PDF editor"] --> G3{{Gate 3}}
   G3 --> S4["Step 4<br/>Screens and saving"] --> G4{{Gate 4}}
-  G4 --> S5["Step 5<br/>AI agent<br/>(tutor mode)"] --> G5{{Gate 5}}
+  G4 --> S5["Step 5<br/>AI agent"] --> G5{{Gate 5}}
   S6["Step 6: quality and delivery<br/>(runs alongside 1–5)"] -.-> G5
 ```
 
 - **One step at a time, in this order.** A step starts only when the previous gate has passed. Step 6 is not a phase: its items are done as the step they belong to finishes (each step adds its own end-to-end tests and learning docs).
 - **Design before code.** A screen is changed in `docs/DESIGN.md` and the prototype in `docs/design/prototypes/` first, then in the Vue app. After Gate 0 the template is frozen as v1; changing it means editing DESIGN.md §9 and saying why.
 - **One branch per step:** `step-1-foundation`, `step-2-api`, and so on. One commit per task. When the gate passes, merge to `main` and tag it `step-N`.
+- **Every open task is a GitHub issue** ([pdf-plan-creator issues](https://github.com/Vishwa-Thangapandiyan/pdf-plan-creator/issues), one milestone per step, labelled `build mode` (`tutor mode` on older issues)). Its number is at the end of the task line. The task's commit ends with `Closes #N`, so the issue closes when the step merges to `main`.
 - **Every session:** open this file, find **Now**, take the first unticked task, run the task loop (`AGENTS.md`), tick it, and commit. End the session by saying what changed and what Vishwa should read.
 
 ## Now
 
-**Step 5: AI agent** (tutor mode: Vishwa writes `backend/src/agent/`), on branch `step-5-agent`. Next is the first unticked task below. Step 4 is merged and tagged `step-4`.
+**Step 5 is merged and tagged `step-5`** (9 Dec 2026). Next: the app in Docker (one command runs the app and Postgres), then Step 7 on branch `step-7-extras`. Vishwa's key is in `.env` (1 Dec 2026).
 
 ## Gates: what closes a step
 
@@ -134,24 +135,42 @@ Deferred, with reasons, in the review file: pinned rulers, room names (Step 5), 
 - [x] Tests: beforeunload before load, failed and double-clicked Save and leave, viewer → editor through the router; PlansView test reads MAX_UPLOAD_MB instead of "20MB"
 - Deferred, with reasons: the phone's tap-to-zoom view (phones are view-only, and the browser's own pinch zoom works because the viewport doesn't block scaling) → Step 6; the page count in the New plan dialog (needs PDF.js to parse the file before upload) → Step 6; the drop overlay can't name the file (browsers hide it until the drop).
 
-## Step 5: AI agent (TUTOR MODE: Vishwa writes `backend/src/agent/`; the panel UI is build mode) · `step-5-agent`
+## Step 5: AI agent (build mode; Vishwa reads the agent code to learn it) · `step-5-agent`
 
-- [ ] Free NVIDIA key; quick test of candidate models (image input plus a tool call); pick the default for `.env` (ADR 0003)
-- [ ] The model adapter: one function, provider and model set in `.env` (`nim` or `ollama`)
-- [ ] Current page to an image; room labels with positions from the PDF text layer (ADR 0002)
-- [ ] Tools `place_icon(icon_type, page, x, y)` and `ask_user(question)`
-- [ ] Agent loop by hand: call, run tools, stop when done, turn limit (ADR 0001)
-- [ ] Validation: known icon type, x and y within 0–100, current page only, ask instead of guessing
-- [ ] Swap the hand-written loop for the SDK's tool runner and compare
-- [ ] Panel UI (build): room labels list, progress steps, suggestions dashed until accepted, Accept all / Reject all, "Accept all and save", one-step undo of a reply, error and scanned-page states
-- [ ] Optional RAG stretch: placement notes from NBC 2016 Part 4 and IS 2190, labelled as good practice
+- [x] (build) Free NVIDIA key; quick test of candidate models (image input plus a tool call); pick the default for `.env` (ADR 0003) · #1: Nemotron 3.5 VL stays the default, Step 5 preview is the backup; grounding with room labels fixed the positions
+- [x] (build) The model adapter: one function, provider and model set in `.env` (`nim` or `ollama`) · #2: `createChat(config.model)` in `backend/src/model/chat.js`
+- [x] (build) Current page to an image; room labels with positions from the PDF text layer (ADR 0002) · #3: `readPage(pdfBytes, page)` in `backend/src/pages/read-page.js`
+- [x] Tools `place_icon(icon_type, page, x, y)` and `ask_user(question)` · #4: in `backend/src/agent/tools.js`, with a `room` input added; on the sample, "kitchen" gave KITCHEN 65, 60 and "gym" gave a question naming the closest rooms
+- [x] Agent loop by hand: call, run tools, stop when done, turn limit (ADR 0001) · #5: `runAgent()` in `backend/src/agent/loop.js`, 5 turns, and `POST /api/plans/:id/agent`; on the sample, two- and three-icon instructions finished in 2 turns
+- [x] Validation: known icon type, x and y within 0–100, current page only, ask instead of guessing · #6: `checkPlacement()` in `backend/src/agent/validate.js`; a refusal goes back to the model as the tool result, and a room not on the page is refused so it asks
+- [x] Swap the hand-written loop for the SDK's tool runner and compare · #7: `runAgentWithSdk()` in `backend/src/agent/loop-sdk.js` (OpenAI SDK 7.59, a dev dependency) passes the same scenarios and gave the same suggestions live; we keep our own loop (`docs/learn/12-agent-code.md` §4)
+- [x] Panel UI (build): room labels list, progress steps, suggestions dashed until accepted, Accept all / Reject all, "Accept all and save", one-step undo of a reply, error and scanned-page states · #8: `AgentPanel.vue`; a suggestion is an icon with `suggested: true` in the history; labels from `GET /api/plans/:id/pages/:page/labels`. Anti-slop gate: lint 0/0, inspect 0 FAIL (2 WARN: dev server, the thread's scroll space), impeccable 0
+- [x] Where in the room: an optional `location` on each suggestion (spec §11.3), decided by Vishwa on 5 Dec · #20: "KITCHEN · at the entrance" in the Agent tab and the save dialog. The spec's example instruction found a silent failure: the reasoning model spent its 2,048 tokens thinking and was cut off before any tool call; now 8,192 tokens, 2 minutes a call, and a cut-off is an error, never an empty "done". Rooms and other page text go to the model as separate lists, and a title-block value (the project name) is no longer a room. Anti-slop gate: lint 0 FAIL (2 WARN, the floating bars' shadows, as before), inspect 0 FAIL (2 WARN as #8), impeccable 0
+- [x] The agent reads every page of the PDF, not just the one on screen (spec §11.2, "the currently uploaded floor plan"; Vishwa, 5 Dec) · #21: a third tool, `look_at_page`; the room names of every page in the first message; an icon only on a page it has seen; the Agent tab keeps one exchange per plan and the editor goes to the page of the agent's icons. Eval 26/26 (agent `4ee1893`)
+- [x] The built-in sample is a plan from online (spec: "Use any 2D Home plan from online"): the Wikimedia Commons 2BHK, credited · #22: `POST /api/plans/sample` makes it by default; `{"sample": "drawn"}` gives the drawn 2-page plan the tests read
+- [x] On a picture-only plan the model sometimes thought past its token limit (1 run in 3 of the spec example on the online sample): a reply cut off with no answer is asked again once · #27
+- [x] ~~Optional RAG stretch: placement notes from NBC 2016 Part 4 and IS 2190, labelled as good practice~~ · #9: skipped for now (Vishwa, 6 Dec 2026); not built
+- [x] Room name in the editor readout (deferred from Gate 3; needs #3) · #10: "near KITCHEN" under the selected icon's name, from the nearest room label within 15% of the page (`editor/page-text.js`); nothing when no label is near. Anti-slop gate: lint 0/0, inspect 0 FAIL (2 WARN as #8), impeccable 0
 
 **Gate 5 also needs:** the agent eval (below) run on every candidate model, with scores recorded.
 
+*Gate 5 record (9 Dec 2026):* tests green: backend 229, frontend 290, e2e 32; eval 24/26 (Nemotron 3.5 VL). The small fixes deferred from earlier gates are done (#16 phone zoom, #17 page count, #18 rulers kept in view, #19 page in the address). Vishwa's OK given; merged and tagged `step-5`. The in-depth teach-back on `docs/learn/12` and `15` comes after submission (Vishwa's call): every "Check yourself" question, and gaps become edits to the docs.
+
 ## Step 6: Quality and delivery (alongside)
 
-- [ ] Sample plans in `samples/` (the 2-page `2bhk-sample.pdf` exists since Step 2): one free-to-use plan from online (licence noted) plus three drawn to IS 962 (text labels; scanned with no text; multi-page)
-- [ ] Playwright tests for every item on the spec's acceptance criteria list (built up step by step in `docs/ACCEPTANCE.md`)
-- [ ] Agent eval set (Vishwa): a box per room on each test plan, instructions with expected rooms; a placement passes inside the right box; a question about a room that doesn't exist passes. Results per model in `docs/evals/agent-scores.md`; re-run whenever the prompt, tools or model change
-- [ ] README, `docs/learn/API.md`, a short demo video
-- [ ] `docs/learn/08`, `09`
+- [x] Sample plans in `samples/` (the 2-page `2bhk-sample.pdf` exists since Step 2): one free-to-use plan from online (licence noted) plus three drawn to IS 962 (text labels; scanned with no text; multi-page) · #11: `house-3bhk.pdf`, `duplex-3floor.pdf` (3 pages), `flat-1bhk-scan.pdf` (picture only) drawn from data in `samples/plans/`, and `commons-2bhk.pdf` (Jithurad4539, CC BY-SA 4.0); `samples/plans/index.mjs` is the eval's answer key, a box per room, checked against the printed labels by `backend/test/sample-plans.test.js`
+- [x] Playwright tests for every item on the spec's acceptance criteria list (built up step by step in `docs/ACCEPTANCE.md`) · #12: all 10 rows have a browser test; the last, "works without critical errors", in `e2e/errors.spec.js` walks the whole app watching for script errors, console errors and 5xx answers
+- [x] Agent eval set: a box per room on each test plan, instructions with expected rooms; a placement passes inside the right box; a question about a room that doesn't exist passes. Results per model in `docs/evals/agent-scores.md`; re-run whenever the prompt, tools or model change · #13: 26 cases on the 5 sample plans (`backend/evals/`), run with `scripts/eval-agent.mjs`. 6 Dec, agent `e165c73` (after the Gate 5 reviews): Nemotron 3.5 VL **24/26** (median 8.7 s; both misses passed on re-run), Step 5 preview 17/26 (median 42.2 s). Ollama `qwen3-vl:4b` isn't downloaded on this laptop yet, so it has no score
+- [x] README, `docs/learn/API.md`, a short demo video · #14: the README shows the app (a 53 s demo GIF and full WebM recorded from the real app with the live model, five screenshots in `docs/images/`), diagrams of the parts and the agent loop, run and test; `API.md` checked against every route, field and error message; no broken links in the docs
+- [x] `docs/learn/08` (the four kinds of tests, and testing an AI) and `09` (the pitch, three decisions, interview questions) · #15
+- [x] Deferred from Gates 3–4: ~~phone tap-to-zoom · #16~~ (done: tap the plan for a full-screen view at the tapped spot, pinch to zoom, Close or Esc); ~~page count in the New plan dialog · #17~~ (done: "1.2MB · 2 pages", counted in the browser; a PDF it can't open is refused before uploading); ~~rulers kept in view when zoomed · #18~~ (done: they slide to the edges of the plan area as you scroll); ~~current page in the URL · #19~~ (done: `?page=2`, kept by Edit plan, replaced rather than pushed)
+
+## Step 7: Extras beyond the spec (after Gate 5) · `step-7-extras`
+
+Vishwa's call on 5 Dec 2026, after re-reading the spec PDF together: the spec is met, and these make the app richer. Same task loop and gate as the other steps.
+
+- [ ] 16 more icon types: safety signs (emergency exit, fire alarm call point, smoke detector, assembly point), furniture (bed, dining table, wardrobe, plant), kitchen and utility (fridge, washing machine, sink, water heater), bathroom and services (WC, shower, AC unit, electrical board) · #23
+- [ ] Export the plan as a PDF with its icons: a new copy, the stored original never changed (the spec's §8 lists export as not required) · #24
+- [ ] Design taste pass: an independent critique of every screen, then the fixes, prototype first · #25
+- [ ] Bigger agent eval: ~30 varied plans from CubiCasa5K (CC BY-NC), answer boxes from their room outlines, every model re-run · #26
+

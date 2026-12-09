@@ -22,7 +22,8 @@ export function createSamplePlan(fetchImpl = fetch) {
 
 /**
  * Saves a plan's name and all its icons; the icons sent replace the stored ones, so saving twice
- * never duplicates them. Returns the saved plan.
+ * never duplicates them. Suggested icons the agent made but nobody accepted are left out: only
+ * accepted icons are stored. Returns the saved plan.
  */
 export function savePlan(id, { name, icons }, fetchImpl = fetch) {
   return request(
@@ -30,7 +31,10 @@ export function savePlan(id, { name, icons }, fetchImpl = fetch) {
     {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, icons: icons.map(onlyStoredFields) }),
+      body: JSON.stringify({
+        name,
+        icons: icons.filter((i) => !i.suggested).map(onlyStoredFields),
+      }),
     },
     fetchImpl,
   )
@@ -52,6 +56,41 @@ export function renamePlan(id, name, fetchImpl = fetch) {
 /** Deletes a plan, its icons and its PDF. */
 export function deletePlan(id, fetchImpl = fetch) {
   return request(planUrl(id), { method: 'DELETE' }, fetchImpl)
+}
+
+/** The text printed on one page with positions in percent: the rooms the agent can name. */
+export async function fetchLabels(id, page, fetchImpl = fetch) {
+  const { labels, rooms } = await request(`${planUrl(id)}/pages/${page}/labels`, {}, fetchImpl)
+  return { labels, rooms }
+}
+
+/**
+ * Asks the agent for suggested icons on one page. Returns { suggestions, question, answers,
+ * reply, stopped_at_limit, turn_limit }. Nothing is saved. When answering the agent's question,
+ * pass `followUp`: { question, answer, placed: [{ icon_type, room }] }. `signal` (an
+ * AbortSignal) lets Stop cancel it; a cancelled request rejects with `cancelled: true`.
+ */
+export async function askAgent(
+  id,
+  { page, instruction, followUp = null },
+  { signal } = {},
+  fetchImpl = fetch,
+) {
+  try {
+    return await request(
+      `${planUrl(id)}/agent`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ page, instruction, ...(followUp && { follow_up: followUp }) }),
+        signal,
+      },
+      fetchImpl,
+    )
+  } catch (err) {
+    if (signal?.aborted) throw Object.assign(new Error('Stopped.'), { status: 0, cancelled: true })
+    throw err
+  }
 }
 
 const onlyStoredFields = ({ page_number, icon_type, position_x, position_y }) => ({

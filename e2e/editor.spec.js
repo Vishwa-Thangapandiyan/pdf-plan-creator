@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 // The editor in a real browser, on a fresh copy of the 2-page sample plan (samples/2bhk-sample.pdf).
 let planId
 test.beforeEach(async ({ request }) => {
-  const res = await request.post('/api/plans/sample')
+  const res = await request.post('/api/plans/sample', { data: { sample: 'drawn' } })
   expect(res.status()).toBe(201)
   planId = (await res.json()).id
 })
@@ -96,4 +96,54 @@ test('zoom with the buttons and Ctrl+scroll, move with Space+drag, and fit again
   await page.getByRole('button', { name: 'Fit page to screen' }).click()
   await expect(zoom).toHaveText('100%')
   expect((await pageBox.boundingBox()).width).toBeCloseTo(fitted, 0)
+})
+
+test('zoomed in and scrolled, the rulers stay at the edges of the plan area', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openEditor(page)
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Zoom in' }).click()
+  await expect(page.getByLabel('Zoom level')).toHaveText('200%')
+  const well = page.locator('main.canvas .scroller')
+  const across = page.locator('.ruler-x')
+  const down = page.locator('.ruler-y')
+
+  // at the page's top-left corner, the rulers sit outside the page, as at 100%
+  await well.evaluate((el) => el.scrollTo(0, 0))
+  const pageAt = await page.locator('.canvas .page').boundingBox()
+  await expect.poll(async () => (await across.boundingBox()).y).toBeLessThan(pageAt.y)
+  await expect(across).not.toHaveClass(/pinned/)
+
+  // scrolled into the middle of the page, they slide back to the top and left of the view
+  await well.evaluate((el) => el.scrollTo(600, 400))
+  const view = await well.boundingBox()
+  await expect.poll(async () => Math.round((await across.boundingBox()).y)).toBe(Math.round(view.y))
+  await expect.poll(async () => Math.round((await down.boundingBox()).x)).toBe(Math.round(view.x))
+  await expect(across).toHaveClass(/pinned/)
+  await expect(down).toHaveClass(/pinned/)
+})
+
+test('the page is in the address: a refresh or a shared link opens the same page', async ({
+  page,
+}) => {
+  await openEditor(page)
+  const shown = page.locator('.navzoom .pg')
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(page).toHaveURL(`/plans/${planId}/edit?page=2`)
+  await expect(shown).toContainText('2 of 2')
+
+  await page.reload()
+  await expect(page.locator('main.canvas')).toHaveAttribute('aria-busy', 'false')
+  await expect(shown).toContainText('2 of 2')
+
+  // the viewer, from a shared link, and its Edit plan keeps the page
+  await page.goto(`/plans/${planId}?page=2`)
+  await expect(shown).toContainText('2 of 2')
+  await page.getByRole('link', { name: 'Edit plan' }).click()
+  await expect(page).toHaveURL(`/plans/${planId}/edit?page=2`)
+
+  // back to page 1: the address needs no ?page, and Back leaves the editor, not page by page
+  await page.getByRole('button', { name: 'Previous page' }).click()
+  await expect(page).toHaveURL(`/plans/${planId}/edit`)
+  await page.goBack()
+  await expect(page).toHaveURL(`/plans/${planId}?page=2`)
 })

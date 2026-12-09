@@ -8,6 +8,8 @@ Everything Vishwa reads to understand the project is in this one folder. Read a 
 
 | Read | What you'll understand | Time |
 |---|---|---|
+| `13-node-for-python-people.md` | **New to Node? Start here.** Each package's Python cousin, JS syntax beside Python | 5 min |
+| `14-one-instruction-traced.md` | One agent instruction through the code, and the whole agent in Python | 5 min |
 | `00-big-picture.md` | The five programs and how they talk | 5 min |
 | `01-how-the-web-works.md` | Requests, replies, status codes, CORS | 5 min |
 | `02-backend-express.md` | How the server answers a Save | 5 min |
@@ -18,9 +20,11 @@ Everything Vishwa reads to understand the project is in this one folder. Read a 
 | `07-design-and-motion.md` | Why it looks this way, and how Save and upload work | 5 min |
 | `11-dev-environment.md` | nvm, Podman, `.env` | 5 min |
 | `10-agents-explained.md` | What an AI agent is, before Step 5 | 5 min |
+| `12-agent-code.md` | The agent's code: tools, loop, checks, with Python beside each idea | 5 min |
+| `15-agent-at-work.md` | The agent at work: the Agent tab, every page, the eval | 5 min |
+| `08-testing.md` | The four kinds of tests, and how to test an AI | 5 min |
+| `09-explain-this-project.md` | The 30-second pitch, three decisions, likely interview questions | 5 min |
 | `API.md` | Look-up list of every address and error. Search it; don't read it straight through | — |
-
-Coming with later steps: `08` testing and `09` explain this project (Step 6).
 
 ---
 
@@ -55,4 +59,8 @@ Writing rules: short sentences in plain words, and every term explained the firs
 | `09-explain-this-project.md` | A 2-minute pitch, the architecture in one diagram, key decisions, likely questions | 6 |
 | `10-agents-explained.md` | Model call, tool, loop, harness, workflow vs agent, grounding vs RAG | 5 |
 | `11-dev-environment.md` | nvm and `.nvmrc`, containers and Podman, compose, `.env` files | 1 |
+| `12-agent-code.md` | The agent's code (tools, loop, validation, rooms), with the Python equivalent beside it | 5 |
+| `15-agent-at-work.md` | The Agent tab, reading every page, a model that thinks first, the eval | 5 |
+| `13-node-for-python-people.md` | Node vs Python, every package and its Python cousin, a JS syntax table | 5 |
+| `14-one-instruction-traced.md` | One instruction from the Agent tab to the model and back; the agent in Python | 5 |
 | `API.md` | Reference, not a lesson: every route, its fields and every error (a spec deliverable) | 2 |

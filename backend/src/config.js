@@ -29,5 +29,29 @@ export function loadConfig(env = process.env) {
     // Relative to the project root, wherever the server is started from.
     uploadDir: path.resolve(PROJECT_ROOT, env.UPLOAD_DIR || 'backend/uploads'),
     maxUploadMb,
+    model: modelSettings(env),
   }
+}
+
+// Which model the agent talks to (ADR 0003). A missing key isn't an error here: the rest of
+// the app works without the agent, and the agent says what's missing when it's first used.
+function modelSettings(env) {
+  const provider = env.MODEL_PROVIDER || 'nim'
+  if (provider === 'nim') {
+    return {
+      provider,
+      baseUrl: env.NIM_BASE_URL || 'https://integrate.api.nvidia.com/v1',
+      modelId: env.MODEL_ID || 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+      apiKey: env.NVIDIA_API_KEY || '',
+    }
+  }
+  if (provider === 'ollama') {
+    return {
+      provider,
+      baseUrl: env.OLLAMA_BASE_URL || 'http://localhost:11434/v1',
+      modelId: env.OLLAMA_MODEL_ID || 'qwen3-vl:4b',
+      apiKey: '',
+    }
+  }
+  throw new Error(`MODEL_PROVIDER must be "nim" or "ollama" (it is "${provider}").`)
 }

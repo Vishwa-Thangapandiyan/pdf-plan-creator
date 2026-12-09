@@ -48,7 +48,7 @@ So **the canvas gets `devicePixelRatio` times more pixels** than its size on scr
 - A wide page (landscape) is limited by the **width** of the grey area.
 - A tall page (portrait) is limited by its **height**.
 
-Resize the window and 100% stays "fits". Zoom 200% simply means twice that width. Only the picture changes. Icon positions are stored as percentages of the page, so zoom never changes them (`AGENTS.md`, the coordinate rule).
+Resize the window and 100% stays "fits". Zoom 200% simply means twice that width. Only the picture changes. Icon positions are stored as percentages of the page, so zoom never changes them (the coordinate rule: an icon is its centre, in percent of the page).
 
 ---
 
@@ -62,6 +62,11 @@ Resize the window and 100% stays "fits". Zoom 200% simply means twice that width
 | Click ⤢ | Back to 100% (fit) |
 
 **Keeping the spot under the pointer:** after zooming, the page is bigger, so the spot you were looking at has moved. `scrollToKeep()` works out how far, and the view scrolls by exactly that much.
+
+<details><summary>More: zooming on a phone</summary>
+
+A phone shows the whole page with no zoom buttons, too small to read the room names. **Tap the plan** and it opens full screen at 300%, scrolled so the spot you tapped is in the middle (`openFull()` in `EditorCanvas.vue`). One finger moves around; two fingers pinch. The browser's own pinch would zoom the whole screen, buttons and all, so the CSS turns it off (`touch-action: pan-x pan-y`) and `pinchZoom()` in `view-maths.js` zooms the page instead: fingers twice as far apart, twice the zoom. **Close** or Esc goes back to the whole page. Icons stay on their spots because they're stored in percent.
+</details>
 
 ---
 
@@ -79,7 +84,7 @@ Zoom to 200% and the page width doubles, so the pixel doubles too: **the icon st
 
 <details><summary>More: placing and moving go the other way</summary>
 
-You click the plan at pixel 280 of an 800px-wide page. `toPercent()` divides: 280 ÷ 800 × 100 = **35%**, and that is what's stored. Dragging an icon does the same when you let go. The rulers along the page show these 0–100 numbers, so you can read a position straight off the plan.
+You click the plan at pixel 280 of an 800px-wide page. `toPercent()` divides: 280 ÷ 800 × 100 = **35%**, and that is what's stored. Dragging an icon does the same when you let go. The rulers along the page show these 0–100 numbers, so you can read a position straight off the plan. Zoomed in and scrolled, the page's edges leave the screen, so the rulers slide back to the edges of the plan area on a grey band (`rulerPin()` in `view-maths.js` works out how far).
 </details>
 
 <details><summary>More: why zooming doesn't flash white</summary>

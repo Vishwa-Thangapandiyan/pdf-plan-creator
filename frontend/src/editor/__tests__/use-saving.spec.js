@@ -102,4 +102,18 @@ describe('useSaving', () => {
     expect(await saving.save()).toBe(false)
     expect(api.savePlan).toHaveBeenCalledTimes(1)
   })
+
+  it('leaves suggestions out: they are not changes, and Save doesn’t send them', async () => {
+    const { history, saving } = loaded()
+    const [key] = history.suggest([
+      { page_number: 1, icon_type: 'tv', position_x: 40, position_y: 60, room: 'HALL' },
+    ])
+    expect(saving.unsaved.value).toBe(false)
+    history.accept([key])
+    expect(saving.unsaved.value).toBe(true)
+    api.savePlan.mockResolvedValue({ updated_at: '2026-12-03T10:00:00Z' })
+    await saving.save()
+    expect(api.savePlan.mock.calls[0][1].icons.filter((i) => !i.suggested)).toHaveLength(2)
+    expect(saving.unsaved.value).toBe(false)
+  })
 })

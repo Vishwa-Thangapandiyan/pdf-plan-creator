@@ -9,11 +9,15 @@ vi.mock('@/api/plans', () => ({
     return task
   },
 }))
+// PDF.js stand-in: how many pages the file has (null: it can't be opened), or a promise of it
+const counting = vi.hoisted(() => ({ next: () => 2 }))
+vi.mock('@/pdf/pdf', () => ({ countPages: async () => counting.next() }))
 import CreatePlanDialog from '../CreatePlanDialog.vue'
 
 enableAutoUnmount(afterEach)
 beforeEach(() => {
   uploads.calls = []
+  counting.next = () => 2
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
   }
@@ -43,6 +47,37 @@ describe('CreatePlanDialog', () => {
     expect(wrapper.get('.help').text()).toBe(
       'From the file name. You can rename it later from the top bar.',
     )
+  })
+
+  it('shows the size and the page count, as "· 2 pages" or "· 1 page"', async () => {
+    const wrapper = await dialog()
+    expect(wrapper.get('.file small').text()).toBe('1KB · 2 pages') // a few bytes reads as 1KB
+    counting.next = () => 1
+    await wrapper.setProps({ file: pdf('one-page.pdf') })
+    await flushPromises()
+    expect(wrapper.get('.file small').text()).toMatch(/ · 1 page$/)
+  })
+
+  it('a PDF that PDF.js can’t open: says so before uploading, as the server would', async () => {
+    counting.next = () => null
+    const wrapper = await dialog()
+    expect(wrapper.get('#file-err').text()).toBe(
+      'This PDF can’t be opened: it may be damaged or protected by a password. Open it, save a fresh copy without a password, and upload that.',
+    )
+    expect(wrapper.find('#plan-name').exists()).toBe(false)
+    expect(button(wrapper, 'Choose another file')).toBeTruthy()
+    expect(wrapper.get('.file small').text()).not.toContain('page')
+  })
+
+  it('Create plan waits until the pages are counted', async () => {
+    let done
+    counting.next = () => new Promise((resolve) => (done = resolve))
+    const wrapper = await dialog()
+    expect(button(wrapper, 'Create plan').attributes('disabled')).toBeDefined()
+    done(3)
+    await flushPromises()
+    expect(button(wrapper, 'Create plan').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('.file small').text()).toMatch(/ · 3 pages$/)
   })
 
   it('uploads with a progress bar at the true ratio, then hands over the new plan', async () => {
