@@ -78,4 +78,50 @@ describe('roomAt', () => {
     expect(roomAt(rooms, 63, 58).name).toBe('KITCHEN')
     expect(roomAt(rooms, 5, 5)).toBeNull()
   })
+
+  it('uses a room’s real shape when it has one: an L-shaped room doesn’t claim the corner (#26)', () => {
+    // an L: the whole box but the top-right quarter, which is the bath
+    const lShaped = [
+      {
+        name: 'LIVING ROOM',
+        box: [0, 0, 50, 50],
+        polygon: [
+          [0, 0],
+          [25, 0],
+          [25, 25],
+          [50, 25],
+          [50, 50],
+          [0, 50],
+        ],
+      },
+      { name: 'BATHROOM', box: [25, 0, 50, 25] },
+    ]
+    expect(roomAt(lShaped, 10, 40).name).toBe('LIVING ROOM')
+    expect(roomAt(lShaped, 40, 10).name).toBe('BATHROOM') // in the L's box, not in the L
+    expect(roomAt(lShaped, 60, 10)).toBeNull()
+    const sofa = { page: 1, expect: [{ icon_type: 'sofa', rooms: ['LIVING ROOM'] }] }
+    const on = () => lShaped
+    expect(scoreCase(sofa, result([at('sofa', 10, 40)]), on).pass).toBe(true)
+    expect(scoreCase(sofa, result([at('sofa', 40, 10)]), on).pass).toBe(false)
+  })
+
+  it('passes an icon type it made, when the case asks for one (#29)', () => {
+    const piano = { page: 1, expect: [{ made: 'piano', rooms: ['LIVING / DINING'] }] }
+    const made = [{ key: 'grand_piano', label: 'Grand piano', short: 'GP' }]
+    const placed = [at('grand_piano', 40, 60)]
+    expect(scoreCase(piano, { ...result(placed), newIconTypes: made }, roomsOn)).toMatchObject({
+      pass: true,
+    })
+    // placed a type that wasn't made in this run: not what was asked
+    expect(scoreCase(piano, result([at('sofa', 40, 60)]), roomsOn).why).toBe(
+      'missing a new “piano” type in LIVING / DINING',
+    )
+  })
+
+  it('fails a case that made an icon type it didn’t need (a couch is a sofa)', () => {
+    const couch = { page: 1, expect: [{ icon_type: 'sofa', rooms: ['LIVING / DINING'] }] }
+    const made = [{ key: 'couch', label: 'Couch', short: 'COU' }]
+    const score = scoreCase(couch, { ...result([at('sofa', 40, 60)]), newIconTypes: made }, roomsOn)
+    expect(score).toMatchObject({ pass: false, why: 'made an icon type it didn’t need: Couch' })
+  })
 })

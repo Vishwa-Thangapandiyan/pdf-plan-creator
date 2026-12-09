@@ -370,11 +370,18 @@ function refuseRename(r, message) {
                 <RouterLink v-else :to="`/plans/${plan.id}`">{{ plan.name }}</RouterLink>
                 <small class="num">{{ count(plan.page_count ?? 1, 'page') }}</small>
                 <small class="phone num">
-                  {{ count(plan.icon_count, 'icon') }} · saved {{ savedWhen(plan.updated_at) }}
+                  <!-- mid-sentence, so "saved today, 11:05" -->
+                  {{ count(plan.icon_count, 'icon') }} · saved
+                  {{ savedWhen(plan.updated_at).replace(/^Today/, 'today') }}
                 </small>
               </td>
               <td class="col-icons">
-                <p v-if="plan.icon_count" class="tally num" :aria-label="tallyLabel(plan)">
+                <p
+                  v-if="plan.icon_count"
+                  class="tally num"
+                  :aria-label="tallyLabel(plan)"
+                  :title="tallyLabel(plan)"
+                >
                   <span :class="{ none: !safety(plan).ext }">
                     <IconTile type="fire_extinguisher" :size="13" />
                     {{ safety(plan).ext }}

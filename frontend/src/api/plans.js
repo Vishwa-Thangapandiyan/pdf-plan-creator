@@ -100,7 +100,8 @@ const onlyStoredFields = ({ page_number, icon_type, position_x, position_y }) =>
   position_y,
 })
 
-async function request(url, options, fetchImpl) {
+// Sends one request and returns its JSON, or throws the API's sentence (the icon types API uses it too).
+export async function request(url, options, fetchImpl) {
   let res
   try {
     res = await (options.method ? fetchImpl(url, options) : fetchImpl(url))

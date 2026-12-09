@@ -5,9 +5,12 @@ import { HttpError } from '../http-error.js'
 import { checkPdf, countPages, createPdfStore, tooBigMessage } from '../pdf-files.js'
 import { checkAgentRequest, checkName, checkSave, planIdFrom } from '../plan-input.js'
 import { createPlanStore } from '../plan-store.js'
+import { createIconTypeStore } from '../icon-type-store.js'
 import { readAllLabels, readLabels, readPage } from '../pages/read-page.js'
 import { TURN_LIMIT, runAgent } from '../agent/loop.js'
 import { roomLabels } from '../agent/rooms.js'
+import { exportPdf } from '../export-pdf.js'
+import { symbolsOf } from '../icon-pictures.js'
 
 // The sample plans behind "Or try it on a sample plan first" (samples/README.md):
 //   online: a real plan from Wikimedia Commons, as the spec asks ("Use any 2D Home plan from
@@ -24,9 +27,11 @@ const sampleFile = (file) => new URL(`../../../samples/${file}`, import.meta.url
 // Each route checks its input (plan-input.js), then calls the store (plan-store.js, the SQL)
 // and the PDF files (pdf-files.js).
 // `chat` is the model (src/model/chat.js); without one, the agent route says it isn't set up.
-export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
+// `sprite` is the path of icons.svg, the icon pictures the exported PDF is drawn with.
+export function plansRouter({ db, uploadDir, maxUploadMb, chat = null, sprite }) {
   const router = Router()
   const plans = createPlanStore(db)
+  const iconTypes = createIconTypeStore(db)
   const pdfs = createPdfStore(uploadDir)
 
   // multer reads multipart/form-data (a form with a file). It keeps the file in memory, so we
@@ -136,7 +141,11 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
     const stored = await plans.stored(id)
     if (!stored) throw noSuchPlan(req.params.id)
     // Icons are checked against this plan's pages: an icon on page 5 of a 2-page plan is refused.
-    const plan = await plans.save(id, checkSave(req.body, { pageCount: stored.page_count }))
+    const checked = checkSave(req.body, {
+      pageCount: stored.page_count,
+      iconTypes: await iconTypes.keys(), // the 22 and your own
+    })
+    const plan = await plans.save(id, checked)
     if (!plan) throw noSuchPlan(req.params.id) // deleted in the moment between the two queries
     res.json(plan)
   })
@@ -147,6 +156,38 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
     const plan = await plans.rename(idOf(req), checkName(req.body?.name))
     if (!plan) throw noSuchPlan(req.params.id)
     res.json(plan)
+  })
+
+  // GET /api/plans/:id/export: a new copy of the PDF with the saved icons drawn on (#24). Made
+  // fresh each time; the stored PDF is only read. Downloads as "<plan name> with icons.pdf".
+  let symbols = null // the sprite's shapes, read once
+  router.get('/plans/:id/export', async (req, res) => {
+    const id = idOf(req)
+    const [plan, row] = await Promise.all([plans.get(id), plans.stored(id)])
+    if (!plan || !row) throw noSuchPlan(req.params.id)
+    let original
+    try {
+      original = await readFile(pdfs.pathOf(row.pdf_file_path))
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err
+      const message = `The PDF for plan ${row.id} is missing from the server. Upload it again as a new plan.`
+      throw new HttpError(404, message)
+    }
+    symbols ??= symbolsOf(await readFile(sprite, 'utf8'))
+    const own = Object.fromEntries((await iconTypes.own()).map((type) => [type.key, type]))
+    let bytes
+    try {
+      bytes = await exportPdf(original, plan.icons, { symbols, own })
+    } catch (err) {
+      console.error(`Couldn't export plan ${id}:`, err.message)
+      throw new HttpError(
+        422,
+        'This plan’s PDF couldn’t be copied with its icons. The plan itself is fine and still opens in the editor.',
+      )
+    }
+    // characters a file name can't have become dashes ("A/B" → "A-B with icons.pdf")
+    res.attachment(`${plan.name.replace(/[\\/:*?"<>|]+/g, '-')} with icons.pdf`)
+    res.send(Buffer.from(bytes))
   })
 
   // GET /api/plans/:id/pages/:page/labels: the text printed on one page, with where it sits
@@ -170,8 +211,10 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
   router.post('/plans/:id/agent', async (req, res) => {
     const row = await plans.stored(idOf(req))
     if (!row) throw noSuchPlan(req.params.id)
+    const known = await iconTypes.keys()
     const { page, instruction, followUp } = checkAgentRequest(req.body, {
       pageCount: row.page_count,
+      iconTypes: known,
     })
     if (!chat) throw new HttpError(503, 'The agent isn’t set up on this server.')
 
@@ -192,6 +235,9 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
       lookAt: async (number) => (await readPage(pdf, number)).image,
       instruction,
       followUp,
+      iconTypes: known,
+      // the agent can make an icon type when none fits ("a piano"); it's saved straight away
+      makeIconType: (label, short) => iconTypes.make(label, short),
       signal: stop.signal,
     })
     res.json({
@@ -199,6 +245,7 @@ export function plansRouter({ db, uploadDir, maxUploadMb, chat = null }) {
       question: result.question,
       answers: result.answers,
       reply: result.reply,
+      new_icon_types: result.newIconTypes, // the editor adds these to the palette
       stopped_at_limit: result.stoppedAtLimit,
       turn_limit: TURN_LIMIT,
     })

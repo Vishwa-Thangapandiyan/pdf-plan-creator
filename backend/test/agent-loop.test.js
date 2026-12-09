@@ -7,7 +7,9 @@ import {
   TURN_LIMIT,
   AGENT_MAX_TOKENS,
   CUT_OFF_REPLY,
+  NEW_TYPES_MAX,
 } from '../src/agent/loop.js'
+import { HttpError } from '../src/http-error.js'
 import { tools } from '../src/agent/tools.js'
 
 // A fake model that gives the scripted replies in order, and remembers what it was sent each
@@ -80,6 +82,7 @@ describe('runAgent', () => {
       reply: 'Placed a fire extinguisher.',
       stoppedAtLimit: false,
       lookedAt: [],
+      newIconTypes: [],
     })
     expect(sent).toHaveLength(2)
     // The first call: instructions, the page as words and a picture, and both tools.
@@ -164,6 +167,7 @@ describe('runAgent', () => {
       reply: null,
       stoppedAtLimit: false,
       lookedAt: [],
+      newIconTypes: [],
     })
     expect(sent).toHaveLength(1)
   })
@@ -355,6 +359,90 @@ describe('runAgent on a plan with several pages (issue #21)', () => {
     expect(result.lookedAt).toEqual([2, 3, 4])
     const answers = sent[1].messages.filter((message) => message.role === 'tool')
     expect(answers.at(-1).content).toMatch(/^Error: you’ve seen 4 pages, the most at once/)
+  })
+})
+
+describe('runAgent making icon types (#29)', () => {
+  // A stand-in for icon-type-store.js make(): remembers what it made; "Sofa" is built in.
+  function store() {
+    const made = []
+    const makeIconType = async (label) => {
+      if (!label) throw new HttpError(400, 'Name the icon type in 1 to 40 letters.')
+      if (label === 'Sofa') {
+        return { type: { key: 'sofa', label: 'Sofa', short: null, builtin: true }, made: false }
+      }
+      const key = label.toLowerCase()
+      const known = made.includes(key)
+      if (!known) made.push(key)
+      return { type: { key, label, short: 'PNO', builtin: false }, made: !known }
+    }
+    return { makeIconType, made }
+  }
+  const piano = { icon_type: 'piano', page: 1, room: 'LIVING / DINING', x: 40, y: 60 }
+
+  it('makes the icon type, then places it, and hands the new type back', async () => {
+    const { chat, sent } = scriptedModel(
+      asks(call('create_icon_type', { label: 'Piano', short: 'PNO' })),
+      asks(call('place_icon', piano)),
+      says('Placed a piano.'),
+    )
+    const { makeIconType } = store()
+    const result = await runAgent({ chat, ...page, instruction: 'a piano', makeIconType })
+
+    expect(result.newIconTypes).toEqual([{ key: 'piano', label: 'Piano', short: 'PNO' }])
+    expect(result.suggestions.map((s) => s.icon_type)).toEqual(['piano'])
+    // offered from the start; after making it, place_icon's list includes it
+    expect(sent[0].tools.map((t) => t.function.name)).toContain('create_icon_type')
+    expect(sent[0].messages[0].content).toMatch(/call create_icon_type with its name/)
+    expect(sent[1].tools[0].function.parameters.properties.icon_type.enum).toContain('piano')
+    expect(sent[1].messages.at(-1).content).toBe(
+      'Made the icon type piano (“Piano”). Now place it: place_icon with icon_type "piano".',
+    )
+  })
+
+  it('points to a built-in type instead of making it again', async () => {
+    const { chat, sent } = scriptedModel(
+      asks(call('create_icon_type', { label: 'Sofa' })),
+      says('ok'),
+    )
+    const result = await runAgent({ chat, ...page, makeIconType: store().makeIconType })
+    expect(sent[1].messages.at(-1).content).toBe(
+      'There’s already an icon type for that: sofa. Place it with place_icon.',
+    )
+    expect(result.newIconTypes).toEqual([])
+  })
+
+  it('tells the model a bad name, and stops after making the most for one instruction', async () => {
+    const names = ['', 'Harp', 'Drum', 'Flute', 'Organ']
+    const { chat, sent } = scriptedModel(
+      asks(...names.map((label) => call('create_icon_type', { label }))),
+      says('ok'),
+    )
+    const result = await runAgent({ chat, ...page, makeIconType: store().makeIconType })
+    const answers = sent[1].messages.filter((m) => m.role === 'tool').map((m) => m.content)
+    expect(answers[0]).toBe('Error: Name the icon type in 1 to 40 letters.')
+    expect(answers[4]).toMatch(
+      `Error: you’ve made ${NEW_TYPES_MAX} icon types for this instruction`,
+    )
+    expect(result.newIconTypes.map((t) => t.key)).toEqual(['harp', 'drum', 'flute'])
+  })
+
+  it('without makeIconType there is no create_icon_type, and an unknown type means ask_user', async () => {
+    const { chat, sent } = scriptedModel(
+      asks(call('place_icon', piano), call('create_icon_type', { label: 'Piano' })),
+      says('ok'),
+    )
+    await runAgent({ chat, ...page })
+    expect(sent[0].tools.map((t) => t.function.name)).not.toContain('create_icon_type')
+    const answers = sent[1].messages.filter((m) => m.role === 'tool').map((m) => m.content)
+    expect(answers[0]).toMatch(/isn’t an icon type\. .* If none fits, call ask_user\.$/)
+    expect(answers[1]).toMatch(/^Error: there’s no tool called create_icon_type\./)
+  })
+
+  it('places your own icon types made before this run', async () => {
+    const { chat } = scriptedModel(asks(call('place_icon', piano)), says('ok'))
+    const result = await runAgent({ chat, ...page, iconTypes: ['sofa', 'piano'] })
+    expect(result.suggestions.map((s) => s.icon_type)).toEqual(['piano'])
   })
 })
 

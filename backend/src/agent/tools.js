@@ -19,14 +19,15 @@ export const placeIcon = {
       'Suggest one icon on the plan. Call it once for each icon the instruction asks for. ' +
       'Place it inside the room the instruction names: where the instruction says, else at ' +
       'the usual spot for that icon (a fire extinguisher by the room’s door, a stove along ' +
-      'the kitchen counter), else near the room’s label. Never on the label itself: the ' +
+      'the kitchen counter, a smoke detector in the middle of the room, an emergency exit at ' +
+      'the main door), else near the room’s label. Never on the label itself: the ' +
       'person must still read it, so keep the icon about 5 below or above the label’s y.',
     parameters: {
       type: 'object',
       properties: {
         icon_type: {
           type: 'string',
-          enum: ICON_TYPES, // the model can only pick one of the six names
+          enum: ICON_TYPES, // the model can only pick one of the 22 names
           description: 'Which icon to place.',
         },
         page: {
@@ -76,8 +77,8 @@ export const askUser = {
     name: 'ask_user',
     description:
       'Ask the person one short question instead of placing an icon, when you cannot place it ' +
-      'with confidence: the room is on no page of the plan, the instruction is unclear, or it ' +
-      'asks for an icon that is not one of the six types. Name the closest rooms you can see, ' +
+      'with confidence: the room is on no page of the plan, or the instruction is unclear. ' +
+      'Name the closest rooms you can see, ' +
       'so the answer is easy. Example: "I can’t find a gym on this plan. Did you mean the ' +
       'Living / Dining room or Bedroom 1?"',
     parameters: {
@@ -120,5 +121,46 @@ export const lookAtPage = {
   },
 }
 
-// What the loop sends with every model call.
-export const tools = [placeIcon, lookAtPage, askUser]
+// Makes a new icon type when none of them is what the instruction asks for (#29): "a piano in the
+// living room" → create_icon_type("Piano"), then place_icon with the key it returns. The new type
+// is drawn as a square with a few letters, and saved at once, so it joins the palette for every
+// plan. The server refuses a name that's taken and hands back the type that has it instead.
+export const createIconType = {
+  type: 'function',
+  function: {
+    name: 'create_icon_type',
+    description:
+      'Make a new icon type, when the instruction asks for something that none of the icon ' +
+      'types is (a piano, a bookshelf, a water tank). Not for something an existing type ' +
+      'already means: a couch is a sofa, a cooker is a kitchen_stove, a toilet is a wc. It ' +
+      'answers with the new type’s name; then place it with place_icon.',
+    parameters: {
+      type: 'object',
+      properties: {
+        label: {
+          type: 'string',
+          maxLength: 40,
+          description: 'Its name as a person says it, in a few words: "Piano", "Water tank".',
+        },
+        short: {
+          type: 'string',
+          maxLength: 3,
+          description: 'Up to 3 capital letters drawn on the icon: "PNO", "WT".',
+        },
+      },
+      required: ['label'],
+    },
+  },
+}
+
+// The tools for one run: place_icon may use any of `iconTypes` (the 22 and your own), and
+// create_icon_type is offered when the run can make types (the route can; the eval and the SDK
+// comparison don't).
+export function toolsFor(iconTypes, { canMake = false } = {}) {
+  const place = structuredClone(placeIcon)
+  place.function.parameters.properties.icon_type.enum = [...iconTypes]
+  return canMake ? [place, lookAtPage, askUser, createIconType] : [place, lookAtPage, askUser]
+}
+
+// The tools with the 22 icon types and no create_icon_type: what the SDK comparison sends.
+export const tools = toolsFor(ICON_TYPES)

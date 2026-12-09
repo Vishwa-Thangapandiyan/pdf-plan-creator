@@ -1,12 +1,13 @@
 # 06 · Drawing the PDF (PDF.js)
 
-> ⏱ About 5 minutes · Code: `frontend/src/pdf/`, `frontend/src/components/editor/PdfPage.vue`, `EditorCanvas.vue`, `IconLayer.vue`
+> ⏱ About 7 minutes · Code: `frontend/src/pdf/`, `frontend/src/components/editor/PdfPage.vue`, `EditorCanvas.vue`, `IconLayer.vue`; the download: `backend/src/export-pdf.js`
 
 ## 🧭 In short
 
 - The browser can't put a PDF inside a page by itself, so **PDF.js** reads the file and **paints each page onto a `<canvas>`**.
 - **Zoom is a percentage of "fit"**: 100% always means the whole page fits the grey area, on any screen.
 - Icons are drawn by **Konva** on a see-through layer over the page, at **percent × page size**, so zoom never moves them off their spot.
+- **Download PDF** is the one place icons go *into* a PDF: the server draws them onto a copy with **pdf-lib** (§7). The stored file never changes.
 
 ---
 
@@ -94,6 +95,55 @@ Clearing a canvas turns it white. So `PdfPage.vue` paints the new size on a hidd
 
 ---
 
+## 7 · How does Download PDF put the icons in? (#24)
+
+In the editor the icons only float above the page (§6). A download has to put them *in* the file, so the server makes a **new copy** each time:
+
+```
+stored PDF ──read──▶ pdf-lib adds the icons ──▶ "Sai Residency with icons.pdf"
+   (never changed)        (export-pdf.js)            (sent, not stored)
+```
+
+**Two libraries, two jobs.** PDF.js *reads and paints* PDFs, but can't change one. **pdf-lib** *edits* PDFs: it adds drawing to a page. We use `@cantoo/pdf-lib`, a fork that is still maintained; the original stopped in 2021, and the fork works the same way.
+
+**The coordinate rule, backwards.** An icon at 50%, 10% means "half way across, a tenth down, *as the page is shown*". A PDF draws in its own units (points, 1/72 inch), from the **bottom**-left, before any rotation. So for an A4 page lying flat (842 × 595 points):
+
+```
+across = 50 / 100 × 842 = 421        down = 10 / 100 × 595 = 59.5
+PDF x  = 421                         PDF y = 595 − 59.5 = 535.5   (y counts up from the bottom)
+```
+
+A page saved turned (`/Rotate 90`) swaps which way is "across"; `toPageSpace()` has one line for each of the four turns, and the icon is turned back by the same amount so it stands upright. The tests check all four by reading the PDF back with PDF.js.
+
+**The same pictures as the editor.** Each icon is the editor's symbol from `icons.svg`, drawn as vector shapes (sharp at any zoom), about 3% of the page's longer side, which is roughly what a laptop screen shows.
+
+<details><summary>More: why only saved icons, and the question before downloading</summary>
+
+The server only knows what was saved. With unsaved changes, the editor asks: **Save and download**, or **Download the saved plan**. Suggestions waiting for Accept are never in it, as they're never saved.
+</details>
+
+<details><summary>More: the same idea in Python</summary>
+
+In Python, PyMuPDF does the job of pdf-lib: open the PDF, then draw on a page. For a page that isn't turned:
+
+```python
+import fitz  # PyMuPDF
+
+doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+page = doc[0]
+w, h = page.rect.width, page.rect.height              # the page's size, in points
+x, y = 50 / 100 * w, 10 / 100 * h                     # PyMuPDF measures from the top-left
+side = max(w, h) * 0.03
+page.draw_rect(fitz.Rect(x - side / 2, y - side / 2, x + side / 2, y + side / 2),
+               color=None, fill=(0.70, 0.15, 0.12))  # the red safety square
+copy = doc.tobytes()                                  # a new file; pdf_bytes is untouched
+```
+
+PyMuPDF measures from the top-left, so the y flip happens inside the library; pdf-lib leaves it to us. A turned page needs PyMuPDF's own rotation helpers (its docs, "Page.rotation").
+</details>
+
+---
+
 ## 📖 Words
 
 | Word | Means |
@@ -104,18 +154,22 @@ Clearing a canvas turns it white. So `PdfPage.vue` paints the new size on a hidd
 | devicePixelRatio | Real screen pixels per CSS pixel (1 on most monitors, 2 or 3 on phones) |
 | Fit | The size at which the whole page fits the grey area: zoom 100% |
 | Konva | A library for drawing shapes and pictures on a canvas; it draws the icons |
+| pdf-lib | A library that edits PDFs; it draws the icons into the downloaded copy |
+| Point | A PDF's unit of length, 1/72 inch; A4 is 595 × 842 points |
 
 ## ✅ Check yourself
 
 1. You make the window narrower. Does the zoom number change? Does the page get smaller?
 2. Why does PDF.js read the file in a worker?
 3. An icon is stored at `position_x: 50`. You zoom to 200%. What number is stored now?
+4. An icon is at 0%, 0% on an unturned A4 page lying flat (842 × 595). Where does pdf-lib draw it, in PDF points?
 
 <details><summary>Answers</summary>
 
 1. The number stays the same (it's a percentage of "fit"). The page gets smaller, because "fit" is now smaller.
 2. So the editor doesn't freeze while a big PDF is read.
 3. Still 50. Only the pixel it's drawn at changes (twice as far from the left edge).
+4. At x 0, y 595: the top-left as shown is the top of the page, and PDF y counts up from the bottom.
 </details>
 
 ## 🧪 Try it (optional, 2 minutes)

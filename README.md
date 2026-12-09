@@ -82,11 +82,29 @@ sequenceDiagram
 | `look_at_page` | See another page of a multi-page plan before placing icons there |
 | `ask_user` | Ask a question when the room or the request is unclear |
 
-Every tool call is checked before it becomes a suggestion. A wrong one goes back to the model as a sentence saying what to fix. On our test set of 26 instructions over 5 plans, the default model places **24 of 26** correctly (`docs/evals/agent-scores.md`).
+Every tool call is checked before it becomes a suggestion. A wrong one goes back to the model as a sentence saying what to fix. On our test set of 29 instructions over 5 plans, the default model gets **29 of 29** right (its last run, 9 Dec; an earlier agent scored 24 of 26) (`docs/evals/agent-scores.md`).
 
 ---
 
-## Run it
+## Run it with one command (Docker)
+
+**You need:** [Docker](https://docs.docker.com/get-docker/), or [Podman](https://podman.io/) with `podman-compose`. Nothing else: Node, the packages and Postgres all come inside the containers.
+
+```bash
+git clone https://github.com/Vishwa-Thangapandiyan/pdf-plan-creator.git
+cd pdf-plan-creator
+docker compose up --build          # or: podman compose up --build
+```
+
+Open **http://localhost:8080**. The first build takes a minute or two; later starts take seconds.
+
+- **The agent** needs a free key from [build.nvidia.com](https://build.nvidia.com): `cp .env.example .env`, put the key in `NVIDIA_API_KEY`, and run the command again. Everything else works without it.
+- **To stop:** `Ctrl+C`, then `docker compose down`. Your plans and their PDFs stay in two volumes; `docker compose down -v` deletes them.
+- **Port 5432 already taken** by another Postgres? Add `DB_PORT=5433` to `.env`.
+
+How it's built: `Dockerfile`, `compose.yaml`, and `docs/learn/16-docker.md`.
+
+## Run it for development
 
 **You need:** Node 24 ([nvm](https://github.com/nvm-sh/nvm)), [Podman](https://podman.io/) with `podman-compose` for the database, and Chromium or Chrome for the browser tests. For the agent, a free API key from [build.nvidia.com](https://build.nvidia.com).
 
@@ -95,7 +113,7 @@ git clone https://github.com/Vishwa-Thangapandiyan/pdf-plan-creator.git
 cd pdf-plan-creator
 nvm install                        # Node 24, from .nvmrc
 cp .env.example .env               # then put your NVIDIA key in NVIDIA_API_KEY (only the agent needs it)
-podman compose up -d               # Postgres 18 on localhost:5432
+podman compose up -d db            # only the database: Postgres 18 on localhost:5432
 
 npm install
 npm install --prefix backend
@@ -124,10 +142,10 @@ npm run test:e2e     # browser tests; starts both servers if they aren't running
 
 | Suite | Tests | What it covers |
 |---|---|---|
-| Backend (Vitest) | 229 | every API route and error message, the database, the agent's checks and loop with a scripted model |
-| Frontend (Vitest) | 290 | screens, the editor, undo and redo, the Agent tab |
-| Browser (Playwright) | 32 | every acceptance criterion of the spec, in a real browser against the real API (`docs/ACCEPTANCE.md`) |
-| Agent eval | 26 cases | the live model on 5 sample plans: right room, or a question when there is no such room |
+| Backend (Vitest) | 278 | every API route and error message, the database, the agent's checks and loop with a scripted model, the PDF export on turned pages |
+| Frontend (Vitest) | 315 | screens, the editor, undo and redo, the Agent tab |
+| Browser (Playwright) | 35 | every acceptance criterion of the spec, in a real browser against the real API (`docs/ACCEPTANCE.md`) |
+| Agent eval | 61 cases | the live model on 5 sample plans and 30 real Finnish plans (CubiCasa5K): right room, or a question when there is no such room. Main model: 48/61 (30/31 drawn, 18/30 real) |
 
 The backend tests use a separate `plancreator_test` database, so they never touch your plans.
 

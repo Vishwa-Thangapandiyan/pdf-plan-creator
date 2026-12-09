@@ -21,16 +21,22 @@ export function noSuchPage(page, pageCount) {
 //   seen:      Map of page number → that page's labels, for every page the model has seen
 //   pageCount: how many pages the plan has
 //   canLook:   false when the model has no look_at_page tool (the SDK comparison, loop-sdk.js)
+//   iconTypes: the icon types it may use: the 22, then your own (#29)
+//   canMake:   true when it has create_icon_type, so an unknown type can be made
 // Returns { icon } when they're good, or { error } saying what to fix.
-export function checkPlacement(args, { seen, pageCount, canLook = true }) {
+export function checkPlacement(
+  args,
+  { seen, pageCount, canLook = true, iconTypes = ICON_TYPES, canMake = false },
+) {
   // a model that leaves the page out means the only page it has seen, if there is just one
   const only = seen.size === 1 ? [...seen.keys()][0] : undefined
   const { icon_type, page = only, room, location, x, y } = args ?? {}
 
   // 1. A known icon type. The tool's enum says so too, but models don't always follow it.
-  if (!ICON_TYPES.includes(icon_type)) {
+  if (!iconTypes.includes(icon_type)) {
+    const next = canMake ? 'make one with create_icon_type' : 'call ask_user'
     return {
-      error: `${JSON.stringify(icon_type)} isn’t an icon type. Use one of: ${ICON_TYPES.join(', ')}. If none fits, call ask_user.`,
+      error: `${JSON.stringify(icon_type)} isn’t an icon type. Use one of: ${iconTypes.join(', ')}. If none fits, ${next}.`,
     }
   }
 

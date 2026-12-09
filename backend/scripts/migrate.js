@@ -11,7 +11,7 @@ try {
 } catch (err) {
   console.error(err.message)
   if (err.code === 'ECONNREFUSED' || err.message.includes('timeout')) {
-    console.error('Is Postgres running? Start it with: podman compose up -d')
+    console.error('Is Postgres running? Start it with: podman compose up -d db')
   }
   process.exitCode = 1
 } finally {

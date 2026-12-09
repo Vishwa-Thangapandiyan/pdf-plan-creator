@@ -23,8 +23,10 @@ describe('keyboard shortcuts', () => {
     expect(press('ArrowDown', { shiftKey: true })).toEqual({ action: 'nudge', dx: 0, dy: 1 })
   })
 
-  it('1–6 choose the icon types in palette order', () => {
+  it('1–6 choose the spec’s six icon types, as before there were 22', () => {
     expect(press('1')).toEqual({ action: 'arm', type: 'fire_extinguisher' })
+    expect(press('2')).toEqual({ action: 'arm', type: 'first_aid' })
+    expect(press('3')).toEqual({ action: 'arm', type: 'kitchen_stove' })
     expect(press('6')).toEqual({ action: 'arm', type: 'parking' })
     expect(press('7')).toBeNull()
   })

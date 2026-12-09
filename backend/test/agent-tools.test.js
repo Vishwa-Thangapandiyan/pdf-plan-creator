@@ -16,7 +16,7 @@ describe('the agent’s tools', () => {
     }
   })
 
-  it('lets place_icon pick only the six icon types, from the same list as the database', () => {
+  it('lets place_icon pick only the 22 icon types, from the same list as the database', () => {
     expect(placeIcon.function.parameters.properties.icon_type.enum).toBe(ICON_TYPES)
   })
 

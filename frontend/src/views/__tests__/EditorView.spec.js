@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { mount, flushPromises, RouterLinkStub, enableAutoUnmount } from '@vue/test-utils'
 import EditorView from '../EditorView.vue'
 import { openPdf, drawPage } from '@/pdf/pdf'
+import { listIconTypes, makeIconType, removeIconTypeOnServer } from '@/api/icon-types'
+import { ICON_TYPES, removeIconType } from '@/icon-types'
 
 // jsdom can't run PDF.js or draw on a canvas, so a stand-in PDF opens instantly and "draws"
 // nothing. The real drawing is checked in a browser: e2e/editor.spec.js.
@@ -17,6 +19,14 @@ const pageText = vi.hoisted(() => ({
 vi.mock('@/api/plans', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchLabels: vi.fn(async () => pageText),
+}))
+
+// your own icon types (#29): none, unless a test says otherwise
+const ownTypes = vi.hoisted(() => ({ list: [] }))
+vi.mock('@/api/icon-types', () => ({
+  listIconTypes: vi.fn(async () => ownTypes.list),
+  makeIconType: vi.fn(),
+  removeIconTypeOnServer: vi.fn(),
 }))
 
 vi.mock('@/pdf/pdf', async (importOriginal) => {
@@ -99,22 +109,159 @@ describe('EditorView', () => {
     expect(wrapper.get('.body').classes()).toContain('body--three')
   })
 
-  it('lists the six icon types: safety first, then home and site', async () => {
+  it('shows the key that chooses each of the spec’s six types beside it in the palette', async () => {
     const { wrapper } = await openEditor({ status: 200, body: PLAN })
-    const groups = wrapper.findAll('.palette .group.edit-only')
-    expect(groups.map((g) => g.get('h2').text())).toEqual(['Safety icons', 'Home and site'])
-    expect(groups[0].findAll('.item').map((b) => b.text())).toEqual([
+    const keys = Object.fromEntries(
+      wrapper
+        .findAll('.palette .item')
+        .filter((b) => b.find('.key').exists())
+        .map((b) => [b.attributes('data-type'), b.get('.key').text()]),
+    )
+    expect(keys).toEqual({
+      fire_extinguisher: '1',
+      first_aid: '2',
+      kitchen_stove: '3',
+      sofa: '4',
+      tv: '5',
+      parking: '6',
+    })
+    // the number is for sighted people; the button already says it with aria-keyshortcuts
+    const first = wrapper.get('.palette .item[data-type="first_aid"]')
+    expect(first.get('.key').attributes('aria-hidden')).toBe('true')
+    expect(first.attributes('aria-keyshortcuts')).toBe('2')
+  })
+
+  it('lists the 22 icon types under five headings, safety first', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const groups = wrapper.findAll('.palette .types .group')
+    expect(groups.map((g) => g.get('h2').text())).toEqual([
+      'Safety',
+      'Furniture',
+      'Kitchen and utility',
+      'Bathroom',
+      'Services and outside',
+    ])
+    expect(groups.map((g) => g.findAll('.item').length)).toEqual([6, 6, 5, 2, 3])
+    const label = (b) =>
+      b
+        .findAll('span')
+        .find((s) => !s.classes('key') && s.text())
+        ?.text()
+    expect(groups[0].findAll('.item').map(label)).toEqual([
       'Fire extinguisher',
+      'Fire alarm call point',
+      'Smoke detector',
       'First aid',
+      'Emergency exit',
+      'Assembly point',
     ])
-    expect(groups[1].findAll('.item').map((b) => b.text())).toEqual([
-      'Kitchen stove',
-      'Sofa',
-      'TV',
-      'Parking',
+    expect(groups[0].findAll('.tile-red')).toHaveLength(3)
+    expect(groups[0].findAll('.tile-green')).toHaveLength(3)
+    // keys 1–6 still choose the spec's six; the palette says which
+    expect(wrapper.get('[data-type="first_aid"]').attributes('aria-keyshortcuts')).toBe('2')
+    expect(wrapper.get('[data-type="bed"]').attributes('aria-keyshortcuts')).toBeUndefined()
+  })
+
+  it('finds icon types by any part of their name; no match says so', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const find = wrapper.get('input[type="search"]')
+    await find.setValue('wa')
+    expect(wrapper.findAll('.palette .item').map((b) => b.text())).toEqual([
+      'Wardrobe',
+      'Washing machine',
+      'Water heater',
     ])
-    expect(groups[0].find('.tile-red').exists()).toBe(true)
-    expect(groups[0].find('.tile-green').exists()).toBe(true)
+    expect(wrapper.findAll('.palette .types h2').map((h) => h.text())).toEqual([
+      'Furniture',
+      'Kitchen and utility',
+    ])
+    await find.setValue('  SHOWER ')
+    expect(wrapper.findAll('.palette .item').map((b) => b.text())).toEqual(['Shower'])
+    await find.setValue('piano')
+    expect(wrapper.findAll('.palette .item')).toHaveLength(0)
+    expect(wrapper.get('.types-none [role="status"]').text()).toBe('No icon type called “piano”.')
+    await find.trigger('keydown', { key: 'Escape' })
+    expect(wrapper.findAll('.palette .item')).toHaveLength(22)
+  })
+
+  describe('your own icon types (#29)', () => {
+    const piano = { key: 'piano', label: 'Piano', short: 'PNO' }
+    afterEach(() => {
+      ownTypes.list = []
+      for (const key of Object.keys(ICON_TYPES)) removeIconType(key) // only your own go
+    })
+    const ownItems = (wrapper) => wrapper.findAll('.own .item').map((b) => b.text())
+
+    it('makes one from the find box, lists it first under Your icon types, and arms it', async () => {
+      makeIconType.mockResolvedValueOnce({
+        icon_type: { key: 'harmonium', label: 'Harmonium', short: 'HAR', builtin: false },
+        made: true,
+      })
+      const { wrapper } = await openEditor({ status: 200, body: PLAN })
+      await wrapper.get('input[type="search"]').setValue('  harmonium ')
+      const make = wrapper.get('.types-none button')
+      expect(make.text()).toBe('Make “Harmonium” an icon type')
+      await make.trigger('click')
+      await flushPromises()
+      expect(makeIconType).toHaveBeenCalledWith('harmonium')
+      expect(wrapper.get('.palette .types h2').text()).toBe('Your icon types')
+      expect(ownItems(wrapper)).toEqual(['HARHarmonium'])
+      expect(wrapper.get('[data-type="harmonium"]').attributes('aria-pressed')).toBe('true')
+      expect(wrapper.get('input[type="search"]').element.value).toBe('')
+    })
+
+    it('a name that’s taken arms the type that has it; a refused name is shown', async () => {
+      makeIconType
+        .mockResolvedValueOnce({
+          icon_type: { key: 'sofa', label: 'Sofa', short: null, builtin: true },
+          made: false,
+        })
+        .mockRejectedValueOnce(new Error('Name the icon type in 1 to 40 letters.'))
+      const { wrapper } = await openEditor({ status: 200, body: PLAN })
+      const find = wrapper.get('input[type="search"]')
+      await find.setValue('couch') // no type is called "couch"; pretend the server knows better
+      await wrapper.get('.types-none button').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('[data-type="sofa"]').attributes('aria-pressed')).toBe('true')
+      expect(ownItems(wrapper)).toEqual([])
+
+      await find.setValue('???')
+      await wrapper.get('.types-none button').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('.types-error').text()).toBe('Name the icon type in 1 to 40 letters.')
+    })
+
+    it('opens a plan with one of your own on it, and won’t remove a type the plan uses', async () => {
+      ownTypes.list = [piano]
+      const icon = { id: 9, page_number: 1, icon_type: 'piano', position_x: 40, position_y: 50 }
+      const { wrapper } = await openEditor({
+        status: 200,
+        body: { ...PLAN, icons: [...PLAN.icons, icon] },
+      })
+      expect(listIconTypes).toHaveBeenCalled()
+      expect(ownItems(wrapper)).toEqual(['PNOPiano'])
+      await wrapper.get('[aria-label="Remove the icon type Piano"]').trigger('click')
+      expect(removeIconTypeOnServer).not.toHaveBeenCalled()
+      expect(wrapper.get('.types-error').text()).toBe(
+        'Piano is on this plan, or Undo can bring it back, so it stays.',
+      )
+    })
+
+    it('removes one the plan doesn’t use; the server’s refusal is shown', async () => {
+      ownTypes.list = [piano, { key: 'harp', label: 'Harp', short: 'HRP' }]
+      removeIconTypeOnServer
+        .mockResolvedValueOnce(null)
+        .mockRejectedValueOnce(new Error('Harp is on a plan, so it stays.'))
+      const { wrapper } = await openEditor({ status: 200, body: PLAN })
+      await wrapper.get('[aria-label="Remove the icon type Piano"]').trigger('click')
+      await flushPromises()
+      expect(removeIconTypeOnServer).toHaveBeenCalledWith('piano')
+      expect(ownItems(wrapper)).toEqual(['HRPHarp'])
+      await wrapper.get('[aria-label="Remove the icon type Harp"]').trigger('click')
+      await flushPromises()
+      expect(ownItems(wrapper)).toEqual(['HRPHarp'])
+      expect(wrapper.get('.types-error').text()).toBe('Harp is on a plan, so it stays.')
+    })
   })
 
   it('lists each page with its icon count, and the readout counts this page', async () => {
@@ -805,8 +952,30 @@ describe('EditorView: the viewer (mode view)', () => {
     expect(document.documentElement.dataset.mode).toBeUndefined()
   })
 
+  it('always shows its side panel, even on a tablet where the editor starts with it closed', async () => {
+    // a tablet: not wide enough for the panel beside the plan, not a phone
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    const { wrapper } = await viewer()
+    expect(wrapper.get('.app').attributes('data-panel')).toBe('open')
+    expect(wrapper.find('#p-legend').exists()).toBe(true)
+    vi.unstubAllGlobals()
+  })
+
+  it('puts Download PDF before Edit plan, so the one primary action is last', async () => {
+    const { wrapper } = await viewer()
+    const actions = wrapper
+      .findAll('.topbtn')
+      .map((a) => a.attributes('aria-label') ?? a.text().trim())
+    expect(actions).toEqual(['Back to plans', 'Download PDF', 'Edit plan'])
+  })
+
   it('offers Back to plans and Edit plan in the top bar', async () => {
     const { wrapper } = await viewer()
+    expect(wrapper.get('#download').attributes('href')).toBe('/api/plans/7/export')
     const links = wrapper.findAllComponents(RouterLinkStub).map((l) => [l.text(), l.props('to')])
     expect(links).toContainEqual(['Back to plans', '/'])
     expect(links).toContainEqual(['Edit plan', { path: '/plans/7/edit', query: {} }])
@@ -836,6 +1005,81 @@ describe('EditorView: the viewer (mode view)', () => {
     expect(document.documentElement.dataset.mode).toBeUndefined()
     expect(layer(wrapper).props('editable')).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('EditorView: Download PDF (#24)', () => {
+  const layer = (wrapper) => wrapper.findComponent({ name: 'IconLayer' })
+  // a click on the link: true when the editor lets the browser download it. A listener added
+  // after the editor's own one sees what the editor did, then stops jsdom following the link.
+  function clickDownload(wrapper) {
+    const link = wrapper.get('#download').element
+    let allowed
+    const look = (event) => {
+      allowed = !event.defaultPrevented
+      event.preventDefault()
+    }
+    link.addEventListener('click', look)
+    link.dispatchEvent(new MouseEvent('click', { cancelable: true }))
+    link.removeEventListener('click', look)
+    return allowed
+  }
+  let clicked
+  beforeEach(() => {
+    // the editor starts a download by clicking a link of its own; jsdom can't download
+    clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {})
+  })
+  afterEach(() => clicked.mockRestore())
+
+  it('is a download link to the export, in the viewer and in the editor', async () => {
+    const { wrapper } = await openEditor({ status: 200, body: PLAN })
+    const link = wrapper.get('#download')
+    expect(link.attributes('href')).toBe('/api/plans/7/export')
+    expect(link.attributes('download')).toBeDefined()
+    expect(link.attributes('aria-label')).toBe('Download PDF')
+    // nothing unsaved: the link downloads as it is, without asking
+    expect(clickDownload(wrapper)).toBe(true)
+    await flushPromises()
+    expect(wrapper.find('dialog[open]').exists()).toBe(false)
+  })
+
+  it('with unsaved changes, asks first; “Download the saved plan” downloads without saving', async () => {
+    const { wrapper, fetchMock } = await openEditor({ status: 200, body: PLAN })
+    layer(wrapper).vm.$emit('move', 'saved-1', { x: 1, y: 2 })
+    await flushPromises()
+    expect(clickDownload(wrapper)).toBe(false) // held back for the question
+    await flushPromises()
+    const dialog = wrapper.get('dialog[open]')
+    expect(dialog.text()).toContain('The PDF has the icons as they were last saved.')
+    await dialog
+      .findAll('button')
+      .find((b) => b.text() === 'Download the saved plan')
+      .trigger('click')
+    expect(clicked).toHaveBeenCalledTimes(1)
+    expect(clicked.mock.contexts[0].getAttribute('href')).toBe('/api/plans/7/export')
+    expect(fetchMock).toHaveBeenCalledTimes(1) // no save
+  })
+
+  it('“Save and download” saves first, and downloads only when the save worked', async () => {
+    const { wrapper, fetchMock } = await openEditor(
+      { status: 200, body: PLAN },
+      { status: 500, body: { error: 'The database is down.' } },
+      { status: 200, body: { ...PLAN, updated_at: new Date().toISOString() } },
+    )
+    layer(wrapper).vm.$emit('move', 'saved-1', { x: 1, y: 2 })
+    await flushPromises()
+    const saveAndDownload = async () => {
+      clickDownload(wrapper)
+      await flushPromises()
+      await wrapper.get('dialog[open] .btn-primary').trigger('click')
+      await flushPromises()
+    }
+    await saveAndDownload() // the save fails: nothing downloads
+    expect(fetchMock.mock.calls[1][1].method).toBe('PUT')
+    expect(clicked).not.toHaveBeenCalled()
+    await saveAndDownload() // saved: then it downloads
+    expect(fetchMock.mock.calls[2][1].method).toBe('PUT')
+    expect(clicked).toHaveBeenCalledTimes(1)
   })
 })
 

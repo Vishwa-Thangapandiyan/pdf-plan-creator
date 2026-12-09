@@ -6,7 +6,7 @@
 
 - The model only suggests: a suggested icon is dashed on the plan until you accept it, and only accepted icons are saved.
 - The agent reads every page: it gets the room labels of all pages, and looks at another page with a third tool before placing an icon there.
-- An eval scores the agent on 26 fixed cases, so a change to the prompt or the model is measured, not guessed.
+- An eval scores the agent on 61 fixed cases (30 of them real Finnish homes from CubiCasa5K), so a change to the prompt or the model is measured, not guessed.
 
 ---
 
@@ -33,6 +33,8 @@ flowchart LR
 | Save with suggestions waiting asks: "Accept all and save" or "Save without them" | `EditorView.vue` |
 | the pages list says "1 suggestion" under the page it waits on | `PageList.vue` |
 | moving it drops the agent's room and "at the entrance": they no longer describe it | `icon-history.js` |
+
+**Asked for something no icon type covers** (*"a piano"*), the agent makes one (`12-agent-code.md` §5). The reply carries it as `new_icon_types`; the panel adds it to the palette under **Your icon types** before drawing the suggestion, and says *"Piano is a new icon type, in Your icon types."* The type stays even if you reject the piano: remove it with its × in the palette (refused while this plan, its Undo, or any saved plan still has one).
 
 The panel itself is `frontend/src/components/editor/AgentPanel.vue`. There's no Python version of this part: it's the browser side, and in a Python project it would be whatever UI you build. The idea carries over, though: **the model only ever suggests, and a person decides.**
 
@@ -162,12 +164,12 @@ You change one word in the prompt. Did the agent get better or worse? Trying two
 | Piece | File | Python cousin |
 |---|---|---|
 | The plans, and a box per room (the answer key) | `samples/plans/index.mjs` | a dict of `{room: (left, top, right, bottom)}` |
-| 26 cases: instruction, page, what a good agent does | `backend/evals/agent-cases.mjs` | a list of dicts, like pytest's `parametrize` |
+| 61 cases: instruction, page, what a good agent does | `backend/evals/agent-cases.mjs` (31 written by hand) and `cubicasa-cases.mjs` (30 made from the plans' rooms) | a list of dicts, like pytest's `parametrize` |
 | Scoring one case | `backend/evals/score.mjs` | a pure function you unit-test |
 | Running every case on one model | `backend/scripts/eval-agent.mjs` | a script with `argparse` |
 | The scores, one column per model | `docs/evals/agent-scores.md` | a report the script writes |
 
-**A placement is right when it lands inside the right room's box.** The position decides, not the room the model named, so "KITCHEN at 40, 60" (which is in the living room) fails. An "ask" case passes when it asks and places nothing.
+**A placement is right when it lands inside the right room's box.** The position decides, not the room the model named, so "KITCHEN at 40, 60" (which is in the living room) fails. An "ask" case passes when it asks and places nothing. A case can also expect a **made** icon type (`{ made: 'piano', rooms: [...] }`: a new type whose name has "piano" in it), and any case that doesn't expect one fails if the agent made one anyway (*"a couch"* must be a sofa). The eval keeps made types in memory, so it never writes to your database.
 
 ```python
 def inside(x, y, box):
@@ -190,12 +192,38 @@ def score_case(case, result, rooms):
 
 The agent's version is part of the score: the script fingerprints `backend/src/agent/` (a hash of its files), and the scores page shows it beside each model. Change the prompt, and an old score no longer counts; run it again.
 
-Run it from `backend/`: `node --env-file=../.env scripts/eval-agent.mjs` (the model in `.env`), or add `--model stepfun-ai/step-5-preview`, or `--only house-3bhk` for one plan's cases.
+Run it from `backend/`: `node --env-file=../.env scripts/eval-agent.mjs` (the model in `.env`), or add `--model stepfun-ai/step-5-preview`, or `--only house-3bhk` for one plan's cases, or `--only cubicasa` for the 30 real ones.
 
 <details><summary>More: where the right answers come from</summary>
 
 The plans drawn for testing are data: each room a rectangle (`samples/plans/house-3bhk.mjs`). One script draws the PDF from those rectangles, and the eval uses the same rectangles as boxes, so the picture and the answer key can't disagree. `backend/test/sample-plans.test.js` checks it anyway: every room name printed on a page must sit inside its own box. The online plan's boxes were measured on the picture by hand.
 </details>
+
+### Real plans: 30 Finnish homes (#26)
+
+Plans we drew ourselves are easy in a way real ones aren't: clean lines, English names, one flat per page. So 30 cases use real plans from **CubiCasa5K**, a research dataset of 5,000 Finnish homes (CC BY-NC: free with credit, not for selling). Ten each of three styles: colour, black and white, and architectural drawings.
+
+What makes them hard: the rooms say **K**, **OH**, **MH**, **KH** (Finnish for kitchen, living room, bedroom, bathroom), or nothing at all, and there is no text layer, so the agent reads the picture alone. The instruction is still English: *"put a fire extinguisher in the kitchen"*.
+
+The right answers come with the dataset: every room's outline, drawn over each picture by people. So these rooms aren't boxes but real shapes (polygons). An L-shaped living room's box would also cover the bathroom tucked into its corner; its outline doesn't.
+
+```python
+def inside_polygon(x, y, points):
+    # ray casting: a line from the point going right crosses the outline
+    # an odd number of times when the point is inside
+    inside = False
+    j = len(points) - 1
+    for i, (xi, yi) in enumerate(points):
+        xj, yj = points[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            inside = not inside
+        j = i
+    return inside
+```
+
+`samples/make-cubicasa.mjs` picks the 30 (a fixed shuffle, so the same 30 every time), makes their PDFs and writes the outlines. Each picked plan was looked at with the outlines drawn over it, and five were swapped out: three showed neighbouring flats (so "the kitchen" could be someone else's), two repeated a plan. Each plan gets one instruction that fits its rooms; "the bedroom" on a plan with two bedrooms expects a question, as on the drawn plans.
+
+**What it showed (9 Dec 2026):** the main model passes 30 of the 31 drawn cases but only **18 of the 30 real ones**. The misses are real mistakes, checked by drawing each placement over its plan: a fridge in the bathroom, a TV in the bedroom, a wardrobe placed in one of two bedrooms instead of asking which. Reading a Finnish plan from the picture alone is hard, and now there's a number to improve. Two things the eval caught in itself: "a first aid kit *at* the entrance" was answered just outside the front door, a fair reading, so the instruction became "*in the entrance hall*"; and nine PDFs had an empty second page, so the agent was told those plans had two pages.
 
 ---
 
@@ -226,8 +254,9 @@ The plans drawn for testing are data: each room a rectangle (`samples/plans/hous
 
 4. When you answer the agent's question, why does the panel send your first instruction again?
 5. The model places a TV at 40, 60 and says it's in the KITCHEN, but 40, 60 is in the living room. Does the eval pass it?
+6. Why do the CubiCasa rooms need outlines, when the drawn plans make do with boxes?
 
-Answers: 4. The agent keeps no memory between requests, so the follow-up must carry the whole story: instruction, question, answer, and what it already placed. 5. No. The position decides: it landed in the living room's box, not the kitchen's.
+Answers: 4. The agent keeps no memory between requests, so the follow-up must carry the whole story: instruction, question, answer, and what it already placed. 5. No. The position decides: it landed in the living room's box, not the kitchen's. 6. Real rooms aren't rectangles: an L-shaped room's box also covers whatever sits in its corner, so a sofa placed in the bathroom there would wrongly pass.
 </details>
 
 ## 🧪 Try it

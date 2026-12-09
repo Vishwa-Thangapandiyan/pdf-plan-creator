@@ -166,7 +166,7 @@ table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-
         <p class="help">From the file name. You can rename it later from the top bar.</p>
       </div>
     </div>
-    <div class="dialog-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" autofocus>Create plan</button></div>
+    <div class="dialog-foot"><button class="btn btn-quiet left" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" autofocus>Create plan</button></div>
   </form>
 </dialog>
 
@@ -181,7 +181,7 @@ table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-
       </div>
       <p class="error-text" id="file-err"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><use href="../shared/icons.svg#i-alert"/></svg>This file is 23.8MB — the limit is 20MB. Saving the PDF again at a lower image quality usually brings it under.</p>
     </div>
-    <div class="dialog-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" aria-describedby="file-err" autofocus>Choose another file</button></div>
+    <div class="dialog-foot"><button class="btn btn-quiet left" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" aria-describedby="file-err" autofocus>Choose another file</button></div>
   </form>
 </dialog>
 
@@ -210,7 +210,7 @@ table.register{width:100%;border-collapse:collapse;font-variant-numeric:tabular-
       </div>
       <p class="error-text" id="np-err"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><use href="../shared/icons.svg#i-alert"/></svg>This isn’t a PDF, even though its name ends in .pdf. Open it in the program that made it and export or print it as a PDF.</p>
     </div>
-    <div class="dialog-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" aria-describedby="np-err" autofocus>Choose another file</button></div>
+    <div class="dialog-foot"><button class="btn btn-quiet left" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" aria-describedby="np-err" autofocus>Choose another file</button></div>
   </form>
 </dialog>
 
@@ -236,8 +236,8 @@ const icon = (k, n) => `<span class="${n ? '' : 'none'}"><span class="tile tile-
 $('#lib-meta').textContent = `${plans.length} plans`;
 $('#register tbody').innerHTML = plans.map((p, i) => `<tr>
   <td><a href="../editor/?mode=view" tabindex="-1" aria-hidden="true"><img class="thumb" src="../shared/plans/${p.img}.svg" alt=""></a></td>
-  <td class="name">${i === 0 && state === 'rename' ? `<label class="sr" for="rn">Plan name</label><input class="input" id="rn" value="${p.name}" aria-describedby="rn-help"><small id="rn-help">Enter to save · Esc to cancel</small>` : `<a href="../editor/?mode=view">${p.name}</a>`}<small>${p.pages} page${p.pages > 1 ? 's' : ''}</small><small class="phone num">${p.icons ? p.icons + ' icons' : 'No icons yet'} · saved ${p.saved}</small></td>
-  <td class="col-icons">${p.icons ? `<p class="tally num" aria-label="${p.icons} icons: ${p.ext} fire extinguishers, ${p.aid} first aid">${icon('red', p.ext)}${icon('green', p.aid)}<span class="total">${p.icons} in all</span></p>` : '<span class="muted">No icons yet</span>'}</td>
+  <td class="name">${i === 0 && state === 'rename' ? `<label class="sr" for="rn">Plan name</label><input class="input" id="rn" value="${p.name}" aria-describedby="rn-help"><small id="rn-help">Enter to save · Esc to cancel</small>` : `<a href="../editor/?mode=view">${p.name}</a>`}<small>${p.pages} page${p.pages > 1 ? 's' : ''}</small><small class="phone num">${p.icons ? p.icons + ' icons' : 'No icons yet'} · saved ${p.saved.replace(/^Today/, 'today')}</small></td>
+  <td class="col-icons">${p.icons ? `<p class="tally num" aria-label="${p.icons} icons: ${p.ext} fire extinguishers, ${p.aid} first aid" title="${p.icons} icons: ${p.ext} fire extinguishers, ${p.aid} first aid">${icon('red', p.ext)}${icon('green', p.aid)}<span class="total">${p.icons} in all</span></p>` : '<span class="muted">No icons yet</span>'}</td>
   <td class="date col-created num">${p.created}</td>
   <td class="date col-saved num">${i === 0 ? '<strong>' + p.saved + '</strong>' : p.saved}</td>
   <td><span class="actions"><a class="btn btn-secondary btn-sm" href="../editor/?mode=view">View</a><a class="btn btn-quiet btn-sm edit" href="../editor/">Edit</a><button class="iconbtn iconbtn-sm" aria-label="More for ${p.name}" aria-haspopup="menu" aria-expanded="false" data-menu="${i}"><svg width="18" height="18" aria-hidden="true"><use href="../shared/icons.svg#i-more"/></svg></button>${i === 1 ? `<div class="menu" role="menu" id="menu-1" hidden><button role="menuitem">Rename</button><hr><button role="menuitem" class="danger" data-open="delete">Delete plan…</button></div>` : ''}</span></td>

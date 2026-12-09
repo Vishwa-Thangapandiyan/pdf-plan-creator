@@ -10,11 +10,17 @@ const app = createApp({
   db,
   uploadDir: config.uploadDir,
   maxUploadMb: config.maxUploadMb,
+  staticDir: config.staticDir,
   chat: createChat(config.model), // a missing key is reported when the agent is used, not here
 })
 
 const server = app.listen(config.port, () => {
-  console.log(`Plan Creator API on http://localhost:${config.port} (health: /api/health)`)
+  if (config.staticDir) {
+    // In Docker, port 3000 is inside the container; compose.yaml shows it on 8080.
+    console.log(`Plan Creator on port ${config.port} (in Docker: http://localhost:8080)`)
+  } else {
+    console.log(`Plan Creator API on http://localhost:${config.port} (health: /api/health)`)
+  }
 })
 
 // Ctrl+C or a container stop: stop taking requests, close the pool, then exit.

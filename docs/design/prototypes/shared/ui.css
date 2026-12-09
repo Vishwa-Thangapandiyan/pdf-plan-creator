@@ -91,6 +91,8 @@ h1,h2,h3,p{margin:0}
 .tile-red{background:var(--safety-red);color:#fff}
 .tile-green{background:var(--safety-green);color:#fff}
 .tile-ink{color:var(--text)}
+/* your own icon types (#29): a square with up to 3 letters, ink on white, never a safety colour */
+.tile-custom{background:var(--surface);color:var(--text);border:1.5px solid var(--text);font-size:10px;font-weight:var(--fw-semibold);letter-spacing:.02em;line-height:1}
 .tile svg{display:block}
 .tile-sm{width:20px;height:20px}
 

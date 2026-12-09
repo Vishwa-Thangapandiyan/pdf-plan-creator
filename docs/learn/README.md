@@ -19,6 +19,7 @@ Everything Vishwa reads to understand the project is in this one folder. Read a 
 | `06-pdf-and-canvas.md` | How the plan is drawn, zoomed and moved | 5 min |
 | `07-design-and-motion.md` | Why it looks this way, and how Save and upload work | 5 min |
 | `11-dev-environment.md` | nvm, Podman, `.env` | 5 min |
+| `16-docker.md` | The whole app in one command: images, containers, volumes | 5 min |
 | `10-agents-explained.md` | What an AI agent is, before Step 5 | 5 min |
 | `12-agent-code.md` | The agent's code: tools, loop, checks, with Python beside each idea | 5 min |
 | `15-agent-at-work.md` | The agent at work: the Agent tab, every page, the eval | 5 min |
@@ -58,6 +59,7 @@ Writing rules: short sentences in plain words, and every term explained the firs
 | `08-testing.md` | Unit vs API vs end-to-end tests, what each one catches | 6 |
 | `09-explain-this-project.md` | A 2-minute pitch, the architecture in one diagram, key decisions, likely questions | 6 |
 | `10-agents-explained.md` | Model call, tool, loop, harness, workflow vs agent, grounding vs RAG | 5 |
+| `16-docker.md` | Images, containers, compose, volumes; Express serving the built pages; why not Vercel | 7 |
 | `11-dev-environment.md` | nvm and `.nvmrc`, containers and Podman, compose, `.env` files | 1 |
 | `12-agent-code.md` | The agent's code (tools, loop, validation, rooms), with the Python equivalent beside it | 5 |
 | `15-agent-at-work.md` | The Agent tab, reading every page, a model that thinks first, the eval | 5 |

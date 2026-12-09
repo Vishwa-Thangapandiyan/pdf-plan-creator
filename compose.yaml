@@ -1,6 +1,8 @@
-# Local services for development.
-#   Start: podman compose up -d      Stop: podman compose down
-# Data lives in the named volume "plancreator-pgdata", so stopping the container keeps your plans.
+# The whole app, or only its database.
+#   The whole app:          docker compose up --build    (or podman compose up --build)
+#                           then open http://localhost:8080
+#   Developing (database):  podman compose up -d db       then npm run dev in backend/ and frontend/
+#   Stop:                   podman compose down           (your plans stay in the volumes)
 services:
   db:
     image: docker.io/library/postgres:18-alpine
@@ -10,7 +12,8 @@ services:
       POSTGRES_PASSWORD: plancreator_dev
       POSTGRES_DB: plancreator
     ports:
-      - "127.0.0.1:5432:5432"
+      # Only this computer can reach it. Another Postgres already on 5432? Set DB_PORT in .env.
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - plancreator-pgdata:/var/lib/postgresql
       - ./db/init:/docker-entrypoint-initdb.d:ro,Z
@@ -20,5 +23,31 @@ services:
       timeout: 3s
       retries: 10
 
+  app:
+    build:
+      context: .
+      args:
+        MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-20}
+    image: plancreator-app
+    container_name: plancreator-app
+    depends_on:
+      db:
+        condition: service_healthy # wait until Postgres answers, not just until it starts
+    environment:
+      # "db" is the database container's name on the network compose makes for the two.
+      DATABASE_URL: postgres://plancreator:plancreator_dev@db:5432/plancreator_app
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-20}
+      # The agent. Read from .env when it's there; without a key the app works and the
+      # Agent tab says the key is missing.
+      MODEL_PROVIDER: ${MODEL_PROVIDER:-nim}
+      MODEL_ID: ${MODEL_ID:-nvidia/nemotron-3.5-super-vl-120b-a12b}
+      NIM_BASE_URL: ${NIM_BASE_URL:-https://integrate.api.nvidia.com/v1}
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+    ports:
+      - "127.0.0.1:8080:3000"
+    volumes:
+      - plancreator-uploads:/data/uploads
+
 volumes:
   plancreator-pgdata:
+  plancreator-uploads:

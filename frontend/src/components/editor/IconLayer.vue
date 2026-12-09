@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, shallowRef, watch } from 'vue'
+import { computed, onMounted, shallowRef, watch, watchEffect } from 'vue'
 // Konva's core plus only the shapes used, rather than the whole library
 import {
   Circle as VCircle,
@@ -13,7 +13,7 @@ import 'konva/lib/shapes/Image'
 import 'konva/lib/shapes/Circle'
 import 'konva/lib/shapes/Rect'
 import { ICON_DRAG_TYPE, ICON_TYPES } from '@/icon-types'
-import { GLYPH, TILE, loadGlyphs } from '@/editor/glyphs'
+import { GLYPH, TILE, loadGlyphs, loadOwnGlyph } from '@/editor/glyphs'
 import { toPercent, toPixels } from '@/pdf/view-maths'
 import { snap } from '@/editor/snap'
 
@@ -51,13 +51,31 @@ const {
 })
 const emit = defineEmits(['select', 'place', 'move', 'point'])
 
-const glyphs = shallowRef(null) // { [icon_type]: <img> } once loaded
+const builtIn = shallowRef(null) // { [icon_type]: <img> } for the 22, once loaded
 onMounted(
   () =>
     loadGlyphs()
-      .then((images) => (glyphs.value = images))
+      .then((images) => (builtIn.value = images))
       .catch(() => {}), // without the pictures, each icon is drawn as a plain dot (below)
 )
+// Your own icon types (#29) are built as they appear in the list: when the plan opens, or when
+// the agent makes one. Keyed by their letters, so two with the same letters share a picture.
+const own = shallowRef({}) // { [short]: <img> }
+watchEffect(() => {
+  for (const { kind, short } of Object.values(ICON_TYPES)) {
+    if (kind !== 'custom' || own.value[short]) continue
+    loadOwnGlyph(short)
+      .then((image) => (own.value = { ...own.value, [short]: image }))
+      .catch(() => {}) // drawn as a dot, as above
+  }
+})
+const glyphs = computed(() => {
+  const images = { ...builtIn.value }
+  for (const [type, { kind, short }] of Object.entries(ICON_TYPES)) {
+    if (kind === 'custom' && own.value[short]) images[type] = own.value[short]
+  }
+  return images
+})
 
 const size = (type) => {
   const ink = ICON_TYPES[type]?.kind === 'ink'

@@ -29,14 +29,32 @@
 .rename{height:34px;width:min(300px,30vw);font-size:var(--fs-display);font-weight:var(--fw-semibold)}
 
 /* ---------- palette ---------- */
-.palette{padding:var(--s-4) var(--s-2) var(--s-2);overflow:auto}
-.group + .group{margin-top:var(--s-5)}
+/* 22 icon types: the list scrolls on its own under a find box, and the pages stay in view below it */
+.palette{display:flex;flex-direction:column;min-height:0;padding:var(--s-4) var(--s-2) var(--s-2)}
+.types{flex:1 1 0;min-height:120px;overflow:auto;margin:0 calc(var(--s-2) * -1);padding:0 var(--s-2)}
+.find{display:block;width:100%;height:36px;margin:0 0 var(--s-3);padding:0 10px;font-size:var(--fs-body)}
+.types .group-label{position:sticky;top:0;z-index:1;background:var(--surface);padding:6px var(--s-2);margin:0}
+.types .group + .group{margin-top:var(--s-3)}
+.types-none{padding:var(--s-3) var(--s-2);color:var(--muted);font-size:var(--fs-small)}
+.types-none .btn{margin-top:var(--s-2)}
+.types-error{margin:var(--s-2);color:var(--danger);font-size:var(--fs-small)}
+/* your own icon types (#29): the remove button shows on hover or focus, always on touch */
+.own{display:grid;grid-template-columns:1fr auto;align-items:center}
+.own .iconbtn{opacity:0;transition:opacity var(--dur-ui)}
+.own:hover .iconbtn,.own .iconbtn:focus-visible{opacity:1}
+@media (hover:none){.own .iconbtn{opacity:1}}
+.palette > .group{flex:0 0 auto;max-height:40%;overflow:auto;margin-top:var(--s-4);padding-top:var(--s-3);border-top:1px solid var(--border)}
+.schedule-more{margin-top:var(--s-2)}
 .item{display:grid;grid-template-columns:28px 1fr 14px;align-items:center;gap:10px;width:100%;height:40px;padding:0 var(--s-2);border:0;border-radius:var(--r-control);background:transparent;text-align:left;cursor:grab}
 .item:hover{background:var(--raised)}
 .item:hover .grip{opacity:1}
 .item[aria-pressed="true"]{background:var(--ink-blue-tint);box-shadow:inset 0 0 0 1px var(--ink-blue)}
 .item[aria-pressed="true"] .grip{opacity:0}
 .grip{opacity:0;color:var(--faint);transition:opacity var(--dur-ui)}
+/* the key that chooses this type (1–6), where the drag grip appears on hover */
+.item .grip,.item .key{grid-column:3;grid-row:1}
+.key{justify-self:center;font-size:12px;line-height:1;font-variant-numeric:tabular-nums;color:var(--faint);transition:opacity var(--dur-ui)}
+.item:hover .key,.item[aria-pressed="true"] .key{opacity:0}
 .hint{margin:10px var(--s-2) 0;font-size:var(--fs-small);color:var(--muted);text-wrap:pretty}
 .linkbtn{border:0;background:none;padding:0;color:var(--ink-blue);font-size:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(36,88,158,.35)}
 .linkbtn:hover{color:var(--ink-blue-hover);text-decoration-color:currentColor}
@@ -180,13 +198,18 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
 @media (max-width:900px){
   .body--three,.app[data-panel="closed"] .body--three{grid-template-columns:184px minmax(0,1fr)}
   .item{grid-template-columns:28px 1fr;font-size:var(--fs-meta)}
-  .item .grip{display:none}
+  .item .grip,.item .key{display:none}
+  .item{height:auto;min-height:40px;padding-block:6px;line-height:1.25}   /* "Fire alarm call point" wraps in the narrow palette */
   .navzoom .pg-label{display:none}
   .save-label{display:none}
   .save-short{display:inline}
+  .download-label{display:none} /* the button keeps its icon and its aria-label */
+  .download{padding:0 10px}
 }
 
-@media (max-width:1180px){ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr)} html[data-mode="view"] .side{grid-column:1} }
+/* the viewer has no panel toggle: its side panel always shows, docked under the plan on a tablet
+   (.app in the selector so this beats the editor's closed-panel columns above) */
+@media (max-width:1180px){ html[data-mode="view"] .app .body--three{grid-template-columns:minmax(0,1fr)} html[data-mode="view"] .side{grid-column:1} }
 
 /* ---------- phone: a read-only viewer, schedule under the plan ---------- */
 .phone-note,.phone-pages,.phone-back{display:none}
@@ -207,7 +230,8 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
   html[data-mode="view"] .view-only.topbtn{display:none}
   html[data-mode="view"] .phone-back{display:inline-flex}
   #schedule-foot,.schedule-wrap > .group{display:none}
-  .title-btn span{max-width:62vw}
+  .title-btn{max-width:100%}   /* the name ends in "…" inside the h1, not cut mid-letter by it */
+  .title-btn span{max-width:62vw;min-width:0}
 }
 </style>
 </head>
@@ -232,7 +256,11 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
         <span class="divider" aria-hidden="true"></span>
       </div>
       <button class="iconbtn edit-only" id="panel-toggle" aria-controls="side" aria-expanded="true" aria-label="Agent and legend panel" title="Agent and legend"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-panel"/></svg><span class="badge num" id="toggle-badge" hidden></span></button>
+      <!-- #24: a new copy of the PDF with the saved icons drawn on; the stored PDF never changes.
+           In the editor, unsaved changes open #dlg-download first. -->
+      <a class="btn btn-secondary topbtn download edit-only" id="download" href="#" download aria-label="Download PDF" title="A copy of the PDF with the saved icons drawn on"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-download"/></svg><span class="download-label">Download PDF</span></a>
       <a class="btn btn-secondary view-only topbtn" href="../dashboard/">Back to plans</a>
+      <a class="btn btn-secondary view-only topbtn download" id="download-view" href="#" download aria-label="Download PDF" title="A copy of the PDF with the saved icons drawn on"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-download"/></svg><span class="download-label">Download PDF</span></a>
       <a class="btn btn-primary view-only topbtn" href="./"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#i-edit"/></svg>Edit plan</a>
       <button class="btn btn-primary edit-only" id="save" style="margin-left:var(--s-1)"><span class="save-label">Save plan</span><span class="save-short">Save</span></button>
     </div>
@@ -240,15 +268,12 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
 
   <div class="body body--three">
     <aside class="panel palette" aria-label="Icon types and pages">
-      <section class="group edit-only" aria-labelledby="g-safety">
-        <h2 class="group-label" id="g-safety">Safety icons</h2>
-        <div id="pal-safety"></div>
-      </section>
-      <section class="group edit-only" aria-labelledby="g-home">
-        <h2 class="group-label" id="g-home">Home and site</h2>
-        <div id="pal-home"></div>
-        <p class="hint">Drag onto the plan, or click one and then click the plan. <button class="linkbtn" data-open="keys" aria-keyshortcuts="Shift+?">Keyboard shortcuts</button></p>
-      </section>
+      <div class="edit-only">
+        <label class="sr" for="find">Find an icon type</label>
+        <input class="input find" id="find" type="search" placeholder="Find an icon type" autocomplete="off">
+      </div>
+      <div class="types edit-only" id="types"></div>
+      <p class="hint edit-only">Drag onto the plan, or click one and then click the plan. <button class="linkbtn" data-open="keys" aria-keyshortcuts="Shift+?">Keyboard shortcuts</button></p>
       <section class="group" aria-labelledby="g-pages">
         <h2 class="group-label" id="g-pages">Pages</h2>
         <div id="pages"></div>
@@ -310,6 +335,7 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
           <div class="schedule-head"><h2>Icon schedule</h2><span>Whole plan</span></div>
           <table class="schedule" id="schedule"></table>
           <p class="schedule-foot" id="schedule-foot"></p>
+          <button class="linkbtn schedule-more" id="schedule-more" type="button"></button>
           <p class="note" id="coverage" hidden><span id="coverage-text"></span><button class="iconbtn iconbtn-sm" aria-label="Hide this note until the counts change" onclick="this.parentElement.hidden = true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-close"/></svg></button></p>
         </div>
       </section>
@@ -318,6 +344,11 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
 </div>
 
 <!-- Save with suggestions still waiting -->
+<dialog class="dialog" id="dlg-download" aria-labelledby="dlg-download-title">
+  <div class="dialog-head"><h2 id="dlg-download-title">Download PDF</h2><button class="iconbtn" data-close aria-label="Close"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-close"/></svg></button></div>
+  <div class="dialog-body"><p>The PDF has the icons as they were last saved. Your changes since then aren’t in it.</p></div>
+  <div class="dialog-foot"><button class="btn btn-quiet left" data-close>Cancel</button><button class="btn btn-secondary" data-close id="download-saved">Download the saved plan</button><button class="btn btn-primary" data-close id="download-save">Save and download</button></div>
+</dialog>
 <dialog class="dialog" id="dlg-save" aria-labelledby="dlg-save-title">
   <div class="dialog-head"><h2 id="dlg-save-title">Save plan</h2><button class="iconbtn" data-close aria-label="Close"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-close"/></svg></button></div>
   <div class="dialog-body">
@@ -344,7 +375,7 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
       <tr><td>Place the chosen icon type at the centre of the view</td><td><kbd>Enter</kbd></td></tr>
       <tr><td>Stop placing, or deselect</td><td><kbd>Esc</kbd></td></tr>
       <tr><td>Move the selected icon 0.1% (with Shift, 1%)</td><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
-      <tr><td>Choose an icon type (in the order listed)</td><td><kbd>1</kbd> … <kbd>6</kbd></td></tr>
+      <tr><td>Choose fire extinguisher, first aid, kitchen stove, sofa, TV or parking (the number beside each in the list)</td><td><kbd>1</kbd> … <kbd>6</kbd></td></tr>
       <tr><td>Delete the selected icon</td><td><kbd>Delete</kbd></td></tr>
       <tr><td>Accept · reject the selected suggestion</td><td><kbd>A</kbd> · <kbd>R</kbd></td></tr>
       <tr><td>Rename the plan</td><td><kbd>F2</kbd></td></tr>
@@ -364,13 +395,36 @@ import { $, $$, state, mode } from '../shared/proto.js';
 // ---- the data model: one source of truth for the plan, the lists and every count ----
 const TYPES = {
   fire_extinguisher: { label: 'Fire extinguisher', plural: 'fire extinguishers', sym: 'i-ext', kind: 'red', group: 'safety' },
+  fire_alarm:        { label: 'Fire alarm call point', plural: 'fire alarm call points', sym: 'i-alarm', kind: 'red', group: 'safety' },
+  smoke_detector:    { label: 'Smoke detector', plural: 'smoke detectors', sym: 'i-smoke', kind: 'red', group: 'safety' },
   first_aid:         { label: 'First aid', plural: 'first aid kits', sym: 'i-aid', kind: 'green', group: 'safety' },
-  kitchen_stove:     { label: 'Kitchen stove', plural: 'kitchen stoves', sym: 'i-stove', kind: 'ink', group: 'home' },
-  sofa:              { label: 'Sofa', plural: 'sofas', sym: 'i-sofa', kind: 'ink', group: 'home' },
-  tv:                { label: 'TV', plural: 'TVs', sym: 'i-tv', kind: 'ink', group: 'home' },
-  parking:           { label: 'Parking', plural: 'parking', sym: 'i-park', kind: 'ink', group: 'home' },
+  emergency_exit:    { label: 'Emergency exit', plural: 'emergency exits', sym: 'i-exit', kind: 'green', group: 'safety' },
+  assembly_point:    { label: 'Assembly point', plural: 'assembly points', sym: 'i-assembly', kind: 'green', group: 'safety' },
+  sofa:              { label: 'Sofa', plural: 'sofas', sym: 'i-sofa', kind: 'ink', group: 'furniture' },
+  tv:                { label: 'TV', plural: 'TVs', sym: 'i-tv', kind: 'ink', group: 'furniture' },
+  bed:               { label: 'Bed', plural: 'beds', sym: 'i-bed', kind: 'ink', group: 'furniture' },
+  dining_table:      { label: 'Dining table', plural: 'dining tables', sym: 'i-dining', kind: 'ink', group: 'furniture' },
+  wardrobe:          { label: 'Wardrobe', plural: 'wardrobes', sym: 'i-wardrobe', kind: 'ink', group: 'furniture' },
+  plant:             { label: 'Plant', plural: 'plants', sym: 'i-plant', kind: 'ink', group: 'furniture' },
+  kitchen_stove:     { label: 'Kitchen stove', plural: 'kitchen stoves', sym: 'i-stove', kind: 'ink', group: 'kitchen' },
+  fridge:            { label: 'Fridge', plural: 'fridges', sym: 'i-fridge', kind: 'ink', group: 'kitchen' },
+  sink:              { label: 'Sink', plural: 'sinks', sym: 'i-sink', kind: 'ink', group: 'kitchen' },
+  washing_machine:   { label: 'Washing machine', plural: 'washing machines', sym: 'i-washer', kind: 'ink', group: 'kitchen' },
+  water_heater:      { label: 'Water heater', plural: 'water heaters', sym: 'i-heater', kind: 'ink', group: 'kitchen' },
+  wc:                { label: 'WC', plural: 'WCs', sym: 'i-wc', kind: 'ink', group: 'bathroom' },
+  shower:            { label: 'Shower', plural: 'showers', sym: 'i-shower', kind: 'ink', group: 'bathroom' },
+  ac_unit:           { label: 'AC unit', plural: 'AC units', sym: 'i-ac', kind: 'ink', group: 'services' },
+  electrical_board:  { label: 'Electrical board', plural: 'electrical boards', sym: 'i-board', kind: 'ink', group: 'services' },
+  parking:           { label: 'Parking', plural: 'parking', sym: 'i-park', kind: 'ink', group: 'services' },
+  // your own icon types (#29): made by the agent, or from the find box; drawn as letters
+  piano:             { label: 'Piano', plural: 'pianos', short: 'PNO', kind: 'custom', group: 'yours' },
 };
+const GROUPS = [['yours', 'Your icon types'], ['safety', 'Safety'], ['furniture', 'Furniture'], ['kitchen', 'Kitchen and utility'], ['bathroom', 'Bathroom'], ['services', 'Services and outside']];
+const KEYED = ['fire_extinguisher', 'first_aid', 'kitchen_stove', 'sofa', 'tv', 'parking']; // keys 1–6: the spec's six
+let finding = '';
+let allTypes = false; // the schedule: only icon types on the plan, or all 22
 let icons = [
+  { id: 20, type: 'piano', page: 1, x: 37.5, y: 66, room: 'Living / dining' },
   { id: 1, type: 'kitchen_stove', page: 1, x: 68.45, y: 50.51, room: 'Kitchen' },
   { id: 2, type: 'first_aid', page: 1, x: 70.24, y: 75.76, room: 'Utility' },
   { id: 3, type: 'parking', page: 1, x: 14.88, y: 74.07, room: 'Car parking' },
@@ -395,13 +449,14 @@ let selected = mode === 'view' || state === 'placing' || SAMPLE ? null : +(new U
 
 const glyph = (t, size, plan) => {
   const T = TYPES[t];
+  if (T.kind === 'custom') return `<span class="tile tile-custom">${T.short}</span>`;
   if (T.kind === 'ink') {
     const s = size + 4;
     return plan
       ? `<span class="mk-ink"><svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#${T.sym}" class="halo"/><use href="../shared/icons.svg#${T.sym}" stroke="currentColor" stroke-width="1.75"/></svg></span>`
       : `<span class="tile tile-ink"><svg width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#${T.sym}"/></svg></span>`;
   }
-  const sw = T.kind === 'green' ? 3 : 2;
+  const sw = T.sym === 'i-aid' ? 3 : 2; // the first aid cross is bolder
   return `<span class="tile tile-${T.kind}"><svg width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../shared/icons.svg#${T.sym}"/></svg></span>`;
 };
 const placed = () => icons.filter(i => !i.suggested);
@@ -410,9 +465,15 @@ const count = (type, page) => placed().filter(i => (!type || i.type === type) &&
 const fmt = n => n.toFixed(2);
 
 function renderPalette() {
-  const item = t => `<button class="item" data-type="${t}" aria-pressed="${state === 'placing' && t === 'fire_extinguisher'}">${glyph(t, TYPES[t].kind === 'ink' ? 18 : 20)}<span>${TYPES[t].label}</span><svg class="grip" width="14" height="14" aria-hidden="true"><use href="../shared/icons.svg#i-grip"/></svg></button>`;
-  $('#pal-safety').innerHTML = Object.keys(TYPES).filter(t => TYPES[t].group === 'safety').map(item).join('');
-  $('#pal-home').innerHTML = Object.keys(TYPES).filter(t => TYPES[t].group === 'home').map(item).join('');
+  const item = t => `<button class="item" data-type="${t}" aria-pressed="${state === 'placing' && t === 'fire_extinguisher'}"${KEYED.includes(t) ? ` aria-keyshortcuts="${KEYED.indexOf(t) + 1}"` : ''}>${glyph(t, TYPES[t].kind === 'ink' ? 18 : 20)}<span>${TYPES[t].label}</span>${KEYED.includes(t) ? `<span class="key" aria-hidden="true">${KEYED.indexOf(t) + 1}</span>` : ''}<svg class="grip" width="14" height="14" aria-hidden="true"><use href="../shared/icons.svg#i-grip"/></svg></button>`;
+  const q = finding.trim().toLowerCase();
+  const html = GROUPS.map(([g, label]) => {
+    const ts = Object.keys(TYPES).filter(t => TYPES[t].group === g && (!q || TYPES[t].label.toLowerCase().includes(q)));
+    const row = t => g === 'yours' ? `<div class="own">${item(t)}<button class="iconbtn iconbtn-sm" data-remove="${t}" aria-label="Remove the icon type ${TYPES[t].label}" title="Remove"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="../shared/icons.svg#i-close"/></svg></button></div>` : item(t);
+    return ts.length ? `<section class="group" aria-labelledby="g-${g}"><h2 class="group-label" id="g-${g}">${label}</h2>${ts.map(row).join('')}</section>` : '';
+  }).join('');
+  const name = finding.trim();
+  $('#types').innerHTML = html || `<div class="types-none"><p>No icon type called “${name}”.</p><button class="btn btn-secondary btn-sm" id="make-type">Make “${name[0].toUpperCase() + name.slice(1)}” an icon type</button></div>`;
 }
 function renderPages() {
   $('#pages').innerHTML = [1, 2].map(p => {
@@ -445,12 +506,14 @@ function renderReadout() {
 }
 function renderSchedule() {
   const head = `<thead><tr><th scope="col"><span class="sr">Icon</span></th><th scope="col">Icon type</th><th scope="col" class="cur">Pg 1</th><th scope="col">Pg 2</th><th scope="col">Total</th></tr></thead>`;
-  const rows = Object.keys(TYPES).map(t => {
+  const shown = Object.keys(TYPES).filter(t => allTypes || count(t));
+  const rows = shown.map(t => {
     const a = count(t, 1), b = count(t, 2), tot = a + b, z = n => n ? n : '<span class="zero">0</span>';
     return `<tr><td>${glyph(t, TYPES[t].kind === 'ink' ? 18 : 16)}</td><td>${TYPES[t].label}</td><td class="cur">${z(a)}</td><td>${z(b)}</td><td>${z(tot)}</td></tr>`;
   }).join('');
   const foot = `<tfoot><tr><td></td><td>All icons</td><td class="cur">${count(null, 1)}</td><td>${count(null, 2)}</td><td>${placed().length}</td></tr></tfoot>`;
   $('#schedule').innerHTML = head + `<tbody>${rows}</tbody>` + foot;
+  $('#schedule-more').textContent = allTypes ? 'Show only icon types on the plan' : `Show all ${Object.keys(TYPES).length} icon types`;
   const n = pending().length;
   $('#schedule-foot').textContent = n ? `Doesn’t count ${n} suggestion${n > 1 ? 's' : ''} waiting on page 1.` : 'Counts only icons on the plan.';
   // coverage note, computed from the same counts: pages with a stove but no extinguisher
@@ -521,6 +584,24 @@ function decide(act, id) {
   render(act.startsWith('accept') ? `Accepted ${what} on page 1.` : `Rejected ${what}.`);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) decide(b.dataset.act, b.dataset.id); });
+$('#find').addEventListener('input', e => { finding = e.target.value; renderPalette(); });
+// make an icon type from the find box; remove one of your own (refused while the plan uses it)
+$('#types').addEventListener('click', e => {
+  if (e.target.closest('#make-type')) {
+    const label = finding.trim()[0].toUpperCase() + finding.trim().slice(1);
+    const key = label.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const words = label.split(/\s+/);
+    TYPES[key] = { label, plural: label.toLowerCase() + 's', short: (words.length > 1 ? words.map(w => w[0]).join('') : label.slice(0, 3)).toUpperCase().slice(0, 3), kind: 'custom', group: 'yours' };
+    finding = ''; $('#find').value = ''; renderPalette();
+  }
+  const rm = e.target.closest('[data-remove]');
+  if (rm) {
+    const t = rm.dataset.remove;
+    if (icons.some(i => i.type === t)) { rm.closest('.own').insertAdjacentHTML('afterend', `<p class="hint" role="status">${TYPES[t].label} is on this plan, or Undo can bring it back, so it stays.</p>`); return; }
+    delete TYPES[t]; renderPalette();
+  }
+});
+$('#schedule-more').addEventListener('click', () => { allTypes = !allTypes; renderSchedule(); });
 // hovering a suggestion row points at its icon on the plan
 $('#thread').addEventListener('mouseover', e => {
   const li = e.target.closest('li[data-id]');
@@ -564,6 +645,12 @@ if (state === 'rename') {
 }
 if (AGENT_QUIET) { $('#tab-agent').click(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-room]'); if (b) { const t = $('#instruction'); t.value = (t.value ? t.value.trim() + ' ' : 'Put a fire extinguisher in the ') + b.dataset.room.toLowerCase(); t.focus(); } });
+// Download PDF (#24): in the editor, unsaved changes ask first (the PDF has the saved icons)
+$('#download').addEventListener('click', e => {
+  if (document.documentElement.dataset.mode !== 'view' && !$('#save-state').hidden) {
+    e.preventDefault(); document.getElementById('dlg-download').showModal();
+  }
+});
 document.addEventListener('keydown', e => { if (e.key === '?' && !e.target.closest('input,textarea')) document.getElementById('dlg-keys').showModal(); });
 if (state === 'placing') {
   $('#placing-hint').hidden = false; $('#canvas').classList.add('placing');

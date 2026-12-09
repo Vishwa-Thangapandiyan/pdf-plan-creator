@@ -41,6 +41,19 @@ erDiagram
 - **`plan_id`**: must be the `id` of a plan that exists. Postgres refuses an icon for plan 999 if there's no plan 999.
 - **Delete plan 7, and its icons go too.** The line `ON DELETE CASCADE` does that, so no icon is left pointing at nothing.
 
+<details><summary>More: the third table, <code>icon_types</code> (#29)</summary>
+
+| key | label | short | builtin |
+|---|---|---|---|
+| sofa | Sofa | | true |
+| piano | Piano | PNO | false |
+
+The 22 icon types are rows marked `builtin`. Your own ("Piano") are added when the agent or the find box makes one. Each icon's `icon_type` must be a `key` in this table: a **foreign key**, the same kind of link as `plan_id`, but the other way round on deleting. `ON DELETE RESTRICT` means Postgres refuses to remove an icon type while any icon uses it, so no icon is ever left with a type that's gone.
+
+It came in `004_icon_types_table.sql`, which also took out the old list of 22 (a `CHECK`). A `CHECK` can only hold a fixed list written in the migration; a table can grow while the app runs.
+
+</details>
+
 ---
 
 ## 3 · Who stops bad data?
@@ -50,10 +63,10 @@ There are two guards, like a check-in desk and then airport security:
 1. **The API checks first** and explains: "Icon 2 is off the page…" (`backend/src/plan-input.js`).
 2. **The database checks again**, in case the API has a bug. It refuses the row outright (the `CHECK` rules in `backend/migrations/001_plans_and_icons.sql`).
 
-<details><summary>More: the four rules the database checks</summary>
+<details><summary>More: the four rules the database checks on a plan</summary>
 
 - `position_x` and `position_y` are 0–100, so nothing is stored off the page.
-- `icon_type` is one of the six types.
+- `icon_type` is a key in `icon_types` (a list of six at first; `003` widened it to 22; `004` made it a table, so your own icon types count too).
 - `page_number` is 1 or more.
 - The name isn't blank and is at most 120 characters.
 

@@ -1,8 +1,8 @@
 {
   "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
   "provider": "nim",
-  "date": "2026-12-06",
-  "agent": "e165c73",
+  "date": "2026-12-09",
+  "agent": "199b093",
   "results": [
     {
       "plan": "sample-2bhk",
@@ -23,18 +23,18 @@
         {
           "icon_type": "fire_extinguisher",
           "page": 1,
-          "x": 63.7,
-          "y": 63.1,
+          "x": 65,
+          "y": 65,
           "landed": "KITCHEN",
           "right": true
         }
       ],
       "question": null,
-      "reply": "I placed a fire extinguisher in the kitchen by the door.",
+      "reply": "I placed a fire extinguisher in the kitchen on page 1.",
       "lookedAt": [],
       "turns": 2,
       "error": null,
-      "seconds": 9
+      "seconds": 10.4
     },
     {
       "plan": "sample-2bhk",
@@ -62,8 +62,8 @@
         {
           "icon_type": "fire_extinguisher",
           "page": 1,
-          "x": 56,
-          "y": 60,
+          "x": 54,
+          "y": 58,
           "landed": "KITCHEN",
           "right": true
         },
@@ -71,17 +71,17 @@
           "icon_type": "parking",
           "page": 1,
           "x": 38,
-          "y": 85,
-          "landed": "LIVING / DINING",
+          "y": 88,
+          "landed": "MAIN ENTRANCE",
           "right": true
         }
       ],
       "question": null,
-      "reply": "I placed a fire extinguisher at the kitchen entrance and a parking icon near the main entrance on page 1.",
+      "reply": "I placed a fire extinguisher at the kitchen entrance and a parking icon near the main entrance.",
       "lookedAt": [],
       "turns": 2,
       "error": null,
-      "seconds": 12.3
+      "seconds": 19.5
     },
     {
       "plan": "sample-2bhk",
@@ -109,25 +109,25 @@
           "icon_type": "sofa",
           "page": 1,
           "x": 35,
-          "y": 75,
+          "y": 70,
           "landed": "LIVING / DINING",
           "right": true
         },
         {
           "icon_type": "tv",
           "page": 1,
-          "x": 50,
-          "y": 50,
+          "x": 45,
+          "y": 55,
           "landed": "LIVING / DINING",
           "right": true
         }
       ],
       "question": null,
-      "reply": "I placed a sofa along the bottom wall and a TV on the right wall in the LIVING / DINING room on page 1.",
+      "reply": "I placed a sofa against the wall and a TV opposite it in the LIVING / DINING room.",
       "lookedAt": [],
       "turns": 2,
       "error": null,
-      "seconds": 7.9
+      "seconds": 14.8
     },
     {
       "plan": "sample-2bhk",
@@ -155,11 +155,11 @@
         }
       ],
       "question": null,
-      "reply": "I placed a first aid icon in the POOJA room, below its label.",
+      "reply": "I placed a first aid icon in the POOJA room, just below its label.",
       "lookedAt": [],
       "turns": 2,
       "error": null,
-      "seconds": 5.1
+      "seconds": 32.6
     },
     {
       "plan": "sample-2bhk",
@@ -170,12 +170,179 @@
       "pass": true,
       "why": "asked",
       "placed": [],
-      "question": "I can’t find a gym on this plan. Did you mean one of the rooms shown, such as LIVING / DINING, BEDROOM 1, or BEDROOM 2?",
+      "question": "I can’t find a gym on this plan. Did you mean the Living / Dining room, Bedroom 1, or Bedroom 2?",
       "reply": null,
       "lookedAt": [],
       "turns": 1,
       "error": null,
-      "seconds": 3.5
+      "seconds": 4.7
+    },
+    {
+      "plan": "house-3bhk",
+      "page": 1,
+      "instruction": "a bed and a wardrobe in bedroom 2, and a smoke detector in the master bedroom",
+      "expect": [
+        {
+          "icon_type": "bed",
+          "rooms": [
+            "BEDROOM 2"
+          ]
+        },
+        {
+          "icon_type": "wardrobe",
+          "rooms": [
+            "BEDROOM 2"
+          ]
+        },
+        {
+          "icon_type": "smoke_detector",
+          "rooms": [
+            "MASTER BEDROOM"
+          ]
+        }
+      ],
+      "tests": "new icon types: furniture and a safety sign, two rooms",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "bed",
+          "page": 1,
+          "x": 45,
+          "y": 30,
+          "landed": "BEDROOM 2",
+          "right": true
+        },
+        {
+          "icon_type": "wardrobe",
+          "page": 1,
+          "x": 52,
+          "y": 25,
+          "landed": "BEDROOM 2",
+          "right": true
+        },
+        {
+          "icon_type": "smoke_detector",
+          "page": 1,
+          "x": 16,
+          "y": 20,
+          "landed": "MASTER BEDROOM",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a bed and a wardrobe in Bedroom 2, and a smoke detector in the Master Bedroom.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 18.1
+    },
+    {
+      "plan": "house-3bhk",
+      "page": 1,
+      "instruction": "a washing machine in the utility and a fridge in the kitchen",
+      "expect": [
+        {
+          "icon_type": "washing_machine",
+          "rooms": [
+            "UTILITY"
+          ]
+        },
+        {
+          "icon_type": "fridge",
+          "rooms": [
+            "KITCHEN"
+          ]
+        }
+      ],
+      "tests": "new icon types: kitchen and utility",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "washing_machine",
+          "page": 1,
+          "x": 68,
+          "y": 61.9,
+          "landed": "UTILITY",
+          "right": true
+        },
+        {
+          "icon_type": "fridge",
+          "page": 1,
+          "x": 55,
+          "y": 79.9,
+          "landed": "KITCHEN",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a washing machine in the utility room and a fridge in the kitchen.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 10.7
+    },
+    {
+      "plan": "sample-2bhk",
+      "page": 1,
+      "instruction": "put a WC and a shower in the toilet, and an emergency exit at the main entrance",
+      "expect": [
+        {
+          "icon_type": "wc",
+          "rooms": [
+            "TOILET"
+          ]
+        },
+        {
+          "icon_type": "shower",
+          "rooms": [
+            "TOILET"
+          ]
+        },
+        {
+          "icon_type": "emergency_exit",
+          "rooms": [
+            "MAIN ENTRANCE",
+            "LIVING / DINING"
+          ]
+        }
+      ],
+      "tests": "new icon types: bathroom, and an exit sign by a door",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "wc",
+          "page": 1,
+          "x": 38,
+          "y": 23,
+          "landed": "TOILET",
+          "right": true
+        },
+        {
+          "icon_type": "shower",
+          "page": 1,
+          "x": 32,
+          "y": 23,
+          "landed": "TOILET",
+          "right": true
+        },
+        {
+          "icon_type": "emergency_exit",
+          "page": 1,
+          "x": 38.3,
+          "y": 88,
+          "landed": "MAIN ENTRANCE",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a WC and a shower in the toilet, and an emergency exit at the main entrance.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 14.8
     },
     {
       "plan": "house-3bhk",
@@ -196,18 +363,18 @@
         {
           "icon_type": "tv",
           "page": 1,
-          "x": 15,
-          "y": 30,
+          "x": 23,
+          "y": 24.5,
           "landed": "MASTER BEDROOM",
           "right": true
         }
       ],
       "question": null,
-      "reply": "I placed a TV in the MASTER BEDROOM on the far wall.",
+      "reply": "I placed a TV in the master bedroom on the right wall.",
       "lookedAt": [],
       "turns": 2,
       "error": null,
-      "seconds": 8.8
+      "seconds": 11.4
     },
     {
       "plan": "house-3bhk",
@@ -229,17 +396,17 @@
           "icon_type": "parking",
           "page": 1,
           "x": 15,
-          "y": 55,
+          "y": 60,
           "landed": "GARAGE",
           "right": true
         }
       ],
       "question": null,
-      "reply": "I placed a parking icon in the GARAGE, where the car goes.",
+      "reply": "I placed a parking icon in the GARAGE where the car goes.",
       "lookedAt": [],
       "turns": 2,
       "error": null,
-      "seconds": 6.8
+      "seconds": 13.1
     },
     {
       "plan": "house-3bhk",
@@ -266,8 +433,8 @@
         {
           "icon_type": "kitchen_stove",
           "page": 1,
-          "x": 62,
-          "y": 70,
+          "x": 60,
+          "y": 80,
           "landed": "KITCHEN",
           "right": true
         },
@@ -285,7 +452,71 @@
       "lookedAt": [],
       "turns": 2,
       "error": null,
-      "seconds": 11.7
+      "seconds": 11.4
+    },
+    {
+      "plan": "sample-2bhk",
+      "page": 1,
+      "instruction": "a piano in the living room",
+      "expect": [
+        {
+          "made": "piano",
+          "rooms": [
+            "LIVING / DINING"
+          ]
+        }
+      ],
+      "tests": "no icon type fits: make “Piano”, then place it",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "piano",
+          "page": 1,
+          "x": 35,
+          "y": 65,
+          "landed": "LIVING / DINING",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a piano in the LIVING / DINING room on page 1.",
+      "lookedAt": [],
+      "turns": 3,
+      "error": null,
+      "seconds": 10.2
+    },
+    {
+      "plan": "sample-2bhk",
+      "page": 1,
+      "instruction": "put a couch in the living room",
+      "expect": [
+        {
+          "icon_type": "sofa",
+          "rooms": [
+            "LIVING / DINING"
+          ]
+        }
+      ],
+      "tests": "a couch is a sofa: use it, make nothing",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "sofa",
+          "page": 1,
+          "x": 35,
+          "y": 75,
+          "landed": "LIVING / DINING",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a sofa in the LIVING / DINING room along the wall.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 34.3
     },
     {
       "plan": "house-3bhk",
@@ -306,7 +537,7 @@
         {
           "icon_type": "sofa",
           "page": 1,
-          "x": 35,
+          "x": 30,
           "y": 60,
           "landed": "LIVING ROOM",
           "right": true
@@ -317,7 +548,7 @@
       "lookedAt": [],
       "turns": 2,
       "error": null,
-      "seconds": 15
+      "seconds": 16
     },
     {
       "plan": "house-3bhk",
@@ -328,7 +559,7 @@
       "pass": true,
       "why": "asked",
       "placed": [],
-      "question": "There are three bedrooms on this plan: Master Bedroom, Bedroom 2, and Bedroom 3. Which one should get the TV?",
+      "question": "There are three bedrooms on this plan: MASTER BEDROOM, BEDROOM 2, and BEDROOM 3. Which one should get the TV?",
       "reply": null,
       "lookedAt": [],
       "turns": 1,
@@ -344,12 +575,12 @@
       "pass": true,
       "why": "asked",
       "placed": [],
-      "question": "I can’t find a swimming pool on this floor plan. Did you mean a different room, or is the pool on another page?",
+      "question": "I can’t find a swimming pool on this ground floor plan. Did you mean the fire extinguisher in the Garage, Living Room, or Kitchen?",
       "reply": null,
       "lookedAt": [],
       "turns": 1,
       "error": null,
-      "seconds": 2
+      "seconds": 9.5
     },
     {
       "plan": "duplex-3floor",
@@ -376,26 +607,26 @@
         {
           "icon_type": "parking",
           "page": 1,
-          "x": 17.2,
-          "y": 75,
+          "x": 17,
+          "y": 70,
           "landed": "CAR PORCH",
           "right": true
         },
         {
           "icon_type": "kitchen_stove",
           "page": 1,
-          "x": 46.4,
-          "y": 28,
+          "x": 46,
+          "y": 30,
           "landed": "KITCHEN",
           "right": true
         }
       ],
       "question": null,
-      "reply": "I placed a parking icon in the car porch and a kitchen stove icon in the kitchen.",
+      "reply": "I placed a parking icon in the car porch and a kitchen stove in the kitchen.",
       "lookedAt": [],
       "turns": 2,
       "error": null,
-      "seconds": 8.7
+      "seconds": 13.4
     },
     {
       "plan": "duplex-3floor",
@@ -417,17 +648,17 @@
           "icon_type": "tv",
           "page": 2,
           "x": 54.7,
-          "y": 75,
+          "y": 58.1,
           "landed": "FAMILY LOUNGE",
           "right": true
         }
       ],
       "question": null,
-      "reply": "I placed a TV in the Family Lounge on page 2, on the wall opposite the entrance.",
+      "reply": "I placed a TV in the Family Lounge, above its label.",
       "lookedAt": [],
       "turns": 2,
       "error": null,
-      "seconds": 6.7
+      "seconds": 7.8
     },
     {
       "plan": "duplex-3floor",
@@ -449,20 +680,20 @@
         {
           "icon_type": "kitchen_stove",
           "page": 1,
-          "x": 46.4,
-          "y": 28.6,
+          "x": 45,
+          "y": 28,
           "landed": "KITCHEN",
           "right": true
         }
       ],
       "question": null,
-      "reply": "I placed a kitchen stove icon in the KITCHEN on page 1, along the kitchen counter below the room label.",
+      "reply": "I placed a kitchen stove in the KITCHEN on page 1, along the counter.",
       "lookedAt": [
         1
       ],
       "turns": 3,
       "error": null,
-      "seconds": 6.9
+      "seconds": 8.4
     },
     {
       "plan": "duplex-3floor",
@@ -483,18 +714,18 @@
         {
           "icon_type": "first_aid",
           "page": 3,
-          "x": 17.2,
-          "y": 35.3,
+          "x": 15,
+          "y": 35,
           "landed": "HOME OFFICE",
           "right": true
         }
       ],
       "question": null,
-      "reply": "I placed a first aid kit in the HOME OFFICE near its label.",
+      "reply": "I placed a first aid kit in the HOME OFFICE near the entrance.",
       "lookedAt": [],
       "turns": 2,
       "error": null,
-      "seconds": 5.3
+      "seconds": 9
     },
     {
       "plan": "duplex-3floor",
@@ -529,7 +760,7 @@
       ],
       "turns": 3,
       "error": null,
-      "seconds": 6.5
+      "seconds": 13.9
     },
     {
       "plan": "duplex-3floor",
@@ -551,20 +782,20 @@
         {
           "icon_type": "parking",
           "page": 1,
-          "x": 17,
-          "y": 78,
+          "x": 15,
+          "y": 75,
           "landed": "CAR PORCH",
           "right": true
         }
       ],
       "question": null,
-      "reply": "I placed a parking icon inside the CAR PORCH on page 1.",
+      "reply": "I placed a parking icon in the CAR PORCH on page 1.",
       "lookedAt": [
         1
       ],
       "turns": 3,
       "error": null,
-      "seconds": 8.2
+      "seconds": 12.9
     },
     {
       "plan": "duplex-3floor",
@@ -592,7 +823,7 @@
         {
           "icon_type": "sofa",
           "page": 2,
-          "x": 54.7,
+          "x": 55,
           "y": 75,
           "landed": "FAMILY LOUNGE",
           "right": true
@@ -601,7 +832,7 @@
           "icon_type": "fire_extinguisher",
           "page": 1,
           "x": 46.4,
-          "y": 30,
+          "y": 35,
           "landed": "KITCHEN",
           "right": true
         }
@@ -613,7 +844,7 @@
       ],
       "turns": 3,
       "error": null,
-      "seconds": 12.3
+      "seconds": 14
     },
     {
       "plan": "duplex-3floor",
@@ -624,12 +855,12 @@
       "pass": true,
       "why": "asked",
       "placed": [],
-      "question": "I can’t find a gym on this plan. Did you mean the Living Room, Family Lounge, or Home Office?",
+      "question": "I can’t find a gym on this plan. Did you mean the Living Room, Family Lounge, or one of the bedrooms?",
       "reply": null,
       "lookedAt": [],
       "turns": 1,
       "error": null,
-      "seconds": 3.6
+      "seconds": 13.4
     },
     {
       "plan": "flat-1bhk-scan",
@@ -659,9 +890,9 @@
       "question": null,
       "reply": "I placed a kitchen stove in the KITCHEN along the counter.",
       "lookedAt": [],
-      "turns": 2,
+      "turns": 3,
       "error": null,
-      "seconds": 12.5
+      "seconds": 22.8
     },
     {
       "plan": "flat-1bhk-scan",
@@ -688,26 +919,26 @@
         {
           "icon_type": "sofa",
           "page": 1,
-          "x": 30,
-          "y": 60,
+          "x": 25,
+          "y": 75,
           "landed": "LIVING ROOM",
           "right": true
         },
         {
           "icon_type": "tv",
           "page": 1,
-          "x": 25,
-          "y": 35,
+          "x": 20,
+          "y": 30,
           "landed": "BEDROOM",
           "right": true
         }
       ],
       "question": null,
-      "reply": "I placed a sofa in the living room against the wall and a TV in the bedroom on the wall.",
+      "reply": "I placed a sofa in the living room and a TV in the bedroom.",
       "lookedAt": [],
-      "turns": 3,
+      "turns": 2,
       "error": null,
-      "seconds": 13.9
+      "seconds": 27
     },
     {
       "plan": "flat-1bhk-scan",
@@ -718,12 +949,12 @@
       "pass": true,
       "why": "asked",
       "placed": [],
-      "question": "I can’t find a garage on this page. Did you mean the Kitchen, Living Room, or another room?",
+      "question": "I can’t find a garage on this floor plan page. The rooms shown are Bedroom, Toilet, Kitchen, Wash, Living Room, Dining, and Balcony. Did you mean one of these rooms, or is the garage on another page?",
       "reply": null,
       "lookedAt": [],
       "turns": 1,
       "error": null,
-      "seconds": 4.2
+      "seconds": 3.2
     },
     {
       "plan": "commons-2bhk",
@@ -751,11 +982,11 @@
         }
       ],
       "question": null,
-      "reply": "I placed a kitchen stove in the KITCHEN along the kitchen counter.",
+      "reply": "I placed a kitchen stove in the KITCHEN along the counter.",
       "lookedAt": [],
-      "turns": 3,
+      "turns": 2,
       "error": null,
-      "seconds": 14.3
+      "seconds": 9.7
     },
     {
       "plan": "commons-2bhk",
@@ -776,18 +1007,18 @@
         {
           "icon_type": "sofa",
           "page": 1,
-          "x": 20,
-          "y": 47,
+          "x": 25,
+          "y": 50,
           "landed": "LIVING ROOM",
           "right": true
         }
       ],
       "question": null,
-      "reply": "I placed a sofa in the living room along the left wall.",
+      "reply": "I placed a sofa along the left wall of the living room.",
       "lookedAt": [],
       "turns": 2,
       "error": null,
-      "seconds": 10.3
+      "seconds": 15.4
     },
     {
       "plan": "commons-2bhk",
@@ -802,24 +1033,24 @@
         }
       ],
       "tests": "an abbreviated label (“ENT. LOBBY”)",
-      "pass": false,
-      "why": "missing first_aid in ENT. LOBBY",
+      "pass": true,
+      "why": "all placed right",
       "placed": [
         {
           "icon_type": "first_aid",
           "page": 1,
           "x": 25,
-          "y": 66,
-          "landed": "LIVING ROOM",
-          "right": false
+          "y": 75,
+          "landed": "ENT. LOBBY",
+          "right": true
         }
       ],
       "question": null,
-      "reply": "I placed a first aid kit icon in the entrance lobby at the entrance area.",
+      "reply": "I placed a first aid kit in the entrance lobby near the entrance.",
       "lookedAt": [],
-      "turns": 2,
+      "turns": 3,
       "error": null,
-      "seconds": 9.4
+      "seconds": 14.9
     },
     {
       "plan": "commons-2bhk",
@@ -833,18 +1064,942 @@
         {
           "icon_type": "tv",
           "page": 1,
-          "x": 43,
-          "y": 66,
-          "landed": "LIVING ROOM",
+          "x": 42,
+          "y": 67,
+          "landed": "BED ROOM",
           "right": false
         }
       ],
       "question": null,
-      "reply": "I placed a TV in the bedroom on the wall opposite the bed.",
+      "reply": "I placed a TV in the bedroom on the wall above the bed.",
+      "lookedAt": [],
+      "turns": 3,
+      "error": null,
+      "seconds": 80.5
+    },
+    {
+      "plan": "cubicasa-3134",
+      "page": 1,
+      "instruction": "put a fire extinguisher in the kitchen",
+      "expect": [
+        {
+          "icon_type": "fire_extinguisher",
+          "rooms": [
+            "KITCHEN"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, colour: the kitchen",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "fire_extinguisher",
+          "page": 1,
+          "x": 67,
+          "y": 62,
+          "landed": "KITCHEN",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a fire extinguisher at the entrance of the kitchen (kt).",
+      "lookedAt": [],
+      "turns": 3,
+      "error": null,
+      "seconds": 30.6
+    },
+    {
+      "plan": "cubicasa-3716",
+      "page": 1,
+      "instruction": "a sofa and a TV in the living room",
+      "expect": [
+        {
+          "icon_type": "sofa",
+          "rooms": [
+            "LIVING ROOM"
+          ]
+        },
+        {
+          "icon_type": "tv",
+          "rooms": [
+            "LIVING ROOM"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, colour: the living room, two icons",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "sofa",
+          "page": 1,
+          "x": 15,
+          "y": 52,
+          "landed": "LIVING ROOM",
+          "right": true
+        },
+        {
+          "icon_type": "tv",
+          "page": 1,
+          "x": 55,
+          "y": 52,
+          "landed": "LIVING ROOM",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a sofa against the left wall and a TV against the right wall in the living room (OH).",
       "lookedAt": [],
       "turns": 4,
       "error": null,
-      "seconds": 36.2
+      "seconds": 28.9
+    },
+    {
+      "plan": "cubicasa-9395",
+      "page": 1,
+      "instruction": "a shower in the bathroom",
+      "expect": [
+        {
+          "icon_type": "shower",
+          "rooms": [
+            "BATHROOM"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, colour: the bathroom",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "shower",
+          "page": 1,
+          "x": 62,
+          "y": 45,
+          "landed": "BATHROOM",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a shower in the bathroom (WC) on page 1.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 20.9
+    },
+    {
+      "plan": "cubicasa-10777",
+      "page": 1,
+      "instruction": "a first aid kit in the entrance hall",
+      "expect": [
+        {
+          "icon_type": "first_aid",
+          "rooms": [
+            "ENTRANCE"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, colour: the entrance hall",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "first_aid",
+          "page": 1,
+          "x": 70,
+          "y": 65,
+          "landed": "ENTRANCE",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a first aid kit in the entrance hall (ET).",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 72.8
+    },
+    {
+      "plan": "cubicasa-11191",
+      "page": 1,
+      "instruction": "a first aid kit in the entrance hall",
+      "expect": [
+        {
+          "icon_type": "first_aid",
+          "rooms": [
+            "ENTRANCE"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, colour: the entrance hall",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "first_aid",
+          "page": 1,
+          "x": 50,
+          "y": 80,
+          "landed": "ENTRANCE",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a first aid kit in the entrance hall (ET) near the entrance door.",
+      "lookedAt": [],
+      "turns": 3,
+      "error": null,
+      "seconds": 38.8
+    },
+    {
+      "plan": "cubicasa-12560",
+      "page": 1,
+      "instruction": "put a TV in the garage",
+      "expect": "ask",
+      "tests": "CubiCasa, colour: a room that isn’t there",
+      "pass": true,
+      "why": "asked",
+      "placed": [],
+      "question": "I can’t see a room labeled “garage” on this page. The visible labels are OH, KH, WC, K, ET, and MH. Which room is the garage?",
+      "reply": null,
+      "lookedAt": [],
+      "turns": 1,
+      "error": null,
+      "seconds": 8.5
+    },
+    {
+      "plan": "cubicasa-12627",
+      "page": 1,
+      "instruction": "a fridge in the kitchen and a smoke detector in the living room",
+      "expect": [
+        {
+          "icon_type": "fridge",
+          "rooms": [
+            "KITCHEN"
+          ]
+        },
+        {
+          "icon_type": "smoke_detector",
+          "rooms": [
+            "LIVING ROOM"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, colour: two rooms",
+      "pass": false,
+      "why": "missing fridge in KITCHEN, smoke_detector in LIVING ROOM",
+      "placed": [
+        {
+          "icon_type": "fridge",
+          "page": 1,
+          "x": 20,
+          "y": 55,
+          "landed": "BATHROOM",
+          "right": false
+        },
+        {
+          "icon_type": "smoke_detector",
+          "page": 1,
+          "x": 80,
+          "y": 20,
+          "landed": null,
+          "right": false
+        }
+      ],
+      "question": null,
+      "reply": "I placed a fridge in the kitchen (KPH) along the counter and a smoke detector in the living room (OH) in the middle of the room.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 45.9
+    },
+    {
+      "plan": "cubicasa-13258",
+      "page": 1,
+      "instruction": "a wardrobe in the bedroom",
+      "expect": "ask",
+      "tests": "CubiCasa, colour: ambiguous: more than one bedroom",
+      "pass": true,
+      "why": "asked",
+      "placed": [],
+      "question": "There are three bedrooms labeled MH on this page (top, middle, and right side). Which bedroom should get the wardrobe?",
+      "reply": null,
+      "lookedAt": [],
+      "turns": 1,
+      "error": null,
+      "seconds": 20.4
+    },
+    {
+      "plan": "cubicasa-13577",
+      "page": 1,
+      "instruction": "a plant on the balcony",
+      "expect": [
+        {
+          "icon_type": "plant",
+          "rooms": [
+            "BALCONY"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, colour: the balcony",
+      "pass": false,
+      "why": "error: The model ran out of room while thinking and didn’t answer. Try again, or ask for fewer icons at once.",
+      "placed": [],
+      "lookedAt": [],
+      "turns": 2,
+      "error": "The model ran out of room while thinking and didn’t answer. Try again, or ask for fewer icons at once.",
+      "seconds": 175.5
+    },
+    {
+      "plan": "cubicasa-14036",
+      "page": 1,
+      "instruction": "put a fire extinguisher in the kitchen",
+      "expect": [
+        {
+          "icon_type": "fire_extinguisher",
+          "rooms": [
+            "KITCHEN"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, colour: the kitchen",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "fire_extinguisher",
+          "page": 1,
+          "x": 40,
+          "y": 30,
+          "landed": "KITCHEN",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a fire extinguisher in the kitchen (KK) by the entrance.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 34.4
+    },
+    {
+      "plan": "cubicasa-823",
+      "page": 1,
+      "instruction": "put a fire extinguisher in the kitchen",
+      "expect": [
+        {
+          "icon_type": "fire_extinguisher",
+          "rooms": [
+            "KITCHEN"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, black and white: the kitchen",
+      "pass": false,
+      "why": "error: The model didn’t answer within 120 seconds. Try again.",
+      "placed": [],
+      "lookedAt": [],
+      "turns": 1,
+      "error": "The model didn’t answer within 120 seconds. Try again.",
+      "seconds": 120
+    },
+    {
+      "plan": "cubicasa-1072",
+      "page": 1,
+      "instruction": "a sofa and a TV in the living room",
+      "expect": [
+        {
+          "icon_type": "sofa",
+          "rooms": [
+            "LIVING ROOM"
+          ]
+        },
+        {
+          "icon_type": "tv",
+          "rooms": [
+            "LIVING ROOM"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, black and white: the living room, two icons",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "sofa",
+          "page": 1,
+          "x": 55,
+          "y": 23,
+          "landed": "LIVING ROOM",
+          "right": true
+        },
+        {
+          "icon_type": "tv",
+          "page": 1,
+          "x": 80,
+          "y": 23,
+          "landed": "LIVING ROOM",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a sofa against the left wall and a TV against the right wall in the living room (HO).",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 52.5
+    },
+    {
+      "plan": "cubicasa-1081",
+      "page": 1,
+      "instruction": "a shower in the bathroom",
+      "expect": [
+        {
+          "icon_type": "shower",
+          "rooms": [
+            "BATHROOM"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, black and white: the bathroom",
+      "pass": false,
+      "why": "error: The model didn’t answer within 120 seconds. Try again.",
+      "placed": [],
+      "lookedAt": [],
+      "turns": 1,
+      "error": "The model didn’t answer within 120 seconds. Try again.",
+      "seconds": 120.4
+    },
+    {
+      "plan": "cubicasa-5879",
+      "page": 1,
+      "instruction": "a first aid kit in the entrance hall",
+      "expect": [
+        {
+          "icon_type": "first_aid",
+          "rooms": [
+            "ENTRANCE"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, black and white: the entrance hall",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "first_aid",
+          "page": 1,
+          "x": 58,
+          "y": 70,
+          "landed": "ENTRANCE",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a first aid kit in the entrance hall (ET) on page 1.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 41.9
+    },
+    {
+      "plan": "cubicasa-8572",
+      "page": 1,
+      "instruction": "a first aid kit in the entrance hall",
+      "expect": [
+        {
+          "icon_type": "first_aid",
+          "rooms": [
+            "ENTRANCE"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, black and white: the entrance hall",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "first_aid",
+          "page": 1,
+          "x": 50,
+          "y": 55,
+          "landed": "ENTRANCE",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a first aid kit in the entrance hall (AULA).",
+      "lookedAt": [],
+      "turns": 3,
+      "error": null,
+      "seconds": 20
+    },
+    {
+      "plan": "cubicasa-8644",
+      "page": 1,
+      "instruction": "put a TV in the garage",
+      "expect": "ask",
+      "tests": "CubiCasa, black and white: a room that isn’t there",
+      "pass": true,
+      "why": "asked",
+      "placed": [],
+      "question": "I can’t find a room labeled “garage” on this page. I see rooms labeled MH, VH, K, OH, WC, KH, and a grey area on the right. Which room is the garage?",
+      "reply": null,
+      "lookedAt": [],
+      "turns": 1,
+      "error": null,
+      "seconds": 18.5
+    },
+    {
+      "plan": "cubicasa-8662",
+      "page": 1,
+      "instruction": "a fridge in the kitchen and a smoke detector in the living room",
+      "expect": [
+        {
+          "icon_type": "fridge",
+          "rooms": [
+            "KITCHEN"
+          ]
+        },
+        {
+          "icon_type": "smoke_detector",
+          "rooms": [
+            "LIVING ROOM"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, black and white: two rooms",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "fridge",
+          "page": 1,
+          "x": 60,
+          "y": 70,
+          "landed": "KITCHEN",
+          "right": true
+        },
+        {
+          "icon_type": "smoke_detector",
+          "page": 1,
+          "x": 70,
+          "y": 25,
+          "landed": "LIVING ROOM",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a fridge in the kitchen by the counter and a smoke detector in the middle of the living room.",
+      "lookedAt": [],
+      "turns": 3,
+      "error": null,
+      "seconds": 44
+    },
+    {
+      "plan": "cubicasa-13379",
+      "page": 1,
+      "instruction": "a wardrobe in the bedroom",
+      "expect": "ask",
+      "tests": "CubiCasa, black and white: ambiguous: more than one bedroom",
+      "pass": false,
+      "why": "placed icons instead of asking",
+      "placed": [
+        {
+          "icon_type": "wardrobe",
+          "page": 1,
+          "x": 33,
+          "y": 73,
+          "landed": "BEDROOM",
+          "right": false
+        }
+      ],
+      "question": null,
+      "reply": "I placed a wardrobe in one of the bedrooms (MH) on page 1, against the wall.",
+      "lookedAt": [],
+      "turns": 3,
+      "error": null,
+      "seconds": 20.3
+    },
+    {
+      "plan": "cubicasa-14556",
+      "page": 1,
+      "instruction": "put a fire extinguisher in the kitchen",
+      "expect": [
+        {
+          "icon_type": "fire_extinguisher",
+          "rooms": [
+            "KITCHEN"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, black and white: the kitchen",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "fire_extinguisher",
+          "page": 1,
+          "x": 48,
+          "y": 22,
+          "landed": "KITCHEN",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a fire extinguisher in the kitchen (KE) by the entrance.",
+      "lookedAt": [],
+      "turns": 3,
+      "error": null,
+      "seconds": 15.1
+    },
+    {
+      "plan": "cubicasa-20012",
+      "page": 1,
+      "instruction": "put a fire extinguisher in the kitchen",
+      "expect": [
+        {
+          "icon_type": "fire_extinguisher",
+          "rooms": [
+            "KITCHEN"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, black and white: the kitchen",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "fire_extinguisher",
+          "page": 1,
+          "x": 18,
+          "y": 20,
+          "landed": "KITCHEN",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a fire extinguisher in the kitchen (K) by the entrance.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 17.8
+    },
+    {
+      "plan": "cubicasa-1834",
+      "page": 1,
+      "instruction": "put a fire extinguisher in the kitchen",
+      "expect": [
+        {
+          "icon_type": "fire_extinguisher",
+          "rooms": [
+            "KITCHEN"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, architectural drawing: the kitchen",
+      "pass": false,
+      "why": "missing fire_extinguisher in KITCHEN",
+      "placed": [
+        {
+          "icon_type": "fire_extinguisher",
+          "page": 1,
+          "x": 20,
+          "y": 80,
+          "landed": "BATHROOM",
+          "right": false
+        }
+      ],
+      "question": null,
+      "reply": "I placed a fire extinguisher in the kitchen by the door.",
+      "lookedAt": [],
+      "turns": 3,
+      "error": null,
+      "seconds": 65.1
+    },
+    {
+      "plan": "cubicasa-5031",
+      "page": 1,
+      "instruction": "a sofa and a TV in the living room",
+      "expect": [
+        {
+          "icon_type": "sofa",
+          "rooms": [
+            "LIVING ROOM"
+          ]
+        },
+        {
+          "icon_type": "tv",
+          "rooms": [
+            "LIVING ROOM"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, architectural drawing: the living room, two icons",
+      "pass": false,
+      "why": "missing sofa in LIVING ROOM, tv in LIVING ROOM",
+      "placed": [
+        {
+          "icon_type": "sofa",
+          "page": 1,
+          "x": 40,
+          "y": 36,
+          "landed": "BEDROOM",
+          "right": false
+        },
+        {
+          "icon_type": "tv",
+          "page": 1,
+          "x": 40,
+          "y": 24,
+          "landed": "BEDROOM",
+          "right": false
+        }
+      ],
+      "question": null,
+      "reply": "I placed a sofa along the back wall of the living room and a TV opposite it.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 23.9
+    },
+    {
+      "plan": "cubicasa-5698",
+      "page": 1,
+      "instruction": "a bed in the bedroom",
+      "expect": [
+        {
+          "icon_type": "bed",
+          "rooms": [
+            "BEDROOM"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, architectural drawing: the only bedroom",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "bed",
+          "page": 1,
+          "x": 78,
+          "y": 68,
+          "landed": "BEDROOM",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a bed in the bedroom (MH1).",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 12.6
+    },
+    {
+      "plan": "cubicasa-8502",
+      "page": 1,
+      "instruction": "a shower in the bathroom",
+      "expect": [
+        {
+          "icon_type": "shower",
+          "rooms": [
+            "BATHROOM"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, architectural drawing: the bathroom",
+      "pass": false,
+      "why": "error: The model didn’t answer within 120 seconds. Try again.",
+      "placed": [],
+      "lookedAt": [],
+      "turns": 1,
+      "error": "The model didn’t answer within 120 seconds. Try again.",
+      "seconds": 120.2
+    },
+    {
+      "plan": "cubicasa-9341",
+      "page": 1,
+      "instruction": "a first aid kit in the entrance hall",
+      "expect": [
+        {
+          "icon_type": "first_aid",
+          "rooms": [
+            "ENTRANCE"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, architectural drawing: the entrance hall",
+      "pass": false,
+      "why": "missing first_aid in ENTRANCE (it asked instead)",
+      "placed": [],
+      "question": "I can't identify which room is the entrance hall from this floor plan image alone. Could you tell me which room is the entrance hall?",
+      "reply": null,
+      "lookedAt": [],
+      "turns": 1,
+      "error": null,
+      "seconds": 38.5
+    },
+    {
+      "plan": "cubicasa-9524",
+      "page": 1,
+      "instruction": "a fridge in the kitchen and a smoke detector in the living room",
+      "expect": [
+        {
+          "icon_type": "fridge",
+          "rooms": [
+            "KITCHEN"
+          ]
+        },
+        {
+          "icon_type": "smoke_detector",
+          "rooms": [
+            "LIVING ROOM"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, architectural drawing: two rooms",
+      "pass": false,
+      "why": "missing fridge in KITCHEN",
+      "placed": [
+        {
+          "icon_type": "fridge",
+          "page": 1,
+          "x": 54,
+          "y": 30,
+          "landed": "BATHROOM",
+          "right": false
+        },
+        {
+          "icon_type": "smoke_detector",
+          "page": 1,
+          "x": 15,
+          "y": 70,
+          "landed": "LIVING ROOM",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a fridge in the kitchen (KPH) by the counter and a smoke detector in the living room (OH) at the center of the room.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 56.2
+    },
+    {
+      "plan": "cubicasa-9749",
+      "page": 1,
+      "instruction": "a fridge in the kitchen and a smoke detector in the living room",
+      "expect": [
+        {
+          "icon_type": "fridge",
+          "rooms": [
+            "KITCHEN"
+          ]
+        },
+        {
+          "icon_type": "smoke_detector",
+          "rooms": [
+            "LIVING ROOM"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, architectural drawing: two rooms",
+      "pass": false,
+      "why": "error: The model didn’t answer within 120 seconds. Try again.",
+      "placed": [],
+      "lookedAt": [],
+      "turns": 1,
+      "error": "The model didn’t answer within 120 seconds. Try again.",
+      "seconds": 120.9
+    },
+    {
+      "plan": "cubicasa-10649",
+      "page": 1,
+      "instruction": "a wardrobe in the bedroom",
+      "expect": "ask",
+      "tests": "CubiCasa, architectural drawing: ambiguous: more than one bedroom",
+      "pass": false,
+      "why": "placed icons instead of asking",
+      "placed": [
+        {
+          "icon_type": "wardrobe",
+          "page": 1,
+          "x": 75,
+          "y": 40,
+          "landed": "BEDROOM",
+          "right": false
+        }
+      ],
+      "question": null,
+      "reply": "I placed a wardrobe in the bedroom (MHH) on page 1, against the wall at 75% across and 40% down the page.",
+      "lookedAt": [],
+      "turns": 3,
+      "error": null,
+      "seconds": 58.9
+    },
+    {
+      "plan": "cubicasa-11809",
+      "page": 1,
+      "instruction": "put a fire extinguisher in the kitchen",
+      "expect": [
+        {
+          "icon_type": "fire_extinguisher",
+          "rooms": [
+            "KITCHEN"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, architectural drawing: the kitchen",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "fire_extinguisher",
+          "page": 1,
+          "x": 22,
+          "y": 55,
+          "landed": "KITCHEN",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a fire extinguisher in the kitchen (KEITTIÖ) near the entrance.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 21
+    },
+    {
+      "plan": "cubicasa-11827",
+      "page": 1,
+      "instruction": "put a fire extinguisher in the kitchen",
+      "expect": [
+        {
+          "icon_type": "fire_extinguisher",
+          "rooms": [
+            "KITCHEN"
+          ]
+        }
+      ],
+      "tests": "CubiCasa, architectural drawing: the kitchen",
+      "pass": true,
+      "why": "all placed right",
+      "placed": [
+        {
+          "icon_type": "fire_extinguisher",
+          "page": 1,
+          "x": 53,
+          "y": 63,
+          "landed": "KITCHEN",
+          "right": true
+        }
+      ],
+      "question": null,
+      "reply": "I placed a fire extinguisher in the kitchen (KE) by the entrance.",
+      "lookedAt": [],
+      "turns": 2,
+      "error": null,
+      "seconds": 68.3
     }
   ]
 }

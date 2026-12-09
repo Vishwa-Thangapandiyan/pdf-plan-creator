@@ -72,6 +72,16 @@ describe('the icon history', () => {
     expect(history.canUndo.value).toBe(false)
   })
 
+  it('knows every icon type Undo or Redo can bring back, not only the ones shown (#29)', () => {
+    const history = loaded()
+    const key = history.add({ ...NEW, icon_type: 'piano' })
+    history.remove(key)
+    expect(history.icons.value.map((i) => i.icon_type)).toEqual(['sofa', 'tv'])
+    expect([...history.typesKept.value].sort()).toEqual(['piano', 'sofa', 'tv'])
+    history.reset(SAVED) // a fresh start (opening the plan again) forgets it
+    expect([...history.typesKept.value].sort()).toEqual(['sofa', 'tv'])
+  })
+
   it('does nothing on undo or redo with no history', () => {
     const history = loaded()
     history.undo()

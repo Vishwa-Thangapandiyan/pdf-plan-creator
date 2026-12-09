@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { ICON_TYPES } from '../src/icon-types.js'
 import { migrate } from '../src/migrate.js'
 import { freshTestDatabase } from './helpers/test-db.js'
 
@@ -28,7 +29,12 @@ describe('migrations: plans and plan_icons', () => {
 
   it('records the migration, and running it again applies nothing', async () => {
     const { rows } = await db.query('SELECT name FROM schema_migrations')
-    expect(rows.map((r) => r.name)).toEqual(['001_plans_and_icons.sql', '002_plan_page_count.sql'])
+    expect(rows.map((r) => r.name)).toEqual([
+      '001_plans_and_icons.sql',
+      '002_plan_page_count.sql',
+      '003_more_icon_types.sql',
+      '004_icon_types_table.sql',
+    ])
     expect(await migrate(db, { log: () => {} })).toEqual([])
   })
 
@@ -63,21 +69,20 @@ describe('migrations: plans and plan_icons', () => {
     ['x above 100', { x: 100.0001 }, /plan_icons_position_x_check/],
     ['y above 100', { y: 250 }, /plan_icons_position_y_check/],
     ['page 0', { page: 0 }, /plan_icons_page_number_check/],
-    ['an unknown icon type', { type: 'lamp' }, /plan_icons_icon_type_check/],
+    ['an unknown icon type', { type: 'lamp' }, /plan_icons_icon_type_fkey/],
   ])('refuses an icon with %s', async (_label, icon, constraint) => {
     const planId = await insertPlan()
     await expect(insertIcon(planId, icon)).rejects.toThrow(constraint)
   })
 
-  it('accepts all six icon types', async () => {
+  it('accepts all 22 icon types (003 widened the six)', async () => {
     const planId = await insertPlan()
-    const types = ['kitchen_stove', 'parking', 'sofa', 'tv', 'fire_extinguisher', 'first_aid']
-    for (const type of types) await insertIcon(planId, { type })
+    for (const type of ICON_TYPES) await insertIcon(planId, { type })
     const { rows } = await db.query(
       'SELECT count(*)::int AS n FROM plan_icons WHERE plan_id = $1',
       [planId],
     )
-    expect(rows[0].n).toBe(6)
+    expect(rows[0].n).toBe(22)
   })
 
   it('refuses an icon for a plan that does not exist', async () => {

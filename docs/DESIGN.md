@@ -60,7 +60,7 @@ Upload a PDF (PDF only, ≤20MB; the spec says 5MB, raised for large floor plans
 - **The agent asks instead of guessing:** when a room can't be found, the reply is a question in the chat ("I can't find a kitchen on this page — where is it?"), never a random placement.
 
 ### Not allowed (out of scope)
-Icon rotation or resizing, drawing tools, PDF export, logins.
+Icon rotation or resizing, drawing tools, logins. (PDF export with icons is a Step 7 extra, #24: a Download PDF button in the editor and the viewer.)
 
 ## 3. Avoiding AI slop
 

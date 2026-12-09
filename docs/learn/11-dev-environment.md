@@ -5,7 +5,7 @@
 ```bash
 cd ~/Documents/BizFury-Project
 nvm use                  # switch to the Node version in .nvmrc (24)
-podman compose up -d     # start Postgres in a container, in the background
+podman compose up -d db  # start Postgres in a container, in the background
 cp -n .env.example .env  # first time only: your local settings
 ```
 
@@ -35,7 +35,7 @@ Conda is made for Python projects (and data science libraries). This project is 
 A **container** is a small, isolated box that runs one program with everything it needs, without installing that program on your laptop. Our Postgres runs inside one. If you delete the container, your laptop stays clean. **Podman** is the tool that runs containers (like Docker, but it doesn't need a background service or root).
 
 ## What compose does
-`compose.yaml` describes the containers this project needs: which image (`postgres:18-alpine`), which port (`127.0.0.1:5432`, so it's reachable only from this laptop), the username and password, and where to keep the data. `podman compose up -d` reads that file and starts everything; `podman compose down` stops it.
+`compose.yaml` describes the containers this project needs: which image (`postgres:18-alpine`), which port (`127.0.0.1:5432`, so it's reachable only from this laptop), the username and password, and where to keep the data. `podman compose up -d db` reads that file and starts only the database; `podman compose down` stops it. (The same file also describes the whole app in a container, `app`, for `docker compose up`: `docs/learn/16-docker.md`.)
 
 ## Where your data lives
 Containers are throwaway, but your plans shouldn't be. The **volume** `plancreator-pgdata` is a storage area that survives the container being stopped or recreated. `db/init/01-test-database.sql` runs only the first time the volume is created. It makes a second database, `plancreator_test`, so automated tests never touch your real plans.
@@ -75,7 +75,7 @@ Each `package.json` has a `scripts` section: short names for longer commands. `n
 
 ## Check yourself
 1. Why is Postgres bound to `127.0.0.1:5432` and not just `5432`?
-2. If you run `podman compose down` and then `up -d`, are your saved plans still there?
+2. If you run `podman compose down` and then `up -d db`, are your saved plans still there?
 3. Why is `.env` git-ignored but `.env.example` committed?
 
 <details><summary>Answers</summary>
@@ -86,4 +86,4 @@ Each `package.json` has a `scripts` section: short names for longer commands. `n
 </details>
 
 ## Try it
-Run `podman exec -it plancreator-db psql -U plancreator -c '\l'` and find both databases in the list. Then run `podman compose down`, check `podman ps` (it's gone), and bring it back with `podman compose up -d`.
+Run `podman exec -it plancreator-db psql -U plancreator -c '\l'` and find `plancreator` and `plancreator_test` in the list (`plancreator_app` is the Docker app's, `docs/learn/16-docker.md`). Then run `podman compose down`, check `podman ps` (it's gone), and bring it back with `podman compose up -d db`.

@@ -28,6 +28,15 @@ export function useIconHistory() {
     icons,
     canUndo: computed(() => past.value.length > 0),
     canRedo: computed(() => future.value.length > 0),
+    /** Every icon type in the list now or in any list Undo or Redo can bring back (#29). */
+    typesKept: computed(
+      () =>
+        new Set(
+          [icons.value, ...past.value, ...future.value].flatMap((list) =>
+            list.map((icon) => icon.icon_type),
+          ),
+        ),
+    ),
 
     /** Starts over from the icons as loaded from the API, with no history. */
     reset(saved) {

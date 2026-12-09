@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
 import { plans } from '../../samples/plans/index.mjs'
-import { readPage } from '../src/pages/read-page.js'
+import { readAllLabels, readPage } from '../src/pages/read-page.js'
 import { roomLabels } from '../src/agent/rooms.js'
 
 const pdfOf = (plan) => readFileSync(new URL(`../../samples/${plan.file}`, import.meta.url))
@@ -28,7 +28,9 @@ describe('the sample plans and their room boxes', () => {
     }
   })
 
-  it.each(plans.map((plan) => [plan.id, plan]))(
+  // the drawn plans print their room names; the CubiCasa ones (#26) are pictures, checked below
+  const drawn = plans.filter((plan) => !plan.id.startsWith('cubicasa-'))
+  it.each(drawn.map((plan) => [plan.id, plan]))(
     '%s: each room name printed on a page sits inside its own box',
     async (_, plan) => {
       const pdf = pdfOf(plan)
@@ -44,6 +46,22 @@ describe('the sample plans and their room boxes', () => {
       }
     },
   )
+
+  it('has 30 CubiCasa plans, each a picture with no text, every room an outline inside its box', async () => {
+    const cubicasa = plans.filter((plan) => plan.id.startsWith('cubicasa-'))
+    expect(cubicasa).toHaveLength(30)
+    for (const plan of cubicasa) {
+      const pages = await readAllLabels(pdfOf(plan))
+      expect(pages, `${plan.id}: one page`).toHaveLength(1)
+      expect(pages[0], plan.id).toEqual([])
+      for (const room of plan.pages[0].rooms) {
+        expect(room.polygon.length, `${plan.id} ${room.name}`).toBeGreaterThanOrEqual(3)
+        for (const [x, y] of room.polygon) {
+          expect(inside({ x, y }, room.box), `${plan.id} ${room.name}`).toBe(true)
+        }
+      }
+    }
+  })
 
   it('has no text to read on the scanned plan and the online plan', async () => {
     for (const id of ['flat-1bhk-scan', 'commons-2bhk']) {

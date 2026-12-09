@@ -44,10 +44,10 @@ flowchart LR
 
 | Kind | Tool | Count | Runs in | Example from this app |
 |---|---|---|---|---|
-| **Unit** | Vitest | 290 frontend + 111 backend | milliseconds | `clampZoom(900)` gives 400 |
-| **API** | Vitest + supertest | 118 backend | seconds | saving twice keeps 2 icons, not 4 |
-| **Browser** (end-to-end) | Playwright | 32 | about 2 minutes | upload, place, save, refresh: the icon is still there |
-| **Eval** | our own script | 26 cases | about 10 minutes | "a sofa in the hall" lands in the living room |
+| **Unit** | Vitest | 296 frontend + 111 backend | milliseconds | `clampZoom(900)` gives 400 |
+| **API** | Vitest + supertest | 125 backend | seconds | saving twice keeps 2 icons, not 4 |
+| **Browser** (end-to-end) | Playwright | 33 | about 2 minutes | upload, place, save, refresh: the icon is still there |
+| **Eval** | our own script | 29 cases | about 10 minutes | "a sofa in the hall" lands in the living room |
 
 **Small tests are many and fast; big tests are few and slow.** A unit test tells you exactly which function broke. A browser test tells you the user would notice.
 
@@ -88,13 +88,13 @@ Each spec in `docs/ACCEPTANCE.md` has one browser test **named after it**. That'
 Two ways, for two questions:
 
 1. **"Does our code handle every answer?"** A **fake model** replies from a script (`scriptedModel()` in `backend/test/agent-loop.test.js`). The model asks for a tool, then gets cut off, then names a page that doesn't exist. Same answers every run, free and instant. The browser tests fake the agent too, with `page.route`.
-2. **"Is the real model any good?"** The **eval** (`backend/scripts/eval-agent.mjs`) sends 26 instructions to the live model. It scores each one: did the icon land inside the right room's box? Score: **24/26** (`docs/evals/agent-scores.md`).
+2. **"Is the real model any good?"** The **eval** (`backend/scripts/eval-agent.mjs`) sends 29 instructions to the live model. It scores each one: did the icon land inside the right room's box? Score: **29/29** on its last run (the agent before it: 24/26) (`docs/evals/agent-scores.md`).
 
 A test must give the same result every time; the live model doesn't. **So tests check our code, and the eval measures the model.**
 
 <details><summary>More: why the eval stamps a fingerprint on each score</summary>
 
-Each score row has an **Agent** column, a short hash of everything in `backend/src/agent/`. Change the prompt or a tool, and the hash changes, so an old 24/26 can't pass for the new agent. Re-run the eval after any change to the agent.
+Each score row has an **Agent** column, a short hash of everything in `backend/src/agent/`. Change the prompt or a tool, and the hash changes, so an old score can't pass for the new agent. Re-run the eval after any change to the agent.
 </details>
 
 ---
@@ -140,7 +140,7 @@ The eval costs model calls (free tier, but slow), so it runs only when the promp
 
 1. The API test, "saving the same plan twice never duplicates its icons" in `backend/test/plans-routes.test.js`.
 2. A test must give the same result every time, fast and free. The real model answers differently each time, is slow, and has a daily limit.
-3. No. The tests prove our code handles every answer. Whether the model chooses the right room is measured by the eval (24/26).
+3. No. The tests prove our code handles every answer. Whether the model chooses the right room is measured by the eval (29/29 on its last run).
 </details>
 
 ## 🧪 Try it (optional, 2 minutes)

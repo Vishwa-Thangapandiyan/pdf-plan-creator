@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import IconSchedule from '../IconSchedule.vue'
+import { addIconTypes, removeIconType } from '@/icon-types'
+import { nextTick } from 'vue'
 
 const icon = (page_number, icon_type) => ({
   key: `${page_number}-${icon_type}-${Math.random()}`,
@@ -19,7 +21,7 @@ const row = (wrapper, label) =>
     .map((td) => td.text())
 
 describe('IconSchedule', () => {
-  it('counts each icon type per page and in total, all six types listed', () => {
+  it('counts each icon type on the plan, per page and in total', () => {
     const wrapper = schedule()
     expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual([
       'Icon',
@@ -28,7 +30,12 @@ describe('IconSchedule', () => {
       'Pg 2',
       'Total',
     ])
-    expect(wrapper.findAll('tbody tr')).toHaveLength(6)
+    // like a printed legend: only the icon types the plan uses, in palette order
+    expect(wrapper.findAll('tbody tr').map((tr) => tr.findAll('td')[1].text())).toEqual([
+      'First aid',
+      'Sofa',
+      'Kitchen stove',
+    ])
     expect(row(wrapper, 'Sofa')).toEqual(['2', '0', '2'])
     expect(row(wrapper, 'First aid')).toEqual(['0', '1', '1'])
     expect(wrapper.findAll('tfoot td').map((td) => td.text())).toEqual([
@@ -38,6 +45,36 @@ describe('IconSchedule', () => {
       '1',
       '4',
     ])
+  })
+
+  it('shows all 22 icon types, zeros too, at a click; and back', async () => {
+    const wrapper = schedule()
+    const more = wrapper.get('.schedule-more')
+    expect(more.text()).toBe('Show all 22 icon types')
+    await more.trigger('click')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(22)
+    expect(row(wrapper, 'Bed')).toEqual(['0', '0', '0'])
+    expect(more.text()).toBe('Show only icon types on the plan')
+    expect(more.attributes('aria-pressed')).toBe('true')
+    await more.trigger('click')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3)
+  })
+
+  it('counts and lists your own icon types too, as the agent makes them (#29)', async () => {
+    const wrapper = schedule({ icons: [...ICONS, icon(2, 'piano')] })
+    addIconTypes([{ key: 'piano', label: 'Piano', short: 'PNO' }])
+    await nextTick()
+    expect(wrapper.get('.schedule-more').text()).toBe('Show all 23 icon types')
+    expect(row(wrapper, 'Piano')).toEqual(['0', '1', '1'])
+    expect(wrapper.get('tbody tr:has(td) .tile-custom').text()).toBe('PNO')
+    wrapper.unmount() // the app never removes a type its plan shows, so the test doesn't either
+    removeIconType('piano')
+  })
+
+  it('an empty plan has no rows until asked, and still totals 0', () => {
+    const wrapper = schedule({ icons: [] })
+    expect(wrapper.findAll('tbody tr')).toHaveLength(0)
+    expect(wrapper.findAll('tfoot td').at(-1).text()).toBe('0')
   })
 
   it('shows the page on screen in blue', () => {

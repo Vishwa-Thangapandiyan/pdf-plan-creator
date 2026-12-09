@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
+import { ICON_TYPES } from '../src/icon-types.js'
 import request from 'supertest'
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -210,7 +211,7 @@ describe('the plans routes', () => {
         [
           'an unknown icon type',
           { name: 'x', icons: [{ ...sofa, icon_type: 'lamp' }] },
-          'Icon 1 has an unknown icon type ("lamp"). Use one of: kitchen_stove, parking, sofa, tv, fire_extinguisher, first_aid.',
+          `Icon 1 has an unknown icon type ("lamp"). Use one of: ${ICON_TYPES.join(', ')}.`,
         ],
         [
           'page 0',
@@ -240,7 +241,7 @@ describe('the plans routes', () => {
         [
           'a missing icon type',
           { name: 'x', icons: [{ ...sofa, icon_type: undefined }] },
-          'Icon 1 needs an icon_type: one of kitchen_stove, parking, sofa, tv, fire_extinguisher, first_aid.',
+          `Icon 1 needs an icon_type: one of ${ICON_TYPES.join(', ')}.`,
         ],
         [
           'x off the page',

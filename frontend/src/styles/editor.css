@@ -17,14 +17,32 @@
 .rename{height:34px;width:min(300px,30vw);font-size:var(--fs-display);font-weight:var(--fw-semibold)}
 
 /* ---------- palette ---------- */
-.palette{padding:var(--s-4) var(--s-2) var(--s-2);overflow:auto}
-.group + .group{margin-top:var(--s-5)}
+/* 22 icon types: the list scrolls on its own under a find box, and the pages stay in view below it */
+.palette{display:flex;flex-direction:column;min-height:0;padding:var(--s-4) var(--s-2) var(--s-2)}
+.types{flex:1 1 0;min-height:120px;overflow:auto;margin:0 calc(var(--s-2) * -1);padding:0 var(--s-2)}
+.find{display:block;width:100%;height:36px;margin:0 0 var(--s-3);padding:0 10px;font-size:var(--fs-body)}
+.types .group-label{position:sticky;top:0;z-index:1;background:var(--surface);padding:6px var(--s-2);margin:0}
+.types .group + .group{margin-top:var(--s-3)}
+.types-none{padding:var(--s-3) var(--s-2);color:var(--muted);font-size:var(--fs-small)}
+.types-none .btn{margin-top:var(--s-2)}
+.types-error{margin:var(--s-2);color:var(--danger);font-size:var(--fs-small)}
+/* your own icon types (#29): the remove button shows on hover or focus, always on touch */
+.own{display:grid;grid-template-columns:1fr auto;align-items:center}
+.own .iconbtn{opacity:0;transition:opacity var(--dur-ui)}
+.own:hover .iconbtn,.own .iconbtn:focus-visible{opacity:1}
+@media (hover:none){.own .iconbtn{opacity:1}}
+.palette > .group{flex:0 0 auto;max-height:40%;overflow:auto;margin-top:var(--s-4);padding-top:var(--s-3);border-top:1px solid var(--border)}
+.schedule-more{margin-top:var(--s-2)}
 .item{display:grid;grid-template-columns:28px 1fr 14px;align-items:center;gap:10px;width:100%;height:40px;padding:0 var(--s-2);border:0;border-radius:var(--r-control);background:transparent;text-align:left;cursor:grab}
 .item:hover{background:var(--raised)}
 .item:hover .grip{opacity:1}
 .item[aria-pressed="true"]{background:var(--ink-blue-tint);box-shadow:inset 0 0 0 1px var(--ink-blue)}
 .item[aria-pressed="true"] .grip{opacity:0}
 .grip{opacity:0;color:var(--faint);transition:opacity var(--dur-ui)}
+/* the key that chooses this type (1–6), where the drag grip appears on hover */
+.item .grip,.item .key{grid-column:3;grid-row:1}
+.key{justify-self:center;font-size:12px;line-height:1;font-variant-numeric:tabular-nums;color:var(--faint);transition:opacity var(--dur-ui)}
+.item:hover .key,.item[aria-pressed="true"] .key{opacity:0}
 .hint{margin:10px var(--s-2) 0;font-size:var(--fs-small);color:var(--muted);text-wrap:pretty}
 .linkbtn{border:0;background:none;padding:0;color:var(--ink-blue);font-size:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(36,88,158,.35)}
 .linkbtn:hover{color:var(--ink-blue-hover);text-decoration-color:currentColor}
@@ -169,13 +187,18 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
 @media (max-width:900px){
   .body--three,.app[data-panel="closed"] .body--three{grid-template-columns:184px minmax(0,1fr)}
   .item{grid-template-columns:28px 1fr;font-size:var(--fs-meta)}
-  .item .grip{display:none}
+  .item .grip,.item .key{display:none}
+  .item{height:auto;min-height:40px;padding-block:6px;line-height:1.25}   /* "Fire alarm call point" wraps in the narrow palette */
   .navzoom .pg-label{display:none}
   .save-label{display:none}
   .save-short{display:inline}
+  .download-label{display:none} /* the button keeps its icon and its aria-label */
+  .download{padding:0 10px}
 }
 
-@media (max-width:1180px){ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr)} html[data-mode="view"] .side{grid-column:1} }
+/* the viewer has no panel toggle: its side panel always shows, docked under the plan on a tablet
+   (.app in the selector so this beats the editor's closed-panel columns above) */
+@media (max-width:1180px){ html[data-mode="view"] .app .body--three{grid-template-columns:minmax(0,1fr)} html[data-mode="view"] .side{grid-column:1} }
 
 /* ---------- phone: a read-only viewer, schedule under the plan ---------- */
 .phone-note,.phone-pages,.phone-back{display:none}
@@ -196,5 +219,6 @@ html[data-mode="view"] .body--three{grid-template-columns:minmax(0,1fr) 336px}
   html[data-mode="view"] .view-only.topbtn{display:none}
   html[data-mode="view"] .phone-back{display:inline-flex}
   #schedule-foot,.schedule-wrap > .group{display:none}
-  .title-btn span{max-width:62vw}
+  .title-btn{max-width:100%}   /* the name ends in "…" inside the h1, not cut mid-letter by it */
+  .title-btn span{max-width:62vw;min-width:0}
 }

@@ -10,13 +10,14 @@ import {
   watch,
 } from 'vue'
 import { fetchPlan } from '@/api/plans'
+import { listIconTypes } from '@/api/icon-types'
 import { openPdf, pdfErrorText } from '@/pdf/pdf'
 import { useIconHistory, where } from '@/editor/icon-history'
 import { useSaving } from '@/editor/use-saving'
 import { usePageText } from '@/editor/page-text'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { count } from '@/format'
-import { ICON_TYPES } from '@/icon-types'
+import { ICON_TYPES, addIconTypes } from '@/icon-types'
 import { nudged, shortcutFor } from '@/editor/shortcuts'
 import AppShell from '@/components/AppShell.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -97,8 +98,10 @@ async function load() {
   selected.value = null
   armed.value = null
   try {
-    const loaded = await fetchPlan(id)
+    // your own icon types (#29) come first, so a plan with a "Piano" on it can be drawn
+    const [loaded, own] = await Promise.all([fetchPlan(id), listIconTypes()])
     if (mine !== loading) return
+    addIconTypes(own)
     plan.value = loaded
     page.value = pageFrom(pageInUrl, loaded.page_count)
     pageToUrl(page.value) // tidies an address that named a page this plan doesn't have
@@ -166,6 +169,9 @@ watch(
 )
 const iconsOn = (number) => history.icons.value.filter((icon) => icon.page_number === number)
 // the pages list counts the plan's icons and, apart, the suggestions waiting on each page
+// every icon type on this plan, suggestions and unsaved icons too, and any Undo can bring back:
+// your own can't be removed then
+const typesInUse = computed(() => [...history.typesKept.value])
 const iconCounts = computed(() =>
   Array.from(
     { length: pageCount.value },
@@ -289,6 +295,31 @@ async function save() {
   return true
 }
 watch(unsaved, (changed) => changed && (justSaved.value = false))
+
+// ---- Download PDF (#24) ----
+// The server draws the *saved* icons onto a copy of the PDF. With unsaved changes the editor
+// asks first: save them into the download, or download the plan as it was saved.
+const exportUrl = computed(() => `/api/plans/${encodeURIComponent(id)}/export`)
+const askingDownload = ref(false)
+function onDownload(event) {
+  if (viewing.value || !unsaved.value) return // the link downloads as it is
+  event.preventDefault()
+  askingDownload.value = true
+}
+function download() {
+  const link = Object.assign(document.createElement('a'), { href: exportUrl.value, download: '' })
+  document.body.append(link)
+  link.click()
+  link.remove()
+}
+function downloadSaved() {
+  askingDownload.value = false
+  download()
+}
+async function saveAndDownload() {
+  askingDownload.value = false
+  if (await save()) download() // a failed save says so beside the title, and nothing downloads
+}
 onBeforeUnmount(() => clearTimeout(savedTimer))
 // "4 icons on 2 pages": the pages that have icons, not the PDF's page count
 const savedSummary = computed(() => {
@@ -416,7 +447,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   <AppShell
     :crumbs="[{ label: 'Plans', to: '/' }]"
     layout="three"
-    :data-panel="panelOpen ? 'open' : 'closed'"
+    :data-panel="panelOpen || viewing ? 'open' : 'closed'"
   >
     <template #title>
       <PlanTitle v-if="plan" ref="title" v-model="saving.name.value" :editable="!viewing" />
@@ -430,6 +461,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
     <template v-if="plan" #actions>
       <RouterLink class="btn btn-secondary view-only topbtn" to="/">Back to plans</RouterLink>
+      <a
+        v-if="viewing"
+        id="download"
+        class="btn btn-secondary topbtn download"
+        :href="exportUrl"
+        download
+        aria-label="Download PDF"
+        title="A copy of the PDF with the saved icons drawn on"
+        @click="onDownload"
+      >
+        <AppIcon name="download" :size="16" /><span class="download-label">Download PDF</span>
+      </a>
       <RouterLink
         class="btn btn-primary view-only topbtn"
         :to="{ path: `/plans/${id}/edit`, query: page > 1 ? { page } : {} }"
@@ -474,6 +517,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <AppIcon name="panel" />
         <span v-if="waiting.length" class="badge num" aria-hidden="true">{{ waiting.length }}</span>
       </button>
+      <!-- the editor: Download PDF beside Save; the viewer has its own before Edit plan, so the
+           primary action stays last (DESIGN.md §9.1) -->
+      <a
+        v-if="!viewing"
+        id="download"
+        class="btn btn-secondary topbtn download"
+        :href="exportUrl"
+        download
+        aria-label="Download PDF"
+        title="A copy of the PDF with the saved icons drawn on"
+        @click="onDownload"
+      >
+        <AppIcon name="download" :size="16" /><span class="download-label">Download PDF</span>
+      </a>
       <button
         id="save"
         type="button"
@@ -496,6 +553,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :page-count="pageCount"
         :icon-counts="iconCounts"
         :suggested-counts="suggestedCounts"
+        :types-in-use="typesInUse"
         @shortcuts="showKeys = true"
         @place-centre="placeAtCentre"
       />
@@ -592,6 +650,25 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             @click="acceptAllAndSave"
           >
             Accept all and save
+          </button>
+        </template>
+      </AppDialog>
+
+      <AppDialog v-model:open="askingDownload" title="Download PDF">
+        <p>The PDF has the icons as they were last saved. Your changes since then aren’t in it.</p>
+        <template #footer="{ close }">
+          <button type="button" class="btn btn-quiet left" @click="close">Cancel</button>
+          <button type="button" class="btn btn-secondary" @click="downloadSaved">
+            Download the saved plan
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            autofocus
+            :disabled="saving.saving.value"
+            @click="saveAndDownload"
+          >
+            Save and download
           </button>
         </template>
       </AppDialog>

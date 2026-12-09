@@ -5,8 +5,11 @@
 //   expect: 'ask'                          ask the person, and place nothing
 // `tests` says what the case is for, so a failure points at a skill, not just a number.
 // Add a case when the agent gets something wrong in real use: that is what keeps it fixed.
+// The 30 CubiCasa5K cases (#26) are made from their plans' rooms, in cubicasa-cases.mjs.
 
-export const cases = [
+import { cubicasaCases } from './cubicasa-cases.mjs'
+
+const ours = [
   // ---- the first sample: room names as text ----
   {
     plan: 'sample-2bhk',
@@ -51,6 +54,40 @@ export const cases = [
     tests: 'a room that isn’t there',
   },
 
+  // ---- the 16 icon types added in Step 7 (#23) ----
+  {
+    plan: 'house-3bhk',
+    page: 1,
+    instruction: 'a bed and a wardrobe in bedroom 2, and a smoke detector in the master bedroom',
+    expect: [
+      { icon_type: 'bed', rooms: ['BEDROOM 2'] },
+      { icon_type: 'wardrobe', rooms: ['BEDROOM 2'] },
+      { icon_type: 'smoke_detector', rooms: ['MASTER BEDROOM'] },
+    ],
+    tests: 'new icon types: furniture and a safety sign, two rooms',
+  },
+  {
+    plan: 'house-3bhk',
+    page: 1,
+    instruction: 'a washing machine in the utility and a fridge in the kitchen',
+    expect: [
+      { icon_type: 'washing_machine', rooms: ['UTILITY'] },
+      { icon_type: 'fridge', rooms: ['KITCHEN'] },
+    ],
+    tests: 'new icon types: kitchen and utility',
+  },
+  {
+    plan: 'sample-2bhk',
+    page: 1,
+    instruction: 'put a WC and a shower in the toilet, and an emergency exit at the main entrance',
+    expect: [
+      { icon_type: 'wc', rooms: ['TOILET'] },
+      { icon_type: 'shower', rooms: ['TOILET'] },
+      { icon_type: 'emergency_exit', rooms: ['MAIN ENTRANCE', 'LIVING / DINING'] },
+    ],
+    tests: 'new icon types: bathroom, and an exit sign by a door',
+  },
+
   // ---- 3BHK: new names, ambiguity ----
   {
     plan: 'house-3bhk',
@@ -75,6 +112,21 @@ export const cases = [
       { icon_type: 'first_aid', rooms: ['UTILITY'] },
     ],
     tests: 'two icons, two rooms',
+  },
+  // ---- icon types of your own (#29): make one only when none of the 22 fits ----
+  {
+    plan: 'sample-2bhk',
+    page: 1,
+    instruction: 'a piano in the living room',
+    expect: [{ made: 'piano', rooms: ['LIVING / DINING'] }],
+    tests: 'no icon type fits: make “Piano”, then place it',
+  },
+  {
+    plan: 'sample-2bhk',
+    page: 1,
+    instruction: 'put a couch in the living room',
+    expect: [{ icon_type: 'sofa', rooms: ['LIVING / DINING'] }],
+    tests: 'a couch is a sofa: use it, make nothing',
   },
   {
     plan: 'house-3bhk',
@@ -220,3 +272,5 @@ export const cases = [
     tests: 'ambiguous: two rooms printed “BED ROOM”',
   },
 ]
+
+export const cases = [...ours, ...cubicasaCases]

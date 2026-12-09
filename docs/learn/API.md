@@ -79,7 +79,7 @@ Every plan, the most recently saved first (the dashboard). Each entry is a plan 
     "id": 7, "name": "Sai Residency", "page_count": 2, "pdf_url": "/api/plans/7/pdf",
     "created_at": "...", "updated_at": "...",
     "icon_count": 4,
-    "icon_counts": { "kitchen_stove": 1, "parking": 0, "sofa": 1, "tv": 0, "fire_extinguisher": 2, "first_aid": 0 }
+    "icon_counts": { "fire_extinguisher": 2, "fire_alarm": 0, "smoke_detector": 0, "first_aid": 0, …, "parking": 0 }
   }
 ]
 ```
@@ -130,7 +130,7 @@ Save a plan: its name and **all** its icons. The icons sent replace the ones sto
 |---|---|
 | `name` | Trimmed; 1 to 120 characters |
 | `icons` | A list (it may be empty), at most 2,000 icons |
-| `icon_type` | One of `kitchen_stove`, `parking`, `sofa`, `tv`, `fire_extinguisher`, `first_aid` |
+| `icon_type` | One of the 22 or one of your own icon types (`GET /api/icon-types`). The 22 (`backend/src/icon-types.js`): `fire_extinguisher`, `fire_alarm`, `smoke_detector`, `first_aid`, `emergency_exit`, `assembly_point`, `sofa`, `tv`, `bed`, `dining_table`, `wardrobe`, `plant`, `kitchen_stove`, `fridge`, `sink`, `washing_machine`, `water_heater`, `wc`, `shower`, `ac_unit`, `electrical_board`, `parking` |
 | `page_number` | A whole number from 1 to the plan's `page_count` |
 | `position_x`, `position_y` | Numbers from 0 to 100 (stored to 4 decimal places) |
 
@@ -143,8 +143,8 @@ Save a plan: its name and **all** its icons. The icons sent replace the ones sto
 | 400 | `Send the icons as a list, even if it is empty: "icons": [].` |
 | 400 | `A plan can hold up to 2,000 icons (this one has 2,001).` |
 | 400 | `Icon 2 isn't an icon.` |
-| 400 | `Icon 1 has an unknown icon type ("lamp"). Use one of: kitchen_stove, parking, sofa, tv, fire_extinguisher, first_aid.` |
-| 400 | `Icon 1 needs an icon_type: one of kitchen_stove, parking, sofa, tv, fire_extinguisher, first_aid.` |
+| 400 | `Icon 1 has an unknown icon type ("lamp"). Use one of: fire_extinguisher, fire_alarm, … (all 22 in palette order, then your own).` |
+| 400 | `Icon 1 needs an icon_type: one of fire_extinguisher, fire_alarm, … (all 22).` |
 | 400 | `Icon 1 needs a page_number, counting pages from 1.` |
 | 400 | `Icon 2 needs a page_number that is a whole number from 1 (it is 0).` |
 | 400 | `Icon 2 is on page 3, but this plan has 2 pages.` |
@@ -164,6 +164,19 @@ Delete the plan, its icons and its PDF file. **204 No Content**, with no body.
 | Status | `error` |
 |---|---|
 | 404 | `There’s no plan 7. It may have been deleted.` (also on a second delete) |
+
+## GET /api/plans/:id/export
+The plan as a PDF with its **saved** icons drawn on: a new copy, made each time it's asked for (#24). The stored PDF is only read, never changed. Suggested icons and unsaved changes aren't in it; the editor asks before downloading when there are unsaved changes.
+
+**200**, `Content-Type: application/pdf`, as a download named after the plan: `Content-Disposition: attachment; filename="Sai Residency with icons.pdf"` (characters a file name can't have, like `/` or `?`, become `-`; a name with letters outside ASCII also gets `filename*=UTF-8''…`).
+
+Each icon is drawn at its saved position, measured on the page as displayed (after `/Rotate`, from the crop box), upright, about 3% of the page's longer side: the same pictures as the editor, as vector shapes (`backend/src/icon-pictures.js`). Your own icon types are their letters on a white square.
+
+| Status | `error` |
+|---|---|
+| 404 | `There’s no plan 7. It may have been deleted.` |
+| 404 | `The PDF for plan 7 is missing from the server. Upload it again as a new plan.` |
+| 422 | `This plan’s PDF couldn’t be copied with its icons. The plan itself is fine and still opens in the editor.` (a PDF pdf-lib can't read) |
 
 ## GET /api/plans/:id/pages/:page/labels
 The text printed on one page, with the centre of each line in percent from the top-left. `labels` is everything the agent is told; `rooms` is the subset it may place icons in, without the title block ("GROUND FLOOR PLAN", "SCALE", "1 OF 2"), and is what the Agent tab lists. A scanned page has neither.
@@ -191,11 +204,12 @@ Ask the agent for suggested icons, on any page of the plan. The body is JSON: `{
   "question": null,
   "answers": [],
   "reply": "I placed a fire extinguisher in the kitchen.",
+  "new_icon_types": [],
   "stopped_at_limit": false,
   "turn_limit": 5 }
 ```
 
-`page_number` can be any page, not only `page`. `room` is the room's label as printed on that page. `location` is where in the room, in a few words ("at the entrance"), or null. `question` is set (and `reply` is null) when the agent asks instead of placing; `answers` then holds up to 3 short answers the person can click ("BEDROOM 1"), or none. Suggestions placed before the question are kept. `stopped_at_limit` is true when it was still working after `turn_limit` turns; the suggestions so far are kept.
+`page_number` can be any page, not only `page`. `room` is the room's label as printed on that page. `location` is where in the room, in a few words ("at the entrance"), or null. `question` is set (and `reply` is null) when the agent asks instead of placing; `answers` then holds up to 3 short answers the person can click ("BEDROOM 1"), or none. Suggestions placed before the question are kept. `new_icon_types` lists the icon types the agent made for this instruction because none fitted ("a piano"), as `GET /api/icon-types` lists them: `[{ "key": "piano", "label": "Piano", "short": "PNO" }]`. Unlike the icons, these **are saved** at once, so they join the palette of every plan; at most 3 per instruction. `stopped_at_limit` is true when it was still working after `turn_limit` turns; the suggestions so far are kept.
 
 | Status | `error` |
 |---|---|
@@ -210,6 +224,38 @@ Ask the agent for suggested icons, on any page of the plan. The body is JSON: `{
 | 499 | `Stopped.` when the person presses Stop: the browser has already closed the request, so nobody reads it (nginx's code for "client closed request"; `backend/src/model/chat.js`) |
 | 502–504 | The model's errors, each saying what to do: no key, key refused, model unavailable, request too large for the model, limit reached, busy, no answer within two minutes (`backend/src/model/chat.js`); and 502 "The model ran out of room while thinking and didn't answer…" when it is cut off twice in a row before placing anything (one cut-off is asked again; `backend/src/agent/loop.js`) |
 | 503 | `The agent isn’t set up on this server.` |
+
+## Icon types of your own (#29)
+The 22 icon types come with the app. Your own ("Piano") are made by the agent when no icon type fits an instruction, or from the editor's find box, and are drawn as a square with up to 3 letters (`short`). They are kept in the `icon_types` table (migration 004) for every plan.
+
+### GET /api/icon-types
+**200**: your own icon types, the oldest first. `{ "icon_types": [ { "key": "piano", "label": "Piano", "short": "PNO" } ] }`. The 22 aren't listed: they never change while the app runs.
+
+### POST /api/icon-types
+Make an icon type. The body is JSON: `{"label": "piano", "short": "pno"}`.
+
+| Field | Rule |
+|---|---|
+| `label` | Trimmed, spaces squeezed; 1 to 40 characters; letters of any language, digits, spaces and `- ' & / ( ) .`; at least one letter. A first lower-case letter becomes a capital ("piano" → "Piano") |
+| `short` | Optional: up to 3 letters or digits, made capital. Without it: the first letters of the words ("Water tank" → "WT"), else the first three letters ("PIA") |
+
+The `key` is made from the label: `water_tank`; a label with no Latin letters gets `own_` and 8 characters of its fingerprint.
+
+**201** when it's new; **200** when the name is taken (any case, so "PIANO" finds Piano, and "sofa" finds the built-in Sofa), with the type that has it: `{ "icon_type": { "key": "piano", "label": "Piano", "short": "PNO", "builtin": false }, "made": true }`.
+
+| Status | `error` |
+|---|---|
+| 400 | `Name the icon type in 1 to 40 letters, like “Piano” or “Water tank”.` |
+| 409 | `There are 100 icon types of your own, the most there can be. Remove one you don’t use, then try again.` |
+
+### DELETE /api/icon-types/:key
+Remove one of your own icon types. **204**, no body.
+
+| Status | `error` |
+|---|---|
+| 400 | `Sofa is one of the 22 icon types that come with the app, so it can’t be removed.` |
+| 404 | `There’s no such icon type. It may already be removed.` |
+| 409 | `Piano is on 2 plans, so it stays. Delete those icons and save, then remove it.` (also `on a plan`) |
 
 ## Any route
 | Status | `error` |

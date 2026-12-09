@@ -14,7 +14,7 @@
 
 Say this out loud until it feels like yours:
 
-> "PDF Plan Creator lets you upload a home floor plan as a PDF, place safety and furniture icons on it, and save it. When you reopen it, every icon is exactly where you left it, at any zoom. Or you type *'a fire extinguisher at the kitchen entrance'* and an AI agent reads the plan and suggests where the icons go. Nothing is added until you accept it. It's Vue, Express and Postgres, with a hand-written agent loop, and the agent places 24 of 26 test instructions correctly."
+> "PDF Plan Creator lets you upload a home floor plan as a PDF, place safety and furniture icons on it, and save it. When you reopen it, every icon is exactly where you left it, at any zoom. Or you type *'a fire extinguisher at the kitchen entrance'* and an AI agent reads the plan and suggests where the icons go. Nothing is added until you accept it. It's Vue, Express and Postgres, with a hand-written agent loop, and the agent gets all 29 test instructions right on its last run."
 
 **What it is, what's special, how you know it works.** That's the order every time.
 
@@ -61,7 +61,7 @@ Pick the one that fits the job you're interviewing for: the first for frontend r
 
 <details><summary>"How do you know it works?"</summary>
 
-Four kinds of tests (`docs/learn/08-testing.md`): 229 backend, 290 frontend, 32 browser tests (at least one per spec item, listed in `docs/ACCEPTANCE.md`), and an eval of the live model, 24/26.
+Four kinds of tests (`docs/learn/08-testing.md`): 236 backend, 296 frontend, 33 browser tests (at least one per spec item, listed in `docs/ACCEPTANCE.md`), and an eval of the live model, 29/29 on its last run.
 </details>
 
 <details><summary>"How do you stop the AI making things up?"</summary>
@@ -76,7 +76,7 @@ Three tools and one loop don't need one, and the point was to understand what fr
 
 <details><summary>"Why a free model, and what if it's retired?"</summary>
 
-Every model call goes through one function (`backend/src/model/chat.js`), and the model is a setting in `.env`. Switching models is a config change, and the eval decides which one wins: two were scored, 24/26 against 17/26 (ADR 0003).
+Every model call goes through one function (`backend/src/model/chat.js`), and the model is a setting in `.env`. Switching models is a config change, and the eval decides which one wins: two were scored, 24/26 against 17/26 on the same cases (ADR 0003).
 </details>
 
 <details><summary>"What happens if two saves race, or a save fails halfway?"</summary>

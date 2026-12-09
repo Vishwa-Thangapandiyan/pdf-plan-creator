@@ -40,19 +40,21 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 |---|---|---|
 | Show the PDF with page navigation (‹ Page 1 of 2 ›, page thumbnails with icon counts) | Spec | 3 |
 | Six icon types in a sidebar: fire extinguisher and first aid (safety), kitchen stove, sofa, TV, parking | Spec | 3 |
+| 16 more, 22 in all, under five headings with a find box: safety signs (fire alarm call point, smoke detector, emergency exit, assembly point), furniture (bed, dining table, wardrobe, plant), kitchen and utility (fridge, sink, washing machine, water heater), bathroom (WC, shower), services (AC unit, electrical board). The agent can place every one | Ours | 7 (#23) |
+| **Your own icon types**: asked for something none of the 22 covers ("a piano"), the agent makes an icon type and places it; the find box makes one too ("Make “Harmonium” an icon type"). Kept for every plan under "Your icon types", drawn as up to 3 letters on a square, removable while no plan uses it | Ours (Vishwa, 9 Dec) | 7 (#29) |
 | Drag an icon onto the plan; see it immediately | Spec | 3 |
 | Move and delete icons | Spec | 3 |
 | Positions stored as % of the page, so zoom and window size never move an icon | Spec | 3 |
 | **Click-to-place:** click an icon type, then click the plan; it stays armed until Esc, with guide lines and the position under the cursor (the room name joins in Step 5, from the PDF text layer, ADR 0002) | Expected (from the critique) | 3 |
 | Keyboard: Enter places at the centre of the view, arrows nudge (Shift for further), Delete removes, Esc deselects | Expected | 3 |
-| Keyboard shortcuts sheet (`?`, or the link under the icon types); keys 1–6 choose an icon type | Expected | 3 |
+| Keyboard shortcuts sheet (`?`, or the link under the icon types); keys 1–6 choose the spec's six icon types | Expected | 3 |
 | Undo / redo (Ctrl+Z, Ctrl+Shift+Z), kept in the data | Expected | 3 |
 | Zoom (−, %, +, fit page, Ctrl+scroll) and pan (Space+drag) | Expected | 3 |
 | Selection readout: icon type, "34.52% across · 72.39% down", delete (the room joins in Step 5) | Ours | 3 |
 | **Page rulers**, 0–100 across and down on the page edges, marking the selected icon or the one being placed; zoomed in and scrolled, they slide to the edges of the plan area so they stay in view | Ours | 3; kept in view 6 (#18) |
 | Alignment guides near other icons (Ctrl turns snapping off) | Expected | 3 |
 | Safety icons in IS 16451 colours; everyday icons as plain ink | Ours | 3 |
-| **Icon schedule** (Legend tab): whole plan, per page and total, like the legend on a drawing | Ours | 3 |
+| **Icon schedule** (Legend tab): whole plan, per page and total, like the legend on a drawing; it lists the icon types the plan uses, and Show all lists all 22 | Ours | 3; used types only 7 (#23) |
 | Gentle coverage note computed from the counts: "Pages 1 and 2 have a kitchen stove but no fire extinguisher"; hiding it lasts until the counts change | Ours | 3 |
 | Collapsible side panel; on tablets it docks under the plan instead of covering it | Expected | 3 |
 | Under 768px: view-only with a note | Ours | 3 |
@@ -76,6 +78,7 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 | No left panel: the pages list sits above the icon schedule in the side panel, and the plan gets the width | Ours | 4 |
 | "Back to plans" is the spec's "Back to Dashboard" button (the dashboard's title is Plans) | Spec | 4 |
 | Phone layout: page buttons, plan, schedule underneath; tap the plan for a full-screen pinch-zoom view (zoomed in on the tapped spot) | Ours | 4; the full-screen view 6 (#16) |
+| **Download PDF** (viewer and editor): a new copy of the PDF with the saved icons drawn on, upright on pages saved turned, named "<plan> with icons.pdf"; the stored PDF never changes. With unsaved changes the editor asks first: Save and download, or Download the saved plan | Ours (spec §8 doesn't require it; Vishwa, 5 Dec) | 7 (#24) |
 
 ## Agent (Step 5)
 | Feature | Source | Step |
@@ -99,8 +102,13 @@ Every feature planned for Plan Creator, grouped by screen. **Source** says why i
 ## Quality and delivery (Step 6, alongside)
 Sample plans (one free-to-use from online, three drawn to IS 962), Playwright tests for every acceptance criterion, README and API docs, a short demo video, and the learning docs.
 
+## Running it
+| Feature | Source | Step |
+|---|---|---|
+| `docker compose up` runs the whole app (the server with the built pages, and Postgres) on http://localhost:8080; plans and PDFs kept in volumes; the agent's key read from `.env` when present | Ours (spec §10 asks for setup instructions) | 7 (#28) |
+
 ## Later (v2)
 Editing on a phone; saving the chat; search and sort on the dashboard once there are more than about 12 plans.
 
 ## Not building (out of scope in the spec)
-Login and accounts, PDF export with icons, rotating or resizing icons, drawing tools.
+Login and accounts, rotating or resizing icons, drawing tools. (PDF export with icons was out of scope in the spec; it came back as a Step 7 extra, #24.)
